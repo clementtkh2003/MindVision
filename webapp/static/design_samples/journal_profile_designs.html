@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Journal profile designs - MindVision</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root { --p:#B19CD9; --ps:#8a6fbd; --pl:#f5f1fc; --b:#ebe4f7; --bs:#d9cdef; --t:#333; --m:#666; --f:#8a8a99;
+          --min-bg:#ecfdf5; --min:#047857; --mild-bg:#eff6ff; --mild:#1d4ed8; --mod-bg:#fffbeb; --mod:#b45309; --sev-bg:#fef2f2; --sev:#b91c1c; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', system-ui, sans-serif; background: #fff; color: var(--t); padding: 28px 16px 60px; font-size: 15px; }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+  h1 { font-size: 1.45rem; margin-bottom: 4px; }
+  .intro { color: var(--m); margin-bottom: 28px; line-height: 1.5; }
+  .sample { margin-bottom: 44px; }
+  .lbl { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .tag { background: var(--pl); color: var(--ps); border: 1px solid var(--b); padding: 3px 11px; border-radius: 999px; font-weight: 650; font-size: 0.78rem; }
+  .lbl b { font-size: 1rem; }
+  .note { color: var(--m); font-size: 0.84rem; margin-top: 10px; line-height: 1.5; }
+  .card { background: #fff; border: 1px solid var(--b); border-radius: 16px; padding: 20px; box-shadow: 0 1px 2px rgba(80,56,128,.06); }
+  .head { display: flex; justify-content: space-between; align-items: baseline; font-size: 0.85rem; margin-bottom: 8px; gap: 8px; flex-wrap: wrap; }
+  .muted { color: var(--m); font-size: 0.84rem; }
+  .faint { color: var(--f); font-size: 0.78rem; }
+  .journal { font-style: italic; font-size: 0.9rem; color: #444; background: #faf8fe; border-left: 3px solid var(--bs); padding: 10px 12px; border-radius: 6px; margin: 8px 0 14px; line-height: 1.5; }
+  .badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 0.74rem; font-weight: 650; }
+  .badge.minimal { background: var(--min-bg); color: var(--min); } .badge.mild { background: var(--mild-bg); color: var(--mild); }
+  .badge.moderate { background: var(--mod-bg); color: var(--mod); } .badge.severe { background: var(--sev-bg); color: var(--sev); }
+  .summary { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; font-size: 0.86rem; margin-bottom: 14px; }
+  .summary .pill { background: var(--pl); border: 1px solid var(--b); border-radius: 999px; padding: 4px 12px; }
+  h4 { font-size: 0.92rem; margin: 4px 0 8px; display: flex; align-items: center; gap: 6px; }
+  h4 i { color: var(--p); }
+  ul.reasons { margin: 6px 0 0 18px; font-size: 0.85rem; line-height: 1.55; }
+  .quote { font-size: 0.82rem; border-left: 2px solid var(--bs); padding: 3px 0 3px 9px; margin: 6px 0; color: #444; }
+  .quote small { display: block; color: var(--f); font-size: 0.74rem; }
+  .qchip { display: inline-flex; gap: 6px; align-items: center; background: #f8fafc; border: 1px solid #e5e7eb; border-radius: 8px; padding: 3px 9px; font-size: 0.78rem; margin-top: 6px; }
+  /* A */
+  .a-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+  .a-chart { height: 330px; }
+  .a-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+  .a-card { border: 1px solid var(--b); border-radius: 12px; padding: 14px; }
+  .a-card .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+  .a-card .top b { font-size: 0.95rem; }
+  details { margin-top: 8px; } summary { cursor: pointer; font-size: 0.82rem; color: var(--ps); font-weight: 600; }
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 0.76rem; color: var(--m); }
+  .legend span::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; background: var(--c); }
+  /* B */
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  th { text-align: left; font-size: 0.74rem; color: var(--f); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; padding: 6px 8px; border-bottom: 1px solid var(--b); }
+  td { padding: 9px 8px; border-bottom: 1px solid #f3eefb; vertical-align: top; }
+  tr.row { cursor: pointer; } tr.row:hover td { background: #faf8fe; }
+  .bar { height: 8px; background: #f1edf8; border-radius: 99px; overflow: hidden; width: 140px; display: inline-block; vertical-align: middle; margin-right: 8px; }
+  .bar i { display: block; height: 100%; background: var(--p); border-radius: 99px; }
+  tr.detail td { background: #fcfbff; }
+  .others { margin-top: 10px; }
+  /* C */
+  .c-grid { display: grid; grid-template-columns: minmax(260px, 380px) 1fr; gap: 18px; align-items: start; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .tabs button { border: 1px solid var(--b); background: #fff; border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 0.82rem; cursor: pointer; }
+  .tabs button.on { background: var(--p); border-color: var(--p); color: #fff; }
+  .scale { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 8px 0 12px; }
+  .scale div { text-align: center; font-size: 0.72rem; padding: 6px 2px; border-radius: 6px; background: #f6f4fa; color: var(--f); }
+  .scale div.on.minimal { background: var(--min-bg); color: var(--min); font-weight: 700; } .scale div.on.mild { background: var(--mild-bg); color: var(--mild); font-weight: 700; }
+  .scale div.on.moderate { background: var(--mod-bg); color: var(--mod); font-weight: 700; } .scale div.on.severe { background: var(--sev-bg); color: var(--sev); font-weight: 700; }
+  @media (max-width: 760px) { .c-grid { grid-template-columns: 1fr; } .bar { width: 80px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Journal profile for counselors: 3 designs</h1>
+  <p class="intro">Each design shows one journal entry on the client record page: the probability of each of the 13 types, and for each likely type its severity, the standard behind it, the reasons and the sentences that support them. The numbers are illustrative; the real ones come from the retrained model. Pick one and only that one gets built (web and a matching mobile version).</p>
+
+  <!-- ================= A ================= -->
+  <section class="sample">
+    <div class="lbl"><span class="tag">A</span><b>Bar chart + a card per likely type</b></div>
+    <div class="card">
+      <div class="head"><span>Type: <strong>NLP_Journal</strong></span><span class="faint">2026-11-26 21:14</span></div>
+      <div class="summary"><span class="pill">Overall <span class="badge moderate">Moderate</span></span><span class="pill">Most likely: <b>Depression</b> (46%)</span><span class="pill">Decided by Depression</span></div>
+      <div class="journal" id="jA"></div>
+      <div class="a-grid">
+        <div>
+          <h4><i class="ti ti-chart-bar"></i>Probability of each type</h4>
+          <div class="legend"><span style="--c:#b91c1c">Severe</span><span style="--c:#d97706">Moderate</span><span style="--c:#2563eb">Mild</span><span style="--c:#059669">Minimal</span><span style="--c:#d9cdef">Not profiled (below 15%)</span></div>
+          <div class="a-chart"><canvas id="chartA"></canvas></div>
+        </div>
+        <div class="a-cards" id="cardsA"></div>
+      </div>
+    </div>
+    <p class="note">Clear at a glance: one bar per type, coloured by the severity the standards gave it. Each card explains the level and keeps the supporting sentences folded away. Takes the most vertical space.</p>
+  </section>
+
+  <!-- ================= B ================= -->
+  <section class="sample">
+    <div class="lbl"><span class="tag">B</span><b>Compact severity table</b></div>
+    <div class="card">
+      <div class="head"><span>Type: <strong>NLP_Journal</strong></span><span class="faint">2026-11-26 21:14</span></div>
+      <div class="journal" id="jB"></div>
+      <div class="summary"><span class="pill">Overall <span class="badge moderate">Moderate</span></span><span class="pill">Decided by Depression</span></div>
+      <table>
+        <thead><tr><th>Type</th><th>Probability</th><th>Severity</th><th>Level by the standard</th></tr></thead>
+        <tbody id="tableB"></tbody>
+      </table>
+      <details class="others"><summary id="othersB"></summary><div class="muted" id="othersListB" style="margin-top:6px"></div></details>
+    </div>
+    <p class="note">Densest: likely types in a table with inline probability bars; click a row for its reasons and evidence. Unlikely types fold into one line. Fits many journal entries on one page.</p>
+  </section>
+
+  <!-- ================= C ================= -->
+  <section class="sample">
+    <div class="lbl"><span class="tag">C</span><b>Radar profile + tab per type</b></div>
+    <div class="card">
+      <div class="head"><span>Type: <strong>NLP_Journal</strong></span><span class="faint">2026-11-26 21:14</span></div>
+      <div class="journal" id="jC"></div>
+      <div class="c-grid">
+        <div><h4><i class="ti ti-chart-radar"></i>Profile shape</h4><canvas id="chartC" height="300"></canvas></div>
+        <div>
+          <div class="summary"><span class="pill">Overall <span class="badge moderate">Moderate</span></span></div>
+          <div class="tabs" id="tabsC"></div>
+          <div id="panelC"></div>
+        </div>
+      </div>
+    </div>
+    <p class="note">Shows the overall shape of the profile (which areas the writing leans towards) next to a 4-step severity scale for the selected type. Radar charts are harder to read exactly than bars.</p>
+  </section>
+</div>
+
+<script>
+const JOURNAL = "I've felt so empty and down for weeks and I've lost interest in everything I used to love. I can't sleep at night and I can't stop worrying about my exams. I missed classes all week because I couldn't get out of bed. My heart races and I feel like something bad will happen.";
+const TYPES = [['Depression',0.46],['Anxiety',0.31],['Stress',0.09],['Suicidal risk',0.05],['Normal',0.03],['PTSD',0.02],['Bipolar',0.01],['Personality disorder',0.01],['ADHD',0.01],['Eating disorder',0.005],['Substance use',0.003],['Autism',0.001],['Psychosis',0.001]];
+const PROFILES = [
+  { type:'Depression', p:0.46, tier:'Moderate', level:'ICD-10 moderate pattern (2 typical + 3 common symptoms)', standard:'ICD-10 depressive episode (Malaysia CPG); DEPTWEET levels; PHQ-9 and DASS-21 bands',
+    reasons:['2 of 3 typical and 3 of 7 common ICD-10 depressive symptoms are described.','Effect on daily life: "I missed classes all week because I couldn\'t get out of bed."','PHQ-9 on 24 Nov: 16/27, official band "Moderately severe".'],
+    evidence:[['Depressed mood','PHQ-9 item 2; ICD-10 typical',"I've felt so empty and down for weeks..."],['Loss of interest or pleasure','PHQ-9 item 1; ICD-10 typical',"...I've lost interest in everything I used to love."],['Disturbed sleep','PHQ-9 item 3',"I can't sleep at night..."]],
+    q:'PHQ-9 16/27 · Moderately severe' },
+  { type:'Anxiety', p:0.31, tier:'Moderate', level:'Moderate: symptoms affect daily life or several symptoms present', standard:'GAD-7 items and bands; DASS-21 anxiety bands; DSM-5-TR severity logic',
+    reasons:['2 of 7 GAD-7 symptoms described (4 anxiety signs in all).','Effect on daily life: "I missed classes all week..."'],
+    evidence:[['Not able to stop or control worrying','GAD-7 item 2',"I can't stop worrying about my exams."],['Racing heart','DASS-21 item 19','My heart races...'],['Afraid something awful might happen','GAD-7 item 7','...I feel like something bad will happen.']] },
+];
+const TIER = { Minimal:['minimal','#059669'], Mild:['mild','#2563eb'], Moderate:['moderate','#d97706'], Severe:['severe','#b91c1c'] };
+const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+['jA','jB','jC'].forEach(id => document.getElementById(id).textContent = '"' + JOURNAL + '"');
+const tierOf = t => (PROFILES.find(p => p.type === t) || {}).tier;
+const evidenceHtml = p => p.evidence.map(e => `<div class="quote">"${esc(e[2])}"<small>${esc(e[0])} · ${esc(e[1])}</small></div>`).join('');
+
+// A
+new Chart(document.getElementById('chartA'), { type:'bar',
+  data:{ labels:TYPES.map(t=>t[0]), datasets:[{ data:TYPES.map(t=>Math.round(t[1]*1000)/10), backgroundColor:TYPES.map(t => tierOf(t[0]) ? TIER[tierOf(t[0])][1] : '#d9cdef'), borderRadius:5 }] },
+  options:{ indexAxis:'y', maintainAspectRatio:false, plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label:c => `${c.raw}%` } } }, scales:{ x:{ max:100, ticks:{ callback:v=>v+'%' } } } } });
+document.getElementById('cardsA').innerHTML = PROFILES.map(p => `
+  <div class="a-card"><div class="top"><b>${esc(p.type)}</b><span><span class="faint">${Math.round(p.p*100)}% </span><span class="badge ${TIER[p.tier][0]}">${p.tier}</span></span></div>
+  <div class="muted">${esc(p.level)}</div><div class="faint" style="margin-top:2px">Standard: ${esc(p.standard)}</div>
+  <ul class="reasons">${p.reasons.map(r=>`<li>${esc(r)}</li>`).join('')}</ul>
+  ${p.q ? `<span class="qchip"><i class="ti ti-clipboard-check"></i>${esc(p.q)}</span>` : ''}
+  <details><summary>Supporting sentences (${p.evidence.length})</summary>${evidenceHtml(p)}</details></div>`).join('');
+
+// B
+document.getElementById('tableB').innerHTML = PROFILES.map((p,i) => `
+  <tr class="row" onclick="document.getElementById('dB${i}').hidden = !document.getElementById('dB${i}').hidden">
+    <td><b>${esc(p.type)}</b> <i class="ti ti-chevron-down" style="color:#8a8a99"></i></td>
+    <td><span class="bar"><i style="width:${p.p*100}%"></i></span>${Math.round(p.p*100)}%</td>
+    <td><span class="badge ${TIER[p.tier][0]}">${p.tier}</span></td><td class="muted">${esc(p.level)}</td></tr>
+  <tr class="detail" id="dB${i}" hidden><td colspan="4"><div class="faint">Standard: ${esc(p.standard)}</div><ul class="reasons">${p.reasons.map(r=>`<li>${esc(r)}</li>`).join('')}</ul>${evidenceHtml(p)}</td></tr>`).join('');
+const rest = TYPES.filter(t => !tierOf(t[0]));
+document.getElementById('othersB').textContent = `${rest.length} other types below 15%`;
+document.getElementById('othersListB').innerHTML = rest.map(t => `${esc(t[0])} ${(t[1]*100).toFixed(1)}%`).join(' · ');
+
+// C
+new Chart(document.getElementById('chartC'), { type:'radar',
+  data:{ labels:TYPES.map(t=>t[0]), datasets:[{ data:TYPES.map(t=>Math.round(t[1]*100)), backgroundColor:'rgba(177,156,217,.25)', borderColor:'#8a6fbd', pointBackgroundColor:'#8a6fbd' }] },
+  options:{ plugins:{ legend:{display:false} }, scales:{ r:{ min:0, max:50, ticks:{ display:false }, pointLabels:{ font:{ size:10 } } } } } });
+function showC(i) {
+  const p = PROFILES[i];
+  document.querySelectorAll('#tabsC button').forEach((b,j) => b.classList.toggle('on', j===i));
+  document.getElementById('panelC').innerHTML = `<div class="muted"><b>${esc(p.type)}</b> · ${Math.round(p.p*100)}% probability</div>
+    <div class="scale">${['Minimal','Mild','Moderate','Severe'].map(t => `<div class="${t===p.tier ? 'on '+TIER[t][0] : ''}">${t}</div>`).join('')}</div>
+    <div class="muted">${esc(p.level)}</div><div class="faint">Standard: ${esc(p.standard)}</div>
+    <ul class="reasons">${p.reasons.map(r=>`<li>${esc(r)}</li>`).join('')}</ul>${evidenceHtml(p)}`;
+}
+document.getElementById('tabsC').innerHTML = PROFILES.map((p,i) => `<button onclick="showC(${i})">${esc(p.type)} <span class="badge ${TIER[p.tier][0]}">${p.tier}</span></button>`).join('');
+showC(0);
+</script>
+</body>
+</html>

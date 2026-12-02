@@ -1,0 +1,40 @@
+[22:59:18] rows: train 35123, val 8175, test 7042; epochs 3, batch 16, max_len 128
+[22:59:24] type weights [0.8500000238418579, 0.9700000286102295, 1.190000057220459, 1.2699999809265137, 0.9700000286102295, 1.0700000524520874, 1.0199999809265137, 0.9599999785423279, 0.9599999785423279, 0.9599999785423279, 0.9599999785423279, 0.9599999785423279, 0.9599999785423279]; severity weights [0.4300000071525574, 5.0, 1.0299999713897705, 1.9800000190734863]
+[23:05:33] epoch 1 step 200: type loss 2.3085, severity loss 1.1686, 8.7 rows/s
+[23:12:10] epoch 1 step 400: type loss 1.9113, severity loss 1.0963, 8.4 rows/s
+[23:18:45] epoch 1 step 600: type loss 1.6927, severity loss 1.0567, 8.3 rows/s
+[23:26:11] epoch 1 step 800: type loss 1.5480, severity loss 1.0353, 8.0 rows/s
+[23:33:49] epoch 1 step 1000: type loss 1.4460, severity loss 1.0188, 7.8 rows/s
+[23:40:44] epoch 1 step 1200: type loss 1.3662, severity loss 0.9936, 7.7 rows/s
+[23:47:37] epoch 1 step 1400: type loss 1.3088, severity loss 0.9993, 7.7 rows/s
+[23:54:42] epoch 1 step 1600: type loss 1.2583, severity loss 0.9842, 7.7 rows/s
+[00:01:36] epoch 1 step 1800: type loss 1.2155, severity loss 0.9740, 7.7 rows/s
+[00:08:23] epoch 1 step 2000: type loss 1.1812, severity loss 0.9568, 7.7 rows/s
+[00:20:19] epoch 1 validation: {"type_accuracy": 0.7629, "type_macro_f1": 0.7524, "severity_accuracy": 0.507, "severity_macro_f1": 0.3941, "epoch": 1}
+[00:20:19] epoch 1 is the best so far; saving
+[00:27:02] epoch 2 step 200: type loss 0.7490, severity loss 0.7283
+[00:33:46] epoch 2 step 400: type loss 0.7503, severity loss 0.7153
+[00:40:28] epoch 2 step 600: type loss 0.7324, severity loss 0.7230
+[00:47:09] epoch 2 step 800: type loss 0.7206, severity loss 0.7458
+[00:53:50] epoch 2 step 1000: type loss 0.7113, severity loss 0.7402
+[01:00:33] epoch 2 step 1200: type loss 0.7110, severity loss 0.7266
+[01:07:17] epoch 2 step 1400: type loss 0.7056, severity loss 0.7268
+[01:14:02] epoch 2 step 1600: type loss 0.7035, severity loss 0.7247
+[01:20:46] epoch 2 step 1800: type loss 0.6954, severity loss 0.7212
+[01:27:28] epoch 2 step 2000: type loss 0.6954, severity loss 0.7112
+[01:39:11] epoch 2 validation: {"type_accuracy": 0.7736, "type_macro_f1": 0.7603, "severity_accuracy": 0.5681, "severity_macro_f1": 0.4636, "epoch": 2}
+[01:39:12] epoch 2 is the best so far; saving
+[01:45:57] epoch 3 step 200: type loss 0.5760, severity loss 0.4931
+[01:52:40] epoch 3 step 400: type loss 0.5683, severity loss 0.5051
+[01:59:24] epoch 3 step 600: type loss 0.5527, severity loss 0.5384
+[02:06:07] epoch 3 step 800: type loss 0.5548, severity loss 0.5271
+[02:12:50] epoch 3 step 1000: type loss 0.5506, severity loss 0.5106
+[02:19:32] epoch 3 step 1200: type loss 0.5526, severity loss 0.4962
+[02:26:14] epoch 3 step 1400: type loss 0.5475, severity loss 0.4912
+[02:32:56] epoch 3 step 1600: type loss 0.5439, severity loss 0.4858
+[02:39:39] epoch 3 step 1800: type loss 0.5409, severity loss 0.4732
+[02:46:21] epoch 3 step 2000: type loss 0.5370, severity loss 0.4683
+[02:58:05] epoch 3 validation: {"type_accuracy": 0.7838, "type_macro_f1": 0.7716, "severity_accuracy": 0.5758, "severity_macro_f1": 0.4709, "epoch": 3}
+[02:58:05] epoch 3 is the best so far; saving
+[03:02:33] test: {"type_accuracy": 0.7853, "type_macro_f1": 0.7709, "severity_accuracy": 0.57, "severity_macro_f1": 0.4503}
+[03:02:33] done

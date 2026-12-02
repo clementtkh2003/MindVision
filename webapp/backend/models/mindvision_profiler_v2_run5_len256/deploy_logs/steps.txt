@@ -1,0 +1,25 @@
+08:15 test_accept_and_scores exit 0
+08:15 test_add_counselor exit 0
+08:16 test_book_session exit 0
+08:16 test_caseload_privacy exit 0
+08:16 test_change_counselor exit 0
+08:17 test_fixes exit 0
+08:17 test_intake_history exit 0
+08:17 test_issue_fixes exit 0
+08:18 test_profiler_v2 exit 0
+08:18 test_real_data exit 0
+08:18 test_reclassify_levels exit 0
+08:19 test_suspended_clients exit 0
+08:19 test_viva_features exit 0
+08:35 evaluate_profiler exit 0
+09:02 choose_suicide_cutoff exit 0
+09:22 suicide_review_check exit 0
+09:36 style_probe exit 0
+09:38 label_check exit 0
+09:39 measure_profiler exit 0
+09:39 cut-off unchanged: yes
+10:25 validate_external killed (exit code not meaningful; no external_validation_run5.json written)
+10:25 validate_external stopped at the user's request (counselchat and sad finished; resume with --resume)
+11:43 validate_external resumed with --resume
+13:48 validate_external exit 0
+14:16 rolled back to run 4 at the user's request; run 5 results moved to mindvision_profiler_v2_run5_len256

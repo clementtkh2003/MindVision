@@ -1,0 +1,612 @@
+{% extends 'base.html' %}
+{% set active_page = 'dashboard' %}
+{% block title %}Triage and caseload{% endblock %}
+{% block page_title %}Triage and caseload{% endblock %}
+{% block page_subtitle %}AI-assisted two-phase triage and your consultation schedule{% endblock %}
+{% block page_actions %}
+    <button class="btn btn-secondary btn-sm" onclick="loadTriage()" title="Refresh queue"><i class="ti ti-refresh" aria-hidden="true"></i><span class="hide-sm">Refresh</span></button>
+    <button class="btn btn-sm" onclick="openArrangeModal()"><i class="ti ti-calendar-plus" aria-hidden="true"></i><span class="hide-sm">Arrange appointment</span></button>
+{% endblock %}
+{% block head %}
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+    <style>
+        #calendar { margin-top: 4px; }
+    </style>
+{% endblock %}
+
+{% block content %}
+    <div class="kpi-grid">
+        <div class="kpi">
+            <span class="kpi-icon"><i class="ti ti-users" aria-hidden="true"></i></span>
+            <div><div class="kpi-label">Intake cases</div><div class="kpi-value" id="countAll">0</div></div>
+        </div>
+        <div class="kpi">
+            <span class="kpi-icon" style="background: #fffbeb; color: #b45309;"><i class="ti ti-hourglass" aria-hidden="true"></i></span>
+            <div><div class="kpi-label">Awaiting Phase 2</div><div class="kpi-value" id="countP1">0</div></div>
+        </div>
+        <div class="kpi">
+            <span class="kpi-icon" style="background: #ecfdf5; color: #047857;"><i class="ti ti-circle-check" aria-hidden="true"></i></span>
+            <div><div class="kpi-label">Clinician validated</div><div class="kpi-value" id="countP2">0</div></div>
+        </div>
+        <div class="kpi">
+            <span class="kpi-icon" style="background: #fef2f2; color: #b91c1c;"><i class="ti ti-alert-triangle" aria-hidden="true"></i></span>
+            <div><div class="kpi-label">Severe risk</div><div class="kpi-value" id="countSevere">0</div></div>
+        </div>
+    </div>
+
+    <section class="card" style="margin-bottom: 24px;">
+        <div class="section-header">
+            <div>
+                <h2>Triage queue</h2>
+                <p class="muted" style="font-size: 0.84rem; margin-top: 2px;">Phase 1 is the AI's screening from the client's writing. Phase 2 is your clinical validation.</p>
+            </div>
+            <div class="tab-group" style="margin-bottom: 0;">
+                <button class="tab-btn active" id="filterAllBtn" onclick="setPhaseFilter('All')">All</button>
+                <button class="tab-btn" id="filterP1Btn" onclick="setPhaseFilter('Phase 1: Pre-Vital')">Phase 1 · awaiting</button>
+                <button class="tab-btn" id="filterP2Btn" onclick="setPhaseFilter('Phase 2: Post-Vital')">Phase 2 · validated</button>
+            </div>
+        </div>
+        <div class="table-wrap">
+            <table class="triage-table">
+                <thead>
+                    <tr>
+                        <th>Client</th>
+                        <th>Phase</th>
+                        <th>Risk priority</th>
+                        <th>Clinical notes</th>
+                        <th style="text-align: right;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="triageBody">
+                    <tr><td colspan="5" class="empty-state">Loading triage queue…</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="card">
+        <div class="section-header">
+            <div>
+                <h2>Consultation schedule</h2>
+                <p class="muted" style="font-size: 0.84rem; margin-top: 2px;">Upcoming appointments and teleconsultations.</p>
+            </div>
+        </div>
+        <div id="sessionRequests" style="display: none; margin-bottom: 16px;">
+            <h3 style="font-size: 0.95rem; margin-bottom: 8px;">Session requests waiting for you</h3>
+            <div id="sessionRequestList"></div>
+        </div>
+        <div id="sessionsToClose" style="display: none; margin-bottom: 16px;">
+            <h3 style="font-size: 0.95rem; margin-bottom: 8px;">Past sessions to close</h3>
+            <p class="muted" style="font-size: 0.82rem; margin: 0 0 8px;">Record how each session went. Completed sessions can then be rated by the client.</p>
+            <div id="sessionsToCloseList"></div>
+        </div>
+        <div id="calendar"></div>
+    </section>
+{% endblock %}
+
+{% block modals %}
+    <!-- Arrange Appointment Modal -->
+    <div id="arrangeModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Arrange an appointment</h3>
+                <button class="close-btn" aria-label="Close" onclick="closeArrangeModal()"><i class="ti ti-x" aria-hidden="true"></i></button>
+            </div>
+            <form id="arrangeForm">
+                <div class="form-group">
+                    <label>Client</label>
+                    <select id="clientSelect" required>
+                        <option value="">Loading clients...</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Date</label>
+                    <input type="date" id="appointDate" required>
+                </div>
+                <div class="form-group">
+                    <label>Time</label>
+                    <input type="time" id="appointTime" required>
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1.5rem;">
+                    <button type="button" class="btn btn-secondary" onclick="closeArrangeModal()">Cancel</button>
+                    <button type="submit" class="btn">Arrange</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Phase 2 Post-Vital Clinical Validation Modal -->
+    <div id="phase2Modal" class="modal">
+        <div class="modal-content" style="max-width: 540px;">
+            <div class="modal-header">
+                <h3>Phase 2 clinical validation</h3>
+                <button class="close-btn" aria-label="Close" onclick="closePhase2Modal()"><i class="ti ti-x" aria-hidden="true"></i></button>
+            </div>
+            <form id="phase2Form">
+                <input type="hidden" id="p2TriageId">
+                <input type="hidden" id="p2ClientId">
+                
+                <div style="background: var(--primary-soft); border: 1px solid var(--border); padding: 12px 14px; border-radius: var(--radius-sm); margin-bottom: 16px; font-size: 0.85rem;">
+                    <strong>Phase 1 AI summary</strong>
+                    <div id="p2PreVitalSummary" style="margin-top: 0.25rem; color: var(--text-main);"></div>
+                    <div id="p2PreVitalNotes" class="muted" style="margin-top: 6px; font-size: 0.8rem; white-space: pre-wrap; max-height: 140px; overflow-y: auto;"></div>
+                </div>
+
+                <div class="form-group">
+                    <label>Your validated priority</label>
+                    <select id="p2ValidatedPriority" required>
+                        <option value="Mild">Mild (Blue - Sub-Clinical)</option>
+                        <option value="Moderate">Moderate (Orange - High Concern)</option>
+                        <option value="Severe">Severe (Red - Immediate Clinical Attention)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Vital signs and physical distress indicators</label>
+                    <textarea id="p2VitalNotes" style="min-height: 80px;" placeholder="e.g. Resting heart rate, BP stability, sleep disruption history, speech coherence, motor agitation..." required></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>Safety rationale and treatment plan</label>
+                    <textarea id="p2ClinicalNotes" style="min-height: 80px;" placeholder="e.g. Confirmed moderate anxiety with physical distress. Assigned weekly CBT sessions and grounding techniques..." required></textarea>
+                </div>
+
+                <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 1rem; display: flex; align-items: center; gap: 6px;">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                    <span>All clinical observations and vital notes are encrypted with <strong>AES-256-GCM</strong> prior to database persistence.</span>
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; gap: 0.5rem;">
+                    <button type="button" class="btn btn-secondary" onclick="closePhase2Modal()">Cancel</button>
+                    <button type="submit" class="btn btn-success"><i class="ti ti-check" aria-hidden="true"></i>Confirm validation</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Triage Notes Modal -->
+    <div id="triageNotesModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Triage notes</h3>
+                <button class="close-btn" aria-label="Close" onclick="document.getElementById('triageNotesModal').style.display='none'"><i class="ti ti-x" aria-hidden="true"></i></button>
+            </div>
+            <form id="triageNotesForm">
+                <input type="hidden" id="modalTriageId">
+                <div class="form-group">
+                    <label>Observations</label>
+                    <textarea id="modalTriageNotes" style="min-height: 120px;" placeholder="Enter clinical assessment notes, symptoms observed, or triage rationale..."></textarea>
+                </div>
+                <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 1rem; display: flex; align-items: center; gap: 6px;">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                    <span>Encrypted at rest via AES-256-GCM.</span>
+                </div>
+                <button type="submit" class="btn" style="width: 100%;">Save notes</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Reclassify Risk Modal -->
+    <div id="reclassifyModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Re-classify risk level</h3>
+                <button class="close-btn" aria-label="Close" onclick="document.getElementById('reclassifyModal').style.display='none'"><i class="ti ti-x" aria-hidden="true"></i></button>
+            </div>
+            <form id="reclassifyForm">
+                <input type="hidden" id="modalClientId">
+                <div class="form-group">
+                    <label>New risk level</label>
+                    <select id="modalRiskLevel">
+                        <option value="Mild">Mild (Blue)</option>
+                        <option value="Moderate">Moderate (Orange)</option>
+                        <option value="Severe">Severe (Red)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Reason for the change</label>
+                    <input type="text" id="modalOverrideNotes" placeholder="Reason for risk level adjustment..." required>
+                </div>
+                <button type="submit" class="btn" style="width: 100%;">Confirm re-classification</button>
+            </form>
+        </div>
+    </div>
+
+    
+{% endblock %}
+
+{% block scripts %}
+<script>
+        let calendar;
+        let allTriageClients = [];
+        let currentTriageClients = {};
+        let activePhaseFilter = 'All';
+
+        function setPhaseFilter(filter) {
+            activePhaseFilter = filter;
+            document.getElementById('filterAllBtn').classList.toggle('active', filter === 'All');
+            document.getElementById('filterP1Btn').classList.toggle('active', filter === 'Phase 1: Pre-Vital');
+            document.getElementById('filterP2Btn').classList.toggle('active', filter === 'Phase 2: Post-Vital');
+            renderTriageTable();
+        }
+
+        async function loadTriage() {
+            try {
+                const res = await fetch('/api/triage_list');
+                const data = await res.json();
+                allTriageClients = data.clients || [];
+                
+                // Update badge counts
+                let countP1 = 0;
+                let countP2 = 0;
+                allTriageClients.forEach(c => {
+                    const phase = c.triage_phase || 'Phase 1: Pre-Vital';
+                    if (phase.includes('Phase 1')) countP1++;
+                    else countP2++;
+                });
+                document.getElementById('countAll').innerText = allTriageClients.length;
+                document.getElementById('countP1').innerText = countP1;
+                document.getElementById('countP2').innerText = countP2;
+                document.getElementById('countSevere').innerText = allTriageClients.filter(c => (c.client_risk_level || '').toLowerCase() === 'severe').length;
+
+                renderTriageTable();
+            } catch(e) {
+                console.error(e);
+            }
+        }
+
+        function renderTriageTable() {
+            const tbody = document.getElementById('triageBody');
+            currentTriageClients = {};
+
+            const filtered = allTriageClients.filter(c => {
+                if (activePhaseFilter === 'All') return true;
+                const phase = c.triage_phase || 'Phase 1: Pre-Vital';
+                return phase.startsWith(activePhaseFilter);
+            });
+
+            if (filtered.length > 0) {
+                filtered.forEach(c => { currentTriageClients[c.client_id] = c; });
+                tbody.innerHTML = filtered.map(client => {
+                    const phase = client.triage_phase || 'Phase 1: Pre-Vital';
+                    const isPhase1 = phase.includes('Phase 1');
+                    const risk = client.client_risk_level || 'Minimal';
+                    const initials = (client.client_name || '?').split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
+                    return `
+                    <tr>
+                        <td>
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <span class="avatar-sm">${escapeHtml(initials)}</span>
+                                <div>
+                                    <strong>${escapeHtml(client.client_name)}</strong>
+                                    <div class="muted" style="font-size: 0.76rem;">${escapeHtml(client.client_email)}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="badge ${isPhase1 ? 'moderate' : 'minimal'}">
+                                <i class="ti ${isPhase1 ? 'ti-hourglass' : 'ti-circle-check'}" aria-hidden="true"></i>
+                                ${isPhase1 ? 'Phase 1' : 'Phase 2'}
+                            </span>
+                            <div class="muted" style="font-size: 0.72rem; margin-top: 4px;">${escapeHtml(client.user_triage_status)}</div>
+                        </td>
+                        <td>
+                            <span class="badge ${risk.toLowerCase()}">${escapeHtml(risk)}</span>
+                            <div class="muted" style="font-size: 0.72rem; margin-top: 4px;">
+                                AI: <strong>${escapeHtml(client.triage_pre_vital_priority || risk)}</strong>
+                                ${client.triage_post_vital_priority ? ` · Clinician: <strong>${escapeHtml(client.triage_post_vital_priority)}</strong>` : ''}
+                            </div>
+                        </td>
+                        <td style="max-width: 320px;">
+                            ${client.triage_vital_notes ? `
+                                <div style="font-size: 0.78rem; color: #047857; background: #ecfdf5; padding: 4px 8px; border-radius: 6px; margin-bottom: 4px;">
+                                    <strong>Vitals:</strong> ${escapeHtml(client.triage_vital_notes)}
+                                </div>
+                            ` : (isPhase1 ? '<span style="font-size: 0.78rem; color: #b45309;">Awaiting your Phase 2 validation</span>' : '')}
+                            ${client.triage_notes ? `<div class="clamp-2" style="font-size: 0.78rem; margin-top: 2px;">${escapeHtml(client.triage_notes)}</div>` : ''}
+                            ${client.triage_validated_at ? `<div class="muted" style="font-size: 0.72rem; margin-top: 2px;">Validated ${escapeHtml(String(client.triage_validated_at).slice(0, 16))}</div>` : ''}
+                        </td>
+                        <td>
+                            <div style="display: flex; gap: 6px; flex-wrap: nowrap; justify-content: flex-end;">
+                                ${isPhase1 && client.triage_id ? `
+                                    <button class="btn btn-sm" onclick="openPhase2Modal(${client.triage_id}, ${client.client_id})"><i class="ti ti-clipboard-check" aria-hidden="true"></i>Validate</button>
+                                ` : ''}
+                                <a href="/client/${client.client_id}" class="btn btn-secondary btn-sm" title="Review profile"><i class="ti ti-user-search" aria-hidden="true"></i>Review</a>
+                                <button class="btn btn-secondary btn-sm" title="Re-classify risk" aria-label="Re-classify risk" onclick="openReclassifyModalForClient(${client.client_id})"><i class="ti ti-adjustments" aria-hidden="true"></i></button>
+                                ${client.triage_id ? `
+                                    <button class="btn btn-secondary btn-sm" title="Triage notes" aria-label="Triage notes" onclick="openTriageNotesModalForClient(${client.client_id})"><i class="ti ti-notes" aria-hidden="true"></i></button>
+                                ` : ''}
+                                <a href="/video_consult/${client.client_id}" class="btn btn-secondary btn-sm" title="Start video consult" aria-label="Start video consult"><i class="ti ti-video" aria-hidden="true"></i></a>
+                            </div>
+                        </td>
+                    </tr>
+                    `;
+                }).join('');
+            } else {
+                tbody.innerHTML = '<tr><td colspan="5" class="empty-state">No clients in this phase right now.</td></tr>';
+            }
+        }
+
+        function openPhase2Modal(triageId, clientId) {
+            const client = currentTriageClients[clientId];
+            if (!client) return;
+            document.getElementById('p2TriageId').value = triageId;
+            document.getElementById('p2ClientId').value = clientId;
+            document.getElementById('p2PreVitalSummary').innerText = `Patient: ${client.client_name} • Algorithm Pre-Vital Priority: ${client.triage_pre_vital_priority || client.client_risk_level} Risk • Status: ${client.user_triage_status}`;
+            // Minimal is not offered to counselors, so a Minimal client starts on Mild
+            document.getElementById('p2ValidatedPriority').value =
+                ['Mild', 'Moderate', 'Severe'].includes(client.client_risk_level) ? client.client_risk_level : 'Mild';
+            document.getElementById('p2VitalNotes').value = client.triage_vital_notes || '';
+            // The automated Phase 1 notes are shown for reference; the counselor writes their own rationale,
+            // so AI text is never saved as the counselor's clinical notes
+            document.getElementById('p2PreVitalNotes').innerText = client.triage_notes ? `Phase 1 notes: ${client.triage_notes}` : '';
+            document.getElementById('p2ClinicalNotes').value = '';
+            document.getElementById('phase2Modal').style.display = 'flex';
+        }
+
+        function closePhase2Modal() {
+            document.getElementById('phase2Modal').style.display = 'none';
+        }
+
+        document.getElementById('phase2Form').onsubmit = async (e) => {
+            e.preventDefault();
+            const triageId = document.getElementById('p2TriageId').value;
+            const validated_priority = document.getElementById('p2ValidatedPriority').value;
+            const vital_notes = document.getElementById('p2VitalNotes').value;
+            const clinical_notes = document.getElementById('p2ClinicalNotes').value;
+
+            const res = await fetch(`/api/triage/${triageId}/validate_phase2`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ validated_priority, vital_notes, clinical_notes })
+            });
+            const data = await res.json();
+            if (data.status === 'success') {
+                alert('Phase 2 Post-Vital validation completed! Dynamic priority queue updated.');
+                closePhase2Modal();
+                loadTriage();
+            } else {
+                alert(data.error || 'Failed to complete Phase 2 validation.');
+            }
+        };
+
+        function openTriageNotesModalForClient(clientId) {
+            const client = currentTriageClients[clientId];
+            if (!client) return;
+            document.getElementById('modalTriageId').value = client.triage_id || '';
+            document.getElementById('modalTriageNotes').value = client.triage_notes || '';
+            document.getElementById('triageNotesModal').style.display = 'flex';
+        }
+
+        document.getElementById('triageNotesForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const triageId = document.getElementById('modalTriageId').value;
+            const notes = document.getElementById('modalTriageNotes').value;
+            if (!triageId) {
+                alert('No active triage record for this client.');
+                return;
+            }
+            const res = await fetch(`/api/triage/${triageId}/notes`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ notes })
+            });
+            const data = await res.json();
+            if (data.status === 'success') {
+                document.getElementById('triageNotesModal').style.display = 'none';
+                loadTriage();
+            } else {
+                alert(data.error || 'Failed to save triage notes.');
+            }
+        };
+
+        function openReclassifyModalForClient(clientId) {
+            const client = currentTriageClients[clientId];
+            if (!client) return;
+            document.getElementById('modalClientId').value = client.client_id;
+            // Minimal is not offered for re-classification, so a Minimal client starts on Mild
+            const current = client.client_risk_level;
+            document.getElementById('modalRiskLevel').value =
+                ['Mild', 'Moderate', 'Severe'].includes(current) ? current : 'Mild';
+            document.getElementById('reclassifyModal').style.display = 'flex';
+        }
+
+        document.getElementById('reclassifyForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const clientId = document.getElementById('modalClientId').value;
+            const risk_level = document.getElementById('modalRiskLevel').value;
+            const notes = document.getElementById('modalOverrideNotes').value;
+            const res = await fetch(`/api/triage/reclassify/${clientId}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ risk_level, notes })
+            });
+            if (!res.ok) {
+                const data = await res.json().catch(() => ({}));
+                alert(data.error || 'The risk level could not be updated.');
+                return;
+            }
+            document.getElementById('reclassifyModal').style.display = 'none';
+            loadTriage();
+        };
+
+        async function loadCalendar() {
+            try {
+                const res = await fetch('/api/counselor/appointments');
+                const data = await res.json();
+                
+                const calendarEl = document.getElementById('calendar');
+                
+                const events = data.appointments.map(app => {
+                    const dt = app.appoint_date + (app.appoint_start_time ? 'T' + app.appoint_start_time : '');
+                    return {
+                        title: `${app.client_name} - ${app.appoint_status}`,
+                        start: dt,
+                        color: app.appoint_status === 'Pending Client' ? '#f59e0b' : '#3b82f6'
+                    };
+                });
+
+                if (calendar) {
+                    calendar.destroy();
+                }
+
+                calendar = new FullCalendar.Calendar(calendarEl, {
+                    initialView: 'dayGridMonth',
+                    headerToolbar: {
+                        left: 'prev,next today',
+                        center: 'title',
+                        right: 'dayGridMonth,timeGridWeek,timeGridDay'
+                    },
+                    events: events
+                });
+                calendar.render();
+
+                renderSessionRequests(data.appointments.filter(app => app.appoint_status === 'Pending Counselor'));
+                renderSessionsToClose(data.appointments.filter(app => app.needs_outcome));
+
+                // Populate Client Dropdown
+                const clientSelect = document.getElementById('clientSelect');
+                if (data.clients && data.clients.length > 0) {
+                    clientSelect.innerHTML = data.clients.map(c => `
+                        <option value="${escapeHtml(c.client_id)}">${escapeHtml(c.client_name)}</option>
+                    `).join('');
+                } else {
+                    clientSelect.innerHTML = '<option value="">No clients assigned yet</option>';
+                }
+
+            } catch(e) {
+                console.error(e);
+            }
+        }
+
+        function renderSessionRequests(requests) {
+            const wrap = document.getElementById('sessionRequests');
+            const list = document.getElementById('sessionRequestList');
+            if (!requests.length) {
+                wrap.style.display = 'none';
+                list.innerHTML = '';
+                return;
+            }
+            wrap.style.display = 'block';
+            list.innerHTML = requests.map(app => `
+                <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); margin-bottom: 8px;">
+                    <div>
+                        <strong>${escapeHtml(app.client_name)}</strong>
+                        <div class="muted" style="font-size: 0.8rem;">${escapeHtml(app.appoint_date || 'Date not set')}${app.appoint_start_time ? ' at ' + escapeHtml(app.appoint_start_time.slice(0, 5)) : ''}</div>
+                    </div>
+                    <div style="display: flex; gap: 6px;">
+                        <button class="btn btn-sm" onclick="respondToRequest(${Number(app.appoint_id)}, 'Accept')">Accept</button>
+                        <button class="btn btn-sm btn-secondary" onclick="respondToRequest(${Number(app.appoint_id)}, 'Decline')">Decline</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderSessionsToClose(sessions) {
+            const wrap = document.getElementById('sessionsToClose');
+            const list = document.getElementById('sessionsToCloseList');
+            if (!sessions.length) {
+                wrap.style.display = 'none';
+                list.innerHTML = '';
+                return;
+            }
+            wrap.style.display = 'block';
+            list.innerHTML = sessions.map(app => `
+                <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); margin-bottom: 8px;">
+                    <div>
+                        <strong>${escapeHtml(app.client_name)}</strong>
+                        <div class="muted" style="font-size: 0.8rem;">${escapeHtml(app.appoint_date)}${app.appoint_start_time ? ' at ' + escapeHtml(app.appoint_start_time.slice(0, 5)) : ''}</div>
+                    </div>
+                    <div style="display: flex; gap: 6px;">
+                        <button class="btn btn-sm" onclick="recordOutcome(${Number(app.appoint_id)}, 'Completed')">Completed</button>
+                        <button class="btn btn-sm btn-secondary" onclick="recordOutcome(${Number(app.appoint_id)}, 'No-show')">No-show</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function recordOutcome(appointId, outcome) {
+            try {
+                const res = await fetch(`/api/appointment/${appointId}/outcome`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ outcome })
+                });
+                const data = await res.json();
+                if (data.status !== 'success') {
+                    alert(data.error || 'Could not close this session.');
+                }
+                loadCalendar();
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        async function respondToRequest(appointId, response) {
+            try {
+                const res = await fetch(`/api/counselor/appointment_response/${appointId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ response })
+                });
+                const data = await res.json();
+                if (data.status !== 'success') {
+                    alert(data.error || 'Could not update this request.');
+                }
+                loadCalendar();
+                loadTriage();
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        function openArrangeModal() {
+            document.getElementById('arrangeModal').style.display = 'flex';
+        }
+
+        function closeArrangeModal() {
+            document.getElementById('arrangeModal').style.display = 'none';
+        }
+
+        document.getElementById('arrangeForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const client_id = document.getElementById('clientSelect').value;
+            const date = document.getElementById('appointDate').value;
+            const time_val = document.getElementById('appointTime').value;
+
+            if (!client_id) {
+                alert('Please select a client.');
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/counselor/arrange_appointment', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ client_id, date, time: time_val })
+                });
+                const data = await res.json();
+                if (data.status === 'success') {
+                    closeArrangeModal();
+                    loadCalendar();
+                } else {
+                    alert(data.error || 'Error arranging appointment.');
+                }
+            } catch(err) {
+                console.error(err);
+            }
+        });
+
+        window.onclick = (e) => {
+            if (e.target == document.getElementById('arrangeModal')) closeArrangeModal();
+            if (e.target == document.getElementById('triageNotesModal')) document.getElementById('triageNotesModal').style.display = 'none';
+            if (e.target == document.getElementById('reclassifyModal')) document.getElementById('reclassifyModal').style.display = 'none';
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadTriage();
+            loadCalendar();
+
+        });
+    </script>
+{% endblock %}

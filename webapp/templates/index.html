@@ -1,0 +1,44 @@
+{% extends 'public_base.html' %}
+{% block title %}AI-assisted psychological risk profiling{% endblock %}
+
+{% block content %}
+<main class="public-container">
+    <section class="hero">
+        <div class="hero-content">
+            <span class="eyebrow"><i class="ti ti-sparkles" aria-hidden="true"></i> AI-assisted mental health care</span>
+            <h1>Proactive, <span class="accent">AI-assisted</span> psychological profiling</h1>
+            <p>MindVision uses natural language processing to read what clients write, spot signs of distress early, and give counselors a live, prioritized view of who needs care first.</p>
+            <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+                {% if session.get('role') %}
+                    <a href="/{{ session.get('role') }}_dashboard" class="btn"><i class="ti ti-layout-dashboard" aria-hidden="true"></i>Go to dashboard</a>
+                {% else %}
+                    <a href="/register" class="btn"><i class="ti ti-arrow-right" aria-hidden="true"></i>Get started</a>
+                    <a href="/login" class="btn btn-secondary">Log in</a>
+                {% endif %}
+                <a href="#features" class="btn btn-secondary">How it works</a>
+            </div>
+        </div>
+        <div class="hero-image-container">
+            <img src="{{ url_for('static', filename='images/hero.png') }}" alt="Illustration of a mind made of soft lavender waves" class="hero-image">
+        </div>
+    </section>
+
+    <section id="features" class="features">
+        <div class="card feature-card">
+            <div class="kpi-icon"><i class="ti ti-notebook" aria-hidden="true"></i></div>
+            <h3>NLP journaling</h3>
+            <p>Write freely in a secure, encrypted journal. The AI reads the sentiment and flags possible signs of psychological distress automatically.</p>
+        </div>
+        <div class="card feature-card">
+            <div class="kpi-icon"><i class="ti ti-list-check" aria-hidden="true"></i></div>
+            <h3>Two-phase clinical triage</h3>
+            <p>Counselors see clients ranked by AI-generated risk, then validate each case clinically, so the most urgent cases are reviewed first.</p>
+        </div>
+        <div class="card feature-card">
+            <div class="kpi-icon"><i class="ti ti-shield-lock" aria-hidden="true"></i></div>
+            <h3>Privacy by design</h3>
+            <p>Journals, notes and messages are encrypted with AES-256-GCM to protect sensitive mental health data.</p>
+        </div>
+    </section>
+</main>
+{% endblock %}

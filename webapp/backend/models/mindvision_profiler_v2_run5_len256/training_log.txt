@@ -1,0 +1,44 @@
+[14:52:32] rows: train 34536, val 8093, test 7004; epochs 3, batch 16, max_len 256
+[14:52:42] type weights [0.8399999737739563, 0.949999988079071, 1.149999976158142, 1.8200000524520874, 0.949999988079071, 1.0499999523162842, 1.0, 0.949999988079071, 0.949999988079071, 0.949999988079071, 0.949999988079071, 0.949999988079071, 0.949999988079071]; severity weights [0.41999998688697815, 5.0, 1.0499999523162842, 1.9800000190734863]
+[15:03:52] epoch 1 step 200/2159: type loss 2.3304, severity loss 1.1312, 4.8 rows/s
+[15:14:13] epoch 1 step 400/2159: type loss 1.8851, severity loss 1.1047, 5.0 rows/s
+[15:24:13] epoch 1 step 600/2159: type loss 1.6705, severity loss 1.0416, 5.1 rows/s
+[15:35:33] epoch 1 step 800/2159: type loss 1.5412, severity loss 1.0239, 5.0 rows/s
+[15:48:18] epoch 1 step 1000/2159: type loss 1.4604, severity loss 1.0123, 4.8 rows/s
+[21:43:43] rows: train 34536, val 8093, test 7004; epochs 3, batch 16, max_len 256
+[21:43:55] type weights [0.8399999737739563, 0.949999988079071, 1.149999976158142, 1.8200000524520874, 0.949999988079071, 1.0499999523162842, 1.0, 0.949999988079071, 0.949999988079071, 0.949999988079071, 0.949999988079071, 0.949999988079071, 0.949999988079071]; severity weights [0.41999998688697815, 5.0, 1.0499999523162842, 1.9800000190734863]
+[21:43:59] resumed: epoch 1, step 1001
+[21:55:00] epoch 1 step 1200/2159: type loss 1.3974, severity loss 1.0049, 4.9 rows/s
+[22:04:56] epoch 1 step 1400/2159: type loss 1.3457, severity loss 1.0045, 5.1 rows/s
+[22:14:39] epoch 1 step 1600/2159: type loss 1.3037, severity loss 0.9931, 5.2 rows/s
+[22:24:26] epoch 1 step 1800/2159: type loss 1.2690, severity loss 0.9907, 5.3 rows/s
+[22:34:10] epoch 1 step 2000/2159: type loss 1.2316, severity loss 0.9855, 5.3 rows/s
+[22:51:08] epoch 1 validation: {"type_accuracy": 0.7591, "type_macro_f1": 0.7432, "severity_accuracy": 0.5765, "severity_macro_f1": 0.41, "epoch": 1}
+[22:51:08] epoch 1 is the best so far; saving
+[23:01:16] epoch 2 step 200/2159: type loss 0.7916, severity loss 0.7830, 4.7 rows/s
+[23:11:46] epoch 2 step 400/2159: type loss 0.7800, severity loss 0.7604, 4.7 rows/s
+[23:41:20] rows: train 34536, val 8093, test 7004; epochs 3, batch 16, max_len 256
+[23:41:29] type weights [0.8399999737739563, 0.949999988079071, 1.149999976158142, 1.8200000524520874, 0.949999988079071, 1.0499999523162842, 1.0, 0.949999988079071, 0.949999988079071, 0.949999988079071, 0.949999988079071, 0.949999988079071, 0.949999988079071]; severity weights [0.41999998688697815, 5.0, 1.0499999523162842, 1.9800000190734863]
+[23:41:33] resumed: epoch 2, step 401
+[23:50:53] epoch 2 step 600/2159: type loss 0.7815, severity loss 0.7658, 5.8 rows/s
+[23:59:45] epoch 2 step 800/2159: type loss 0.7874, severity loss 0.7683, 5.9 rows/s
+[00:08:31] epoch 2 step 1000/2159: type loss 0.7920, severity loss 0.7654, 6.0 rows/s
+[00:17:17] epoch 2 step 1200/2159: type loss 0.7867, severity loss 0.7686, 6.0 rows/s
+[00:26:01] epoch 2 step 1400/2159: type loss 0.7814, severity loss 0.7586, 6.0 rows/s
+[00:34:45] epoch 2 step 1600/2159: type loss 0.7772, severity loss 0.7545, 6.0 rows/s
+[00:43:38] epoch 2 step 1800/2159: type loss 0.7742, severity loss 0.7469, 6.0 rows/s
+[00:53:37] epoch 2 step 2000/2159: type loss 0.7729, severity loss 0.7408, 5.9 rows/s
+[01:10:11] epoch 2 validation: {"type_accuracy": 0.7801, "type_macro_f1": 0.7653, "severity_accuracy": 0.5666, "severity_macro_f1": 0.452, "epoch": 2}
+[01:10:11] epoch 2 is the best so far; saving
+[01:19:53] epoch 3 step 200/2159: type loss 0.6178, severity loss 0.5215, 5.3 rows/s
+[01:29:28] epoch 3 step 400/2159: type loss 0.6161, severity loss 0.5068, 5.3 rows/s
+[01:39:02] epoch 3 step 600/2159: type loss 0.6087, severity loss 0.5026, 5.4 rows/s
+[01:48:36] epoch 3 step 800/2159: type loss 0.6052, severity loss 0.4814, 5.4 rows/s
+[01:58:10] epoch 3 step 1000/2159: type loss 0.6067, severity loss 0.4779, 5.4 rows/s
+[02:07:43] epoch 3 step 1200/2159: type loss 0.6011, severity loss 0.4780, 5.4 rows/s
+[02:17:14] epoch 3 step 1400/2159: type loss 0.5993, severity loss 0.4681, 5.4 rows/s
+[02:26:46] epoch 3 step 1600/2159: type loss 0.6000, severity loss 0.4702, 5.4 rows/s
+[02:36:19] epoch 3 step 1800/2159: type loss 0.5989, severity loss 0.4674, 5.4 rows/s
+[02:45:52] epoch 3 step 2000/2159: type loss 0.5992, severity loss 0.4633, 5.4 rows/s
+[03:01:54] epoch 3 validation: {"type_accuracy": 0.7883, "type_macro_f1": 0.7726, "severity_accuracy": 0.5337, "severity_macro_f1": 0.4266, "epoch": 3}
+[03:01:55] done (test split not scored)

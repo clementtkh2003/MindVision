@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sign-up designs - MindVision</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+  :root { --p:#B19CD9; --ps:#8a6fbd; --pl:#f5f1fc; --b:#ebe4f7; --bs:#d9cdef; --t:#333; --m:#666; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', system-ui, sans-serif; background: #ffffff; color: var(--t); padding: 32px 16px 60px; font-size: 14px; }
+  .wrap { max-width: 900px; margin: 0 auto; }
+  h1 { font-size: 1.5rem; margin-bottom: 6px; }
+  .intro { color: var(--m); margin-bottom: 28px; }
+  .lbl { display: flex; align-items: center; gap: 10px; margin: 36px 0 12px; }
+  .tag { background: var(--pl); color: var(--ps); border: 1px solid var(--b); padding: 3px 12px; border-radius: 999px; font-weight: 650; font-size: 0.8rem; }
+  .lbl h2 { font-size: 1.1rem; }
+  .frame { border: 1px solid var(--bs); border-radius: 16px; overflow: hidden; background: #fff; }
+  .note { color: var(--m); font-size: 0.88rem; margin-top: 10px; }
+  .btnp { background: var(--p); color: #fff; border-radius: 8px; padding: 9px 18px; font-weight: 600; display: inline-block; }
+  .btns { background: #fff; color: var(--ps); border: 1px solid var(--bs); border-radius: 8px; padding: 9px 18px; font-weight: 600; display: inline-block; }
+  .circle { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; flex-shrink: 0; }
+  .tile { border: 1px solid var(--bs); border-radius: 10px; padding: 12px 6px; text-align: center; }
+  .tile.sel { border: 2px solid var(--p); background: var(--pl); color: var(--ps); font-weight: 650; padding: 11px 5px; }
+  .pill { border: 1px solid var(--bs); border-radius: 999px; padding: 10px 18px; display: inline-block; }
+  .pill.sel { background: var(--p); border-color: var(--p); color: #fff; font-weight: 650; }
+  .split { display: grid; grid-template-columns: 240px 1fr; }
+  @media (max-width: 700px) {
+    .split { grid-template-columns: 1fr; }
+    .grid4 { grid-template-columns: repeat(2, 1fr) !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Sign-up flow: three designs</h1>
+  <p class="intro">Four steps: your details → age group → gender → employment status → straight into the dashboard. Each sample shows step 2 (age group).</p>
+
+  <!-- Design 1 -->
+  <div class="lbl"><span class="tag">Design 1</span><h2>Numbered stepper with tile grid</h2></div>
+  <div class="frame" style="padding: 32px 20px; background: linear-gradient(#f5f1fc, #fff);">
+    <div style="background: #fff; border: 1px solid var(--b); border-radius: 16px; padding: 26px 28px; max-width: 560px; margin: 0 auto;">
+      <div style="display: flex; align-items: center; margin-bottom: 8px;">
+        <div class="circle" style="background: var(--p); color: #fff;"><i class="ti ti-check"></i></div>
+        <div style="flex: 1; height: 3px; background: var(--p);"></div>
+        <div class="circle" style="background: var(--p); color: #fff; box-shadow: 0 0 0 5px #e9e1f7;">2</div>
+        <div style="flex: 1; height: 3px; background: var(--b);"></div>
+        <div class="circle" style="border: 2px solid var(--bs); color: var(--m);">3</div>
+        <div style="flex: 1; height: 3px; background: var(--b);"></div>
+        <div class="circle" style="border: 2px solid var(--bs); color: var(--m);">4</div>
+      </div>
+      <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--m); margin-bottom: 24px;">
+        <span style="color: var(--ps);">Your details</span><span style="color: var(--ps); font-weight: 700;">Age group</span><span>Gender</span><span>Employment</span>
+      </div>
+      <div style="font-size: 1.25rem; font-weight: 700;">Which age group are you in?</div>
+      <div style="color: var(--m); margin: 4px 0 16px;">This helps the AI read your entries in context.</div>
+      <div class="grid4" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px;">
+        <div class="tile">18–24</div><div class="tile sel">25–29</div><div class="tile">30–39</div><div class="tile">40–49</div>
+        <div class="tile">50–59</div><div class="tile">60–69</div><div class="tile">70–79</div><div class="tile">80+</div>
+      </div>
+      <div style="text-align: center; color: var(--ps); font-size: 0.85rem; margin-bottom: 20px;">Prefer not to say</div>
+      <div style="display: flex; justify-content: space-between;"><span class="btns">Back</span><span class="btnp">Continue</span></div>
+    </div>
+  </div>
+  <p class="note">Clear and conventional. Every step is named. Pick a tile, then press Continue.</p>
+
+  <!-- Design 2 -->
+  <div class="lbl"><span class="tag">Design 2 · recommended</span><h2>One question per screen, tap to continue</h2></div>
+  <div class="frame" style="padding: 32px 20px;">
+    <div style="max-width: 560px; margin: 0 auto;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+        <span style="color: var(--ps); font-weight: 600;"><i class="ti ti-arrow-left"></i> Back</span>
+        <span style="color: var(--m); font-size: 0.85rem;">Step 2 of 4</span>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 34px;">
+        <div style="height: 7px; border-radius: 9px; background: var(--p);"></div>
+        <div style="height: 7px; border-radius: 9px; background: var(--p);"></div>
+        <div style="height: 7px; border-radius: 9px; background: var(--b);"></div>
+        <div style="height: 7px; border-radius: 9px; background: var(--b);"></div>
+      </div>
+      <div style="width: 60px; height: 60px; border-radius: 18px; background: var(--pl); color: var(--ps); display: grid; place-items: center; font-size: 30px; margin-bottom: 16px;"><i class="ti ti-cake"></i></div>
+      <div style="font-size: 1.6rem; font-weight: 700; margin-bottom: 4px;">How old are you, Jane?</div>
+      <div style="color: var(--m); margin-bottom: 20px;">Tap one to continue. You can always skip.</div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px;">
+        <span class="pill">18–24</span><span class="pill sel"><i class="ti ti-check"></i> 25–29</span><span class="pill">30–39</span><span class="pill">40–49</span>
+        <span class="pill">50–59</span><span class="pill">60–69</span><span class="pill">70–79</span><span class="pill">80+</span>
+      </div>
+      <div style="color: var(--ps); font-weight: 600;">Prefer not to say <i class="ti ti-arrow-right"></i></div>
+    </div>
+  </div>
+  <p class="note">Quickest and most app-like. A big friendly question uses the person's name, and tapping an answer slides straight to the next step.</p>
+
+  <!-- Design 3 -->
+  <div class="lbl"><span class="tag">Design 3</span><h2>Split screen with a lavender journey panel</h2></div>
+  <div class="frame split">
+    <div style="background: var(--p); color: #fff; padding: 26px 22px;">
+      <div style="font-weight: 700; font-size: 1.05rem; margin-bottom: 28px;"><i class="ti ti-brain"></i> MindVision</div>
+      <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 16px;"><span class="circle" style="width: 26px; height: 26px; background: #fff; color: var(--ps);"><i class="ti ti-check"></i></span>Your details</div>
+      <div style="display: flex; gap: 10px; align-items: center; margin: 0 -8px 16px; padding: 6px 8px; border-radius: 10px; background: rgba(255,255,255,.22); font-weight: 700;"><span class="circle" style="width: 26px; height: 26px; border: 2px solid #fff;">2</span>Age group</div>
+      <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 16px; opacity: .9;"><span class="circle" style="width: 26px; height: 26px; border: 2px solid rgba(255,255,255,.7);">3</span>Gender</div>
+      <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 34px; opacity: .9;"><span class="circle" style="width: 26px; height: 26px; border: 2px solid rgba(255,255,255,.7);">4</span>Employment</div>
+      <div style="font-size: 0.8rem; line-height: 1.5;"><i class="ti ti-shield-lock"></i> Your answers are encrypted and only used to calibrate your care.</div>
+    </div>
+    <div style="padding: 28px 30px;">
+      <div style="height: 7px; background: var(--b); border-radius: 9px; margin-bottom: 22px;"><div style="width: 50%; height: 7px; background: var(--p); border-radius: 9px;"></div></div>
+      <div style="font-size: 1.25rem; font-weight: 700;">Which age group are you in?</div>
+      <div style="color: var(--m); margin: 4px 0 16px;">50% complete</div>
+      <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 20px;">
+        <div class="tile" style="display: flex; gap: 10px; align-items: center; padding: 12px;"><i class="ti ti-school" style="color: var(--ps); font-size: 20px;"></i>18–24</div>
+        <div class="tile sel" style="display: flex; gap: 10px; align-items: center; padding: 11px;"><i class="ti ti-briefcase" style="color: var(--ps); font-size: 20px;"></i>25–29</div>
+        <div class="tile" style="display: flex; gap: 10px; align-items: center; padding: 12px;"><i class="ti ti-home" style="color: var(--ps); font-size: 20px;"></i>30–39</div>
+        <div class="tile" style="display: flex; gap: 10px; align-items: center; padding: 12px;"><i class="ti ti-users" style="color: var(--ps); font-size: 20px;"></i>40–49</div>
+        <div class="tile" style="display: flex; gap: 10px; align-items: center; padding: 12px;"><i class="ti ti-heart" style="color: var(--ps); font-size: 20px;"></i>50–59</div>
+        <div class="tile" style="display: flex; gap: 10px; align-items: center; padding: 12px;"><i class="ti ti-plant" style="color: var(--ps); font-size: 20px;"></i>60–69</div>
+        <div class="tile" style="display: flex; gap: 10px; align-items: center; padding: 12px;"><i class="ti ti-armchair" style="color: var(--ps); font-size: 20px;"></i>70–79</div>
+        <div class="tile" style="display: flex; gap: 10px; align-items: center; padding: 12px;"><i class="ti ti-sun" style="color: var(--ps); font-size: 20px;"></i>80+</div>
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: center;"><span style="color: var(--ps); font-weight: 600;">Skip this</span><span><span class="btns">Back</span> <span class="btnp">Next</span></span></div>
+    </div>
+  </div>
+  <p class="note">The most polished on a computer: a lavender step panel with a privacy note, and an icon on every answer. On phones the panel becomes a slim bar at the top.</p>
+</div>
+</body>
+</html>

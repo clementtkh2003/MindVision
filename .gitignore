@@ -1,0 +1,45 @@
+# MindVision version control: code, templates, tests, report and small result files only.
+# Model weights, datasets, databases and secrets stay out of git (they are in the full backup zips).
+
+# Python
+__pycache__/
+*.pyc
+webapp/venv/
+
+# Secrets and local runtime files (never commit)
+webapp/.dev_aes_master.key
+webapp/.mail.env
+webapp/dev_mail_outbox.log
+*.log
+.claude/settings.local.json
+Documentation/Test_Accounts.md
+
+# Datasets and older backups
+dataset/
+Testing Dataset/
+EX/
+
+# Model weights and caches (the JSON results and labels next to them are kept)
+webapp/backend/models/**/encoder/
+*.npz
+*.h5
+*.keras
+*.safetensors
+*.bin
+*.ckpt*
+
+# Database dumps and archives (they contain client records)
+*.sql
+*.zip
+database_dump/
+
+# Report working files, backups and large media
+Documentation/~$*
+Documentation/*backup*
+Documentation/Artical/
+Documentation/Demo Videos/
+Documentation/Presentation/
+*.mp4
+
+# Encrypted client records kept for recovery (data, not code)
+webapp/recovery/

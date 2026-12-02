@@ -1,0 +1,18 @@
+{% extends 'public_base.html' %}
+{% block title %}Something went wrong{% endblock %}
+
+{% block content %}
+{% set role = (session.get('role') or '')|lower %}
+<div class="login-container">
+    <div class="card login-card" style="text-align: center;">
+        <div style="width: 56px; height: 56px; margin: 0 auto 14px; border-radius: 50%; background: var(--primary-soft); color: var(--primary-strong); display: grid; place-items: center; font-size: 1.6rem;"><i class="ti ti-compass-off" aria-hidden="true"></i></div>
+        <h2>Something went wrong</h2>
+        <p class="lead" style="margin-bottom: 22px;">{{ error_message or 'An unexpected error occurred.' }}</p>
+        {% if role in ['client', 'counselor', 'admin'] %}
+            <a href="/{{ role }}_dashboard" class="btn">Back to dashboard</a>
+        {% else %}
+            <a href="/" class="btn">Back to home</a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

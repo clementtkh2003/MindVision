@@ -1,0 +1,109 @@
+{
+  "candidate": "mindvision_profiler_v2_run5_len256",
+  "deployed": "mindvision_profiler_v2",
+  "type_posts": 3566,
+  "severity_posts": 4527,
+  "type_macro_f1": {
+    "deployed": 0.7436,
+    "candidate": 0.7646,
+    "difference": 0.021,
+    "difference_ci": [
+      0.0108,
+      0.0316
+    ]
+  },
+  "suicidal_risk_auc": {
+    "deployed": 0.9609,
+    "candidate": 0.9687,
+    "difference": 0.0078,
+    "difference_ci": [
+      0.0036,
+      0.0126
+    ]
+  },
+  "severity_macro_f1": {
+    "deployed": 0.3867,
+    "candidate": 0.4432,
+    "difference": 0.0565,
+    "difference_ci": [
+      0.0291,
+      0.0847
+    ]
+  },
+  "checks": {
+    "type macro-F1 better": true,
+    "Suicidal risk AUC not worse": true,
+    "severity macro-F1 not worse": true
+  },
+  "keep_candidate": true,
+  "deployed_details": {
+    "accuracy": 0.7616,
+    "top2": 0.8713,
+    "per_type_f1": {
+      "Normal": 0.8333,
+      "Depression": 0.4776,
+      "Anxiety": 0.7866,
+      "Stress": 0.4361,
+      "Suicidal risk": 0.6656,
+      "Bipolar": 0.732,
+      "Personality disorder": 0.7016,
+      "PTSD": 0.8051,
+      "Eating disorder": 0.8808,
+      "Substance use": 0.8619,
+      "ADHD": 0.819,
+      "Autism": 0.8576,
+      "Psychosis": 0.8099
+    },
+    "suicidal_recall_at_20pct": 0.8462,
+    "other_types_at_20pct": 0.0732,
+    "depression_suicidal_mixups": 113
+  },
+  "candidate_details": {
+    "accuracy": 0.7813,
+    "top2": 0.8786,
+    "per_type_f1": {
+      "Normal": 0.8413,
+      "Depression": 0.5057,
+      "Anxiety": 0.7847,
+      "Stress": 0.5818,
+      "Suicidal risk": 0.7034,
+      "Bipolar": 0.7373,
+      "Personality disorder": 0.6979,
+      "PTSD": 0.8476,
+      "Eating disorder": 0.877,
+      "Substance use": 0.8723,
+      "ADHD": 0.8239,
+      "Autism": 0.8776,
+      "Psychosis": 0.7896
+    },
+    "suicidal_recall_at_20pct": 0.8796,
+    "other_types_at_20pct": 0.064,
+    "depression_suicidal_mixups": 105
+  },
+  "accuracy_by_words": {
+    "1-20": {
+      "n": 199,
+      "deployed": 0.7437,
+      "candidate": 0.7136
+    },
+    "21-80": {
+      "n": 1035,
+      "deployed": 0.7208,
+      "candidate": 0.7188
+    },
+    "81-160": {
+      "n": 1016,
+      "deployed": 0.7795,
+      "candidate": 0.7982
+    },
+    "161+": {
+      "n": 1316,
+      "deployed": 0.7827,
+      "candidate": 0.8275
+    }
+  },
+  "seconds_per_text": {
+    "deployed": 0.2384,
+    "candidate": 0.2368
+  }
+}

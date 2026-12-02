@@ -1,0 +1,591 @@
+{
+  "test_type": {
+    "n": 3629,
+    "accuracy": 0.7724,
+    "macro_f1": 0.7594,
+    "per_class": {
+      "Normal": {
+        "precision": 0.8184,
+        "recall": 0.8694,
+        "f1-score": 0.8432,
+        "support": 337.0
+      },
+      "Depression": {
+        "precision": 0.6549,
+        "recall": 0.4966,
+        "f1-score": 0.5649,
+        "support": 298.0
+      },
+      "Anxiety": {
+        "precision": 0.7881,
+        "recall": 0.8653,
+        "f1-score": 0.8249,
+        "support": 245.0
+      },
+      "Stress": {
+        "precision": 0.3944,
+        "recall": 0.732,
+        "f1-score": 0.5126,
+        "support": 97.0
+      },
+      "Suicidal risk": {
+        "precision": 0.6124,
+        "recall": 0.69,
+        "f1-score": 0.6489,
+        "support": 300.0
+      },
+      "Bipolar": {
+        "precision": 0.7787,
+        "recall": 0.7063,
+        "f1-score": 0.7407,
+        "support": 269.0
+      },
+      "Personality disorder": {
+        "precision": 0.6812,
+        "recall": 0.662,
+        "f1-score": 0.6714,
+        "support": 284.0
+      },
+      "PTSD": {
+        "precision": 0.8654,
+        "recall": 0.75,
+        "f1-score": 0.8036,
+        "support": 300.0
+      },
+      "Eating disorder": {
+        "precision": 0.9075,
+        "recall": 0.8863,
+        "f1-score": 0.8968,
+        "support": 299.0
+      },
+      "Substance use": {
+        "precision": 0.875,
+        "recall": 0.8867,
+        "f1-score": 0.8808,
+        "support": 300.0
+      },
+      "ADHD": {
+        "precision": 0.8405,
+        "recall": 0.8433,
+        "f1-score": 0.8419,
+        "support": 300.0
+      },
+      "Autism": {
+        "precision": 0.8601,
+        "recall": 0.84,
+        "f1-score": 0.8499,
+        "support": 300.0
+      },
+      "Psychosis": {
+        "precision": 0.809,
+        "recall": 0.7767,
+        "f1-score": 0.7925,
+        "support": 300.0
+      }
+    },
+    "confusion": [
+      [
+        293,
+        2,
+        8,
+        4,
+        6,
+        0,
+        1,
+        2,
+        7,
+        1,
+        5,
+        5,
+        3
+      ],
+      [
+        5,
+        148,
+        6,
+        13,
+        81,
+        5,
+        12,
+        4,
+        5,
+        8,
+        2,
+        3,
+        6
+      ],
+      [
+        3,
+        3,
+        212,
+        10,
+        1,
+        1,
+        8,
+        1,
+        1,
+        1,
+        1,
+        1,
+        2
+      ],
+      [
+        3,
+        2,
+        6,
+        71,
+        1,
+        1,
+        3,
+        2,
+        0,
+        0,
+        3,
+        4,
+        1
+      ],
+      [
+        10,
+        38,
+        6,
+        17,
+        207,
+        3,
+        8,
+        1,
+        2,
+        5,
+        0,
+        0,
+        3
+      ],
+      [
+        1,
+        8,
+        6,
+        5,
+        7,
+        190,
+        14,
+        5,
+        3,
+        3,
+        9,
+        3,
+        15
+      ],
+      [
+        6,
+        11,
+        5,
+        11,
+        15,
+        10,
+        188,
+        7,
+        3,
+        6,
+        5,
+        8,
+        9
+      ],
+      [
+        6,
+        5,
+        3,
+        18,
+        10,
+        5,
+        12,
+        225,
+        2,
+        3,
+        2,
+        3,
+        6
+      ],
+      [
+        6,
+        1,
+        2,
+        4,
+        3,
+        2,
+        5,
+        0,
+        265,
+        5,
+        3,
+        1,
+        2
+      ],
+      [
+        3,
+        2,
+        4,
+        5,
+        3,
+        2,
+        3,
+        2,
+        3,
+        266,
+        4,
+        1,
+        2
+      ],
+      [
+        2,
+        3,
+        3,
+        11,
+        1,
+        10,
+        5,
+        1,
+        0,
+        3,
+        253,
+        4,
+        4
+      ],
+      [
+        16,
+        0,
+        4,
+        7,
+        0,
+        0,
+        4,
+        4,
+        1,
+        0,
+        10,
+        252,
+        2
+      ],
+      [
+        4,
+        3,
+        4,
+        4,
+        3,
+        15,
+        13,
+        6,
+        0,
+        3,
+        4,
+        8,
+        233
+      ]
+    ],
+    "top2_accuracy": 0.873,
+    "accuracy_by_source": {
+      "Low:EDAnonymous": 0.8863,
+      "Low:addiction": 0.8784,
+      "Low:adhd": 0.8433,
+      "Low:alcoholism": 0.8947,
+      "Low:autism": 0.84,
+      "Low:bipolarreddit": 0.6937,
+      "Low:bpd": 0.6634,
+      "Low:fitness": 0.9296,
+      "Low:meditation": 0.8689,
+      "Low:parenting": 0.8,
+      "Low:ptsd": 0.75,
+      "Low:schizophrenia": 0.7767,
+      "Low:teaching": 0.9565,
+      "Patricia:healthanxiety": 0.8837,
+      "Sarkar": 0.6823
+    }
+  },
+  "test_severity": {
+    "n": 3428,
+    "accuracy": 0.554,
+    "macro_f1": 0.4658,
+    "per_class": {
+      "Minimal": {
+        "precision": 0.4934,
+        "recall": 0.5213,
+        "f1-score": 0.507,
+        "support": 1011.0
+      },
+      "Mild": {
+        "precision": 0.2581,
+        "recall": 0.7273,
+        "f1-score": 0.381,
+        "support": 11.0
+      },
+      "Moderate": {
+        "precision": 0.7375,
+        "recall": 0.555,
+        "f1-score": 0.6334,
+        "support": 2171.0
+      },
+      "Severe": {
+        "precision": 0.2288,
+        "recall": 0.6766,
+        "f1-score": 0.3419,
+        "support": 235.0
+      }
+    },
+    "confusion": [
+      [
+        527,
+        18,
+        379,
+        87
+      ],
+      [
+        2,
+        8,
+        1,
+        0
+      ],
+      [
+        513,
+        4,
+        1205,
+        449
+      ],
+      [
+        26,
+        1,
+        49,
+        159
+      ]
+    ]
+  },
+  "depsign_new": {
+    "n": 3213,
+    "accuracy": 0.5391,
+    "macro_f1": 0.4708,
+    "per_class": {
+      "not depressed": {
+        "precision": 0.4156,
+        "recall": 0.4495,
+        "f1-score": 0.4319,
+        "support": 832.0
+      },
+      "moderate": {
+        "precision": 0.738,
+        "recall": 0.5574,
+        "f1-score": 0.6351,
+        "support": 2153.0
+      },
+      "severe": {
+        "precision": 0.23,
+        "recall": 0.693,
+        "f1-score": 0.3454,
+        "support": 228.0
+      }
+    },
+    "confusion": [
+      [
+        374,
+        376,
+        82
+      ],
+      [
+        506,
+        1200,
+        447
+      ],
+      [
+        20,
+        50,
+        158
+      ]
+    ]
+  },
+  "depsign_old_raw_text_found": 3213,
+  "depsign_old": {
+    "n": 3213,
+    "accuracy": 0.4749,
+    "macro_f1": 0.3007,
+    "per_class": {
+      "not depressed": {
+        "precision": 0.5474,
+        "recall": 0.0901,
+        "f1-score": 0.1548,
+        "support": 832.0
+      },
+      "moderate": {
+        "precision": 0.6511,
+        "recall": 0.6475,
+        "f1-score": 0.6493,
+        "support": 2153.0
+      },
+      "severe": {
+        "precision": 0.061,
+        "recall": 0.25,
+        "f1-score": 0.098,
+        "support": 228.0
+      }
+    },
+    "confusion": [
+      [
+        75,
+        576,
+        181
+      ],
+      [
+        62,
+        1394,
+        697
+      ],
+      [
+        0,
+        171,
+        57
+      ]
+    ]
+  },
+  "external_rows": {
+    "total": 42518,
+    "after_removing_training_overlap_and_duplicates": 40994
+  },
+  "external_6class": {
+    "Anger": {
+      "n": 400,
+      "top_predictions": {
+        "Depression": 0.39,
+        "Normal": 0.235,
+        "Suicidal risk": 0.18,
+        "Stress": 0.07
+      }
+    },
+    "Anxiety": {
+      "n": 400,
+      "top_predictions": {
+        "Normal": 0.362,
+        "Depression": 0.242,
+        "Anxiety": 0.172,
+        "Stress": 0.07
+      },
+      "expected": "Anxiety",
+      "recall": 0.1725
+    },
+    "Depression": {
+      "n": 400,
+      "top_predictions": {
+        "Depression": 0.378,
+        "Suicidal risk": 0.355,
+        "Stress": 0.078,
+        "Personality disorder": 0.032
+      },
+      "expected": "Depression",
+      "recall": 0.3775
+    },
+    "Neutral": {
+      "n": 400,
+      "top_predictions": {
+        "Normal": 0.815,
+        "Stress": 0.035,
+        "Eating disorder": 0.035,
+        "Suicidal risk": 0.032
+      },
+      "expected": "Normal",
+      "recall": 0.815
+    },
+    "Positive": {
+      "n": 400,
+      "top_predictions": {
+        "Normal": 0.438,
+        "Depression": 0.325,
+        "Suicidal risk": 0.098,
+        "Eating disorder": 0.038
+      },
+      "expected": "Normal",
+      "recall": 0.4375
+    },
+    "Sadness": {
+      "n": 400,
+      "top_predictions": {
+        "Depression": 0.805,
+        "Suicidal risk": 0.078,
+        "Normal": 0.07,
+        "Anxiety": 0.032
+      }
+    }
+  },
+  "cssrs_rules": {
+    "n": 500,
+    "accuracy": 0.384,
+    "macro_f1": 0.354,
+    "per_class": {
+      "Supportive": {
+        "precision": 0.3203,
+        "recall": 0.4537,
+        "f1-score": 0.3755,
+        "support": 108.0
+      },
+      "Indicator": {
+        "precision": 0.2727,
+        "recall": 0.1515,
+        "f1-score": 0.1948,
+        "support": 99.0
+      },
+      "Ideation": {
+        "precision": 0.4241,
+        "recall": 0.5556,
+        "f1-score": 0.481,
+        "support": 171.0
+      },
+      "Behavior": {
+        "precision": 0.4706,
+        "recall": 0.2078,
+        "f1-score": 0.2883,
+        "support": 77.0
+      },
+      "Attempt": {
+        "precision": 0.5,
+        "recall": 0.3778,
+        "f1-score": 0.4304,
+        "support": 45.0
+      }
+    },
+    "confusion": [
+      [
+        49,
+        12,
+        40,
+        6,
+        1
+      ],
+      [
+        39,
+        15,
+        38,
+        4,
+        3
+      ],
+      [
+        43,
+        19,
+        95,
+        7,
+        7
+      ],
+      [
+        18,
+        6,
+        31,
+        16,
+        6
+      ],
+      [
+        4,
+        3,
+        20,
+        1,
+        17
+      ]
+    ],
+    "flag_suicidal_users": {
+      "recall": 0.6826,
+      "precision": 0.6849
+    }
+  },
+  "minutes": 12.3
+}

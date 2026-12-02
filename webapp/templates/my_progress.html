@@ -1,0 +1,206 @@
+{% extends 'base.html' %}
+{% set active_page = 'progress' %}
+{% block title %}My progress{% endblock %}
+{% block page_title %}My progress{% endblock %}
+{% block page_subtitle %}Your check-in results, goals and milestones{% endblock %}
+{% block head %}
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+    <section class="card" style="margin-bottom: 24px;">
+        <div class="section-header">
+            <div>
+                <h2><i class="ti ti-trending-up" aria-hidden="true" style="color: var(--primary);"></i> Check-in trend</h2>
+                <p class="muted" style="font-size: 0.86rem; margin-top: 4px;">Your PHQ-9, GAD-7 and DASS-21 results over time. Each has its own scale, and lower is better. The shading shows the standard severity bands.</p>
+            </div>
+        </div>
+        <div class="checkin-charts">
+            <div class="checkin-chart-card" id="card-PHQ-9">
+                <div class="head">
+                    <div><h3><i class="ti ti-mood-sad" aria-hidden="true"></i> Depression (PHQ-9)</h3><div class="muted" style="font-size: 0.82rem;">Score 0–27 · lower is better</div></div>
+                    <span class="badge" data-role="now" hidden></span>
+                </div>
+                <div class="chart-container"><canvas aria-label="PHQ-9 scores over time" role="img"></canvas></div>
+                <p class="checkin-change" data-role="change"></p>
+            </div>
+            <div class="checkin-chart-card" id="card-GAD-7">
+                <div class="head">
+                    <div><h3><i class="ti ti-wave-sine" aria-hidden="true"></i> Anxiety (GAD-7)</h3><div class="muted" style="font-size: 0.82rem;">Score 0–21 · lower is better</div></div>
+                    <span class="badge" data-role="now" hidden></span>
+                </div>
+                <div class="chart-container"><canvas aria-label="GAD-7 scores over time" role="img"></canvas></div>
+                <p class="checkin-change" data-role="change"></p>
+            </div>
+            {% for key, title, icon in [('depression', 'Depression', 'ti-mood-sad'), ('anxiety', 'Anxiety', 'ti-wave-sine'), ('stress', 'Stress', 'ti-gauge')] %}
+            <div class="checkin-chart-card" id="card-DASS-21-{{ key }}" hidden>
+                <div class="head">
+                    <div><h3><i class="ti {{ icon }}" aria-hidden="true"></i> {{ title }} (DASS-21)</h3><div class="muted" style="font-size: 0.82rem;">Score 0–42 · past week · lower is better</div></div>
+                    <span class="badge" data-role="now" hidden></span>
+                </div>
+                <div class="chart-container"><canvas aria-label="DASS-21 {{ key }} scores over time" role="img"></canvas></div>
+                <p class="checkin-change" data-role="change"></p>
+            </div>
+            {% endfor %}
+        </div>
+        <div class="journal-note" id="journalNote" hidden><i class="ti ti-notebook" aria-hidden="true"></i><span></span></div>
+    </section>
+
+    <section class="card">
+        <div class="section-header">
+            <h2><i class="ti ti-flag" aria-hidden="true" style="color: var(--primary);"></i> Goals and milestones</h2>
+            <span class="muted" style="font-size: 0.82rem;">Recorded by your counselor</span>
+        </div>
+        {% if progress %}
+            <ol class="timeline">
+            {% for item in progress %}
+                <li class="timeline-item">
+                    <div class="timeline-head">
+                        <div>
+                            <div class="timeline-title">{{ item.cp_goal_parameter }}</div>
+                            <span class="badge">{{ item.cp_milestone }}</span>
+                        </div>
+                        <span class="muted" style="font-size: 0.78rem; white-space: nowrap;"><i class="ti ti-clock" aria-hidden="true"></i> {{ item.cp_time }}</span>
+                    </div>
+                    <p style="font-size: 0.92rem; margin-top: 8px;">{{ item.cp_activity_notes }}</p>
+                </li>
+            {% endfor %}
+            </ol>
+        {% else %}
+            <div class="empty-state">Your counselor hasn't recorded any milestones yet. They'll appear here after your sessions.</div>
+        {% endif %}
+    </section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+        const clientId = Number("{{ session.get('client_id', 0) }}");
+
+        // Official severity bands: [from, to, level token, label]
+        const MEASURES = {
+            'PHQ-9': { max: 27, ticks: [0, 5, 10, 15, 20, 25], bands: [
+                [0, 5, 'minimal', 'Minimal'], [5, 10, 'mild', 'Mild'], [10, 15, 'moderate', 'Moderate'],
+                [15, 20, 'severe', 'Moderately severe'], [20, 27, 'severe', 'Severe']] },
+            'GAD-7': { max: 21, ticks: [0, 5, 10, 15, 20], bands: [
+                [0, 5, 'minimal', 'Minimal'], [5, 10, 'mild', 'Mild'], [10, 15, 'moderate', 'Moderate'],
+                [15, 21, 'severe', 'Severe']] },
+            // DASS-21 subscales (doubled scores); these cards only appear once the client has taken it
+            'DASS-21 depression': { max: 42, optional: true, ticks: [0, 10, 14, 21, 28, 42], bands: [
+                [0, 10, 'minimal', 'Normal'], [10, 14, 'mild', 'Mild'], [14, 21, 'moderate', 'Moderate'],
+                [21, 28, 'severe', 'Severe'], [28, 42, 'severe', 'Extremely severe']] },
+            'DASS-21 anxiety': { max: 42, optional: true, ticks: [0, 8, 10, 15, 20, 42], bands: [
+                [0, 8, 'minimal', 'Normal'], [8, 10, 'mild', 'Mild'], [10, 15, 'moderate', 'Moderate'],
+                [15, 20, 'severe', 'Severe'], [20, 42, 'severe', 'Extremely severe']] },
+            'DASS-21 stress': { max: 42, optional: true, ticks: [0, 15, 19, 26, 34, 42], bands: [
+                [0, 15, 'minimal', 'Normal'], [15, 19, 'mild', 'Mild'], [19, 26, 'moderate', 'Moderate'],
+                [26, 34, 'severe', 'Severe'], [34, 42, 'severe', 'Extremely severe']] },
+        };
+        const cssVar = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+        const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const shortDate = s => { const d = new Date(s.replace(' ', 'T')); return `${d.getDate()} ${MONTHS[d.getMonth()]}`; };
+
+        // Shades each severity band behind the line and names it at the right edge
+        const severityBands = {
+            id: 'severityBands',
+            beforeDatasetsDraw(chart, args, opts) {
+                if (!opts.bands) return;
+                const { ctx, chartArea: area, scales: { y } } = chart;
+                ctx.save();
+                opts.bands.forEach(([lo, hi, level, label]) => {
+                    const top = y.getPixelForValue(hi), bottom = y.getPixelForValue(lo);
+                    ctx.fillStyle = cssVar(`--level-${level}-bg`);
+                    ctx.fillRect(area.left, top, area.right - area.left, bottom - top);
+                    ctx.fillStyle = cssVar('--text-faint');
+                    ctx.font = '600 10px Inter, sans-serif';
+                    ctx.textAlign = 'right';
+                    ctx.fillText(label, area.right - 6, top + 12);
+                });
+                ctx.restore();
+            }
+        };
+
+        function renderMeasure(type, rows) {
+            const m = MEASURES[type];
+            const card = document.getElementById(`card-${type.replace(/ /g, '-')}`);
+            const change = card.querySelector('[data-role="change"]');
+            if (m.optional) card.hidden = !rows.length;
+            if (!rows.length) {
+                card.querySelector('.chart-container').innerHTML =
+                    `<div class="checkin-empty">No ${type} yet. You can take it from your <a href="/client_dashboard">overview page</a>; it takes about 2 minutes.</div>`;
+                return;
+            }
+            const latest = rows[rows.length - 1];
+            const chip = card.querySelector('[data-role="now"]');
+            chip.textContent = `Now: ${latest.band}`;
+            chip.classList.add(latest.badge);
+            chip.hidden = false;
+
+            const first = rows[0];
+            const diff = latest.ca_total_score - first.ca_total_score;
+            change.textContent = '';
+            if (rows.length === 1) {
+                change.textContent = `First check on ${shortDate(first.ca_submitted_at)}. Check in again in about two weeks to start seeing a trend.`;
+            } else if (diff === 0) {
+                change.textContent = `The same as your first check on ${shortDate(first.ca_submitted_at)} (${first.ca_total_score}).`;
+            } else {
+                const strong = document.createElement('strong');
+                strong.className = diff < 0 ? 'down' : 'up';
+                strong.textContent = `${first.ca_total_score} to ${latest.ca_total_score}`;
+                change.append(diff < 0 ? 'Down from ' : 'Up from ', strong, ` since your first check on ${shortDate(first.ca_submitted_at)}.`);
+            }
+
+            new Chart(card.querySelector('canvas'), {
+                type: 'line',
+                data: {
+                    labels: rows.map(r => shortDate(r.ca_submitted_at)),
+                    datasets: [{
+                        label: type,
+                        data: rows.map(r => r.ca_total_score),
+                        borderColor: cssVar('--primary-strong'),
+                        backgroundColor: cssVar('--primary-strong'),
+                        borderWidth: 2.5, pointRadius: 4, tension: 0.3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        severityBands: { bands: m.bands },
+                        tooltip: { callbacks: { label: c => `${type}: ${c.parsed.y} out of ${m.max} (${rows[c.dataIndex].band})` } }
+                    },
+                    scales: {
+                        y: { min: 0, max: m.max, grid: { display: false },
+                             afterBuildTicks: axis => { axis.ticks = m.ticks.map(v => ({ value: v })); } },
+                        x: { grid: { display: false }, offset: true }
+                    }
+                },
+                plugins: [severityBands]
+            });
+        }
+
+        async function loadChartData() {
+            try {
+                const res = await fetch(`/api/progress/${clientId}`);
+                const data = await res.json();
+                const rows = data.chart_data || [];
+                Object.keys(MEASURES).forEach(type => renderMeasure(type, rows.filter(r => r.ca_type === type)));
+                if (data.journal_count) {
+                    const note = document.getElementById('journalNote');
+                    const n = data.journal_count;
+                    note.querySelector('span').textContent =
+                        `You have written ${n} journal ${n === 1 ? 'entry' : 'entries'}. Your counselor reads these and talks them through with you.`;
+                    note.hidden = false;
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        window.onclick = (e) => {
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadChartData();
+
+        });
+    </script>
+{% endblock %}

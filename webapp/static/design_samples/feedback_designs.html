@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Session feedback designs - MindVision</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+  :root { --p:#B19CD9; --ph:#9c82c2; --ps:#8a6fbd; --pl:#f5f1fc; --pt:rgba(177,156,217,.18); --b:#ebe4f7; --bs:#d9cdef; --t:#333; --m:#666; --f:#8a8a99; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', system-ui, sans-serif; background: #fff; color: var(--t); padding: 28px 16px 60px; font-size: 15px; }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+  h1 { font-size: 1.45rem; margin-bottom: 4px; }
+  .intro { color: var(--m); margin-bottom: 24px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 22px; align-items: start; }
+  .lbl { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .tag { background: var(--pl); color: var(--ps); border: 1px solid var(--b); padding: 3px 11px; border-radius: 999px; font-weight: 650; font-size: 0.78rem; }
+  .lbl b { font-size: 0.98rem; }
+  .note { color: var(--m); font-size: 0.84rem; margin-top: 10px; line-height: 1.5; }
+
+  .card { background: #fff; border: 1px solid var(--b); border-radius: 16px; padding: 22px; box-shadow: 0 1px 2px rgba(80,56,128,.06); }
+  .card h3 { font-size: 1.05rem; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
+  .card h3 i { color: var(--p); }
+  .muted { color: var(--m); font-size: 0.86rem; }
+  button { font: inherit; cursor: pointer; }
+  .btn { width: 100%; border: none; border-radius: 10px; padding: 11px 16px; background: var(--p); color: #fff; font-weight: 650; display: inline-flex; justify-content: center; align-items: center; gap: 8px; }
+  .btn:hover { background: var(--ph); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  textarea { width: 100%; border: 1px solid var(--bs); border-radius: 10px; padding: 10px 12px; font: inherit; font-size: 0.9rem; min-height: 76px; resize: vertical; }
+  textarea:focus { outline: none; border-color: var(--p); box-shadow: 0 0 0 3px var(--pt); }
+  .reveal { display: none; animation: fade .3s ease; }
+  .reveal.show { display: block; }
+  @keyframes fade { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+  .thanks { display: none; text-align: center; padding: 10px 0 4px; animation: fade .3s ease; }
+  .thanks .badge-ok { width: 54px; height: 54px; border-radius: 50%; background: var(--p); color: #fff; display: grid; place-items: center; font-size: 26px; margin: 0 auto 12px; }
+  .reset { background: none; border: none; color: var(--ps); font-weight: 600; margin-top: 10px; }
+
+  /* Design 1: mood faces + chips */
+  .faces { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 16px 0 6px; }
+  .face { background: #fff; border: 1px solid var(--b); border-radius: 12px; padding: 10px 2px 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--f); font-size: 0.7rem; font-weight: 600; transition: all .15s; }
+  .face i { font-size: 28px; transition: transform .15s; }
+  .face:hover { border-color: var(--p); color: var(--ps); }
+  .face:hover i { transform: scale(1.12); }
+  .face.sel { background: var(--p); border-color: var(--p); color: #fff; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 12px; }
+  .chip { border: 1px solid var(--bs); background: #fff; border-radius: 999px; padding: 6px 12px; font-size: 0.8rem; color: var(--t); }
+  .chip:hover { border-color: var(--p); }
+  .chip.sel { background: var(--pl); border-color: var(--p); color: var(--ps); font-weight: 600; }
+  .chip.sel::before { content: "✓ "; }
+
+  /* Design 2: counselor header + big stars */
+  .who { display: flex; align-items: center; gap: 12px; padding: 12px; background: var(--pl); border: 1px solid var(--b); border-radius: 12px; margin: 14px 0 18px; }
+  .avatar { width: 44px; height: 44px; border-radius: 50%; background: var(--p); color: #fff; display: grid; place-items: center; font-weight: 700; flex-shrink: 0; }
+  .stars { display: flex; justify-content: center; gap: 6px; }
+  .star { background: none; border: none; padding: 2px; font-size: 38px; line-height: 1; color: var(--bs); transition: transform .12s, color .12s; }
+  .star.on { color: var(--p); }
+  .star:hover { transform: scale(1.15); }
+  .star-label { text-align: center; font-weight: 650; color: var(--ps); min-height: 22px; margin: 8px 0 14px; }
+
+  /* Design 3: scale bar + two questions */
+  .q { font-weight: 650; font-size: 0.92rem; margin: 16px 0 8px; }
+  .scale { display: grid; grid-template-columns: repeat(5, 1fr); border: 1px solid var(--bs); border-radius: 12px; overflow: hidden; }
+  .scale button { background: #fff; border: none; border-right: 1px solid var(--b); padding: 12px 0; font-weight: 700; color: var(--m); }
+  .scale button:last-child { border-right: none; }
+  .scale button:hover { background: var(--pl); color: var(--ps); }
+  .scale button.sel { background: var(--p); color: #fff; }
+  .scale-ends { display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--f); margin-top: 5px; }
+  .yn { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .yn button { border: 1px solid var(--bs); background: #fff; border-radius: 10px; padding: 10px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--t); }
+  .yn button:hover { border-color: var(--p); }
+  .yn button.sel { background: var(--pl); border: 2px solid var(--p); padding: 9px; color: var(--ps); }
+  .meter { height: 6px; background: var(--b); border-radius: 9px; margin-top: 4px; }
+  .meter span { display: block; height: 100%; width: 0; background: var(--p); border-radius: 9px; transition: width .3s; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Session feedback card: three designs</h1>
+  <p class="intro">All three are clickable. Choose a rating to see how each one responds, then submit to see the thank-you state. Nothing is saved.</p>
+
+  <div class="grid">
+    <!-- Design 1 -->
+    <div>
+      <div class="lbl"><span class="tag">Design 1</span><b>Mood faces and quick tags</b></div>
+      <div class="card" id="d1">
+        <div class="body">
+          <h3><i class="ti ti-message-heart"></i>How was your session?</h3>
+          <p class="muted">With <b>Dr. Smith</b> · 25 Jun 2026</p>
+          <div class="faces">
+            <button class="face" data-v="1" data-l="Poor"><i class="ti ti-mood-cry"></i>Poor</button>
+            <button class="face" data-v="2" data-l="Fair"><i class="ti ti-mood-sad"></i>Fair</button>
+            <button class="face" data-v="3" data-l="Okay"><i class="ti ti-mood-empty"></i>Okay</button>
+            <button class="face" data-v="4" data-l="Good"><i class="ti ti-mood-smile"></i>Good</button>
+            <button class="face" data-v="5" data-l="Great"><i class="ti ti-mood-happy"></i>Great</button>
+          </div>
+          <div class="reveal">
+            <p class="muted" style="margin-top: 10px;">What stood out? <span style="color: var(--f);">(pick any)</span></p>
+            <div class="chips">
+              <button class="chip">Felt heard</button><button class="chip">Useful advice</button><button class="chip">Good pace</button>
+              <button class="chip">Clear next steps</button><button class="chip">Too short</button><button class="chip">Hard to follow</button>
+            </div>
+            <textarea placeholder="Anything else? (optional)"></textarea>
+            <button class="btn submit" style="margin-top: 12px;"><i class="ti ti-send"></i>Send feedback</button>
+          </div>
+        </div>
+        <div class="thanks"><div class="badge-ok"><i class="ti ti-heart"></i></div><b>Thanks for sharing</b><p class="muted">Dr. Smith will see your feedback.</p><button class="reset">Try again</button></div>
+      </div>
+      <p class="note">Friendliest. Five faces instead of stars, and the tags and comment box only appear after you pick a face, so the card starts small.</p>
+    </div>
+
+    <!-- Design 2 -->
+    <div>
+      <div class="lbl"><span class="tag">Design 2</span><b>Counselor card with live stars</b></div>
+      <div class="card" id="d2">
+        <div class="body">
+          <h3><i class="ti ti-star"></i>Rate your last session</h3>
+          <div class="who">
+            <span class="avatar">DS</span>
+            <div><b>Dr. Smith</b><div class="muted" style="font-size: 0.8rem;"><i class="ti ti-calendar"></i> 25 Jun 2026 · CBT session</div></div>
+          </div>
+          <div class="stars">
+            <button class="star" data-v="1" aria-label="1 star"><i class="ti ti-star-filled"></i></button>
+            <button class="star" data-v="2" aria-label="2 stars"><i class="ti ti-star-filled"></i></button>
+            <button class="star" data-v="3" aria-label="3 stars"><i class="ti ti-star-filled"></i></button>
+            <button class="star" data-v="4" aria-label="4 stars"><i class="ti ti-star-filled"></i></button>
+            <button class="star" data-v="5" aria-label="5 stars"><i class="ti ti-star-filled"></i></button>
+          </div>
+          <div class="star-label">Tap a star to rate</div>
+          <div class="reveal">
+            <textarea placeholder="What made it great?"></textarea>
+            <button class="btn submit" style="margin-top: 12px;">Submit rating</button>
+          </div>
+        </div>
+        <div class="thanks"><div class="badge-ok"><i class="ti ti-check"></i></div><b>Rating sent</b><p class="muted">Thanks for helping us improve your care.</p><button class="reset">Try again</button></div>
+      </div>
+      <p class="note">Closest to what you have, but polished: lavender stars instead of gold, a word under the stars that changes as you hover ("Excellent!"), and a comment prompt that matches your rating.</p>
+    </div>
+
+    <!-- Design 3 -->
+    <div>
+      <div class="lbl"><span class="tag">Design 3</span><b>Two quick questions</b></div>
+      <div class="card" id="d3">
+        <div class="body">
+          <h3><i class="ti ti-clipboard-heart"></i>Session check-in</h3>
+          <p class="muted">Dr. Smith · 25 Jun 2026</p>
+          <div class="meter"><span id="d3meter"></span></div>
+          <div class="q">1. How helpful was this session?</div>
+          <div class="scale">
+            <button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button>
+          </div>
+          <div class="scale-ends"><span>Not helpful</span><span>Very helpful</span></div>
+          <div class="q">2. Would you book with Dr. Smith again?</div>
+          <div class="yn">
+            <button data-yn="yes"><i class="ti ti-thumb-up"></i>Yes</button>
+            <button data-yn="no"><i class="ti ti-thumb-down"></i>Not sure</button>
+          </div>
+          <div class="q">3. Anything to add? <span style="color: var(--f); font-weight: 500;">(optional)</span></div>
+          <textarea placeholder="Your comment"></textarea>
+          <button class="btn submit" style="margin-top: 12px;" disabled>Submit check-in</button>
+        </div>
+        <div class="thanks"><div class="badge-ok"><i class="ti ti-check"></i></div><b>Check-in complete</b><p class="muted">Your answers help match you with the right care.</p><button class="reset">Try again</button></div>
+      </div>
+      <p class="note">More structured, like a short survey with a progress line. Question 2 is new: it tells the counselor whether you'd come back.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  function setupThanks(card) {
+    card.querySelectorAll('.submit').forEach(b => b.addEventListener('click', () => {
+      card.querySelector('.body').style.display = 'none';
+      card.querySelector('.thanks').style.display = 'block';
+    }));
+    card.querySelector('.reset').addEventListener('click', () => location.reload());
+  }
+
+  // Design 1
+  const d1 = document.getElementById('d1');
+  d1.querySelectorAll('.face').forEach(f => f.addEventListener('click', () => {
+    d1.querySelectorAll('.face').forEach(x => x.classList.remove('sel'));
+    f.classList.add('sel');
+    d1.querySelector('.reveal').classList.add('show');
+  }));
+  d1.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => c.classList.toggle('sel')));
+  setupThanks(d1);
+
+  // Design 2
+  const d2 = document.getElementById('d2');
+  const words = { 1: 'Poor', 2: 'Fair', 3: 'Good', 4: 'Very good', 5: 'Excellent!' };
+  const prompts = { 1: 'What could have gone better?', 2: 'What could have gone better?', 3: 'What would make it even better?', 4: 'What did you like most?', 5: 'What made it great?' };
+  let rating2 = 0;
+  const paint = v => d2.querySelectorAll('.star').forEach(s => s.classList.toggle('on', Number(s.dataset.v) <= v));
+  d2.querySelectorAll('.star').forEach(s => {
+    const v = Number(s.dataset.v);
+    s.addEventListener('mouseenter', () => { paint(v); d2.querySelector('.star-label').textContent = words[v]; });
+    s.addEventListener('click', () => {
+      rating2 = v;
+      d2.querySelector('.reveal').classList.add('show');
+      d2.querySelector('textarea').placeholder = prompts[v];
+    });
+  });
+  d2.querySelector('.stars').addEventListener('mouseleave', () => {
+    paint(rating2);
+    d2.querySelector('.star-label').textContent = rating2 ? words[rating2] : 'Tap a star to rate';
+  });
+  setupThanks(d2);
+
+  // Design 3
+  const d3 = document.getElementById('d3');
+  let s3 = 0, yn = '';
+  const update3 = () => {
+    document.getElementById('d3meter').style.width = ((s3 ? 1 : 0) + (yn ? 1 : 0)) * 50 + '%';
+    d3.querySelector('.submit').disabled = !(s3 && yn);
+  };
+  d3.querySelectorAll('.scale button').forEach(b => b.addEventListener('click', () => {
+    d3.querySelectorAll('.scale button').forEach(x => x.classList.remove('sel'));
+    b.classList.add('sel'); s3 = b.dataset.v; update3();
+  }));
+  d3.querySelectorAll('.yn button').forEach(b => b.addEventListener('click', () => {
+    d3.querySelectorAll('.yn button').forEach(x => x.classList.remove('sel'));
+    b.classList.add('sel'); yn = b.dataset.yn; update3();
+  }));
+  setupThanks(d3);
+</script>
+</body>
+</html>

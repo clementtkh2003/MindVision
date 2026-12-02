@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sign-up sample - MindVision</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+  :root { --p:#B19CD9; --ph:#9c82c2; --ps:#8a6fbd; --pl:#f5f1fc; --pt:rgba(177,156,217,.16); --b:#ebe4f7; --bs:#d9cdef; --t:#333; --m:#666; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', system-ui, sans-serif; background: linear-gradient(180deg, var(--pl) 0%, #fff 60%); color: var(--t); min-height: 100vh; font-size: 15px; }
+  .banner { background: #fff; border-bottom: 1px solid var(--b); padding: 10px 16px; text-align: center; font-size: 0.82rem; color: var(--ps); }
+  .nav { display: flex; align-items: center; gap: 10px; padding: 16px 24px; }
+  .logo { width: 34px; height: 34px; border-radius: 10px; background: var(--p); color: #fff; display: grid; place-items: center; font-size: 19px; }
+  .brand { font-weight: 750; font-size: 1.05rem; }
+  .shell { max-width: 600px; margin: 8px auto 40px; padding: 0 16px; }
+  .card { background: #fff; border: 1px solid var(--b); border-radius: 20px; padding: 28px 30px 24px; box-shadow: 0 4px 16px rgba(80,56,128,.08); overflow: hidden; }
+
+  /* Design 2: header + segmented progress */
+  .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 0.85rem; }
+  .step-label { color: var(--m); }
+  .step-name { color: var(--ps); font-weight: 650; }
+  .segments { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 30px; }
+  .seg { height: 7px; border-radius: 9px; background: var(--b); overflow: hidden; }
+  .seg i { display: block; height: 100%; width: 0; background: var(--p); border-radius: 9px; transition: width .45s ease; }
+  .seg.done i { width: 100%; }
+  .q-icon { width: 60px; height: 60px; border-radius: 18px; background: var(--pl); color: var(--ps); display: grid; place-items: center; font-size: 30px; margin-bottom: 16px; }
+  .q-title { font-size: 1.55rem; font-weight: 700; line-height: 1.2; margin-bottom: 6px; }
+  .q-sub { color: var(--m); margin-bottom: 20px; }
+
+  /* steps slide */
+  .step { display: none; }
+  .step.active { display: block; animation: slideIn .35s ease; }
+  .step.back.active { animation: slideBack .35s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+  @keyframes slideBack { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .step.active { animation: none; } .seg i { transition: none; } }
+
+  /* step 1 form */
+  label { display: block; font-size: 0.84rem; font-weight: 600; margin-bottom: 6px; }
+  input { width: 100%; padding: 11px 14px; border: 1px solid var(--bs); border-radius: 8px; font: inherit; margin-bottom: 14px; }
+  input:focus { outline: none; border-color: var(--p); box-shadow: 0 0 0 3px var(--pt); }
+  .role-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+
+  /* Design 3: icon answer tiles */
+  .tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 22px; }
+  .tile {
+    display: flex; align-items: center; gap: 12px;
+    padding: 13px 14px; border: 1px solid var(--bs); border-radius: 12px;
+    background: #fff; cursor: pointer; font: inherit; font-weight: 550; color: var(--t); text-align: left;
+    transition: border-color .15s, background .15s, transform .1s;
+  }
+  .tile:hover { border-color: var(--p); background: var(--pl); }
+  .tile:active { transform: scale(.98); }
+  .tile .ic { width: 36px; height: 36px; border-radius: 10px; background: var(--pl); color: var(--ps); display: grid; place-items: center; font-size: 19px; flex-shrink: 0; }
+  .tile .check { margin-left: auto; color: var(--ps); opacity: 0; }
+  .tile.sel { border: 2px solid var(--p); background: var(--pl); padding: 12px 13px; color: var(--ps); }
+  .tile.sel .ic { background: var(--p); color: #fff; }
+  .tile.sel .check { opacity: 1; }
+  .tile:focus-visible { outline: 3px solid var(--pt); outline-offset: 2px; }
+
+  /* Design 3: bottom button row */
+  .actions { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-top: 18px; border-top: 1px solid var(--b); }
+  .skip { background: none; border: none; color: var(--ps); font: inherit; font-weight: 600; cursor: pointer; padding: 8px 4px; }
+  .skip:hover { text-decoration: underline; }
+  .btn { border-radius: 8px; padding: 10px 20px; font: inherit; font-weight: 650; cursor: pointer; border: 1px solid transparent; display: inline-flex; align-items: center; gap: 6px; }
+  .btn-p { background: var(--p); color: #fff; }
+  .btn-p:hover { background: var(--ph); }
+  .btn-p:disabled { opacity: .5; cursor: not-allowed; }
+  .btn-s { background: #fff; color: var(--ps); border-color: var(--bs); }
+  .btn-s:hover { background: var(--pl); border-color: var(--p); }
+  .privacy { text-align: center; color: var(--m); font-size: 0.78rem; margin-top: 16px; }
+
+  /* done screen */
+  .finish { text-align: center; padding: 20px 0 6px; }
+  .finish .q-icon { margin: 0 auto 16px; background: var(--p); color: #fff; }
+  .spinner { width: 22px; height: 22px; border: 3px solid var(--b); border-top-color: var(--p); border-radius: 50%; margin: 16px auto 0; animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  @media (max-width: 520px) {
+    .card { padding: 22px 18px 18px; border-radius: 16px; }
+    .q-title { font-size: 1.3rem; }
+    .tiles { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="banner"><i class="ti ti-flask"></i> Design sample — click through all four steps. Nothing is saved.</div>
+<div class="nav"><span class="logo"><i class="ti ti-brain"></i></span><span class="brand">MindVision</span></div>
+
+<div class="shell">
+  <div class="card">
+    <div class="top" id="topRow">
+      <span class="step-name" id="stepName">Your details</span>
+      <span class="step-label" id="stepLabel">Step 1 of 4</span>
+    </div>
+    <div class="segments" aria-hidden="true">
+      <div class="seg" id="seg1"><i></i></div><div class="seg" id="seg2"><i></i></div><div class="seg" id="seg3"><i></i></div><div class="seg" id="seg4"><i></i></div>
+    </div>
+
+    <!-- Step 1: details -->
+    <section class="step active" data-step="1">
+      <div class="q-icon"><i class="ti ti-user-plus"></i></div>
+      <div class="q-title">Let's get you set up</div>
+      <div class="q-sub">Tell us a little about yourself to create your account.</div>
+      <div class="role-row">
+        <button class="tile sel" type="button"><span class="ic"><i class="ti ti-heart-handshake"></i></span>I'm a client<i class="ti ti-circle-check check"></i></button>
+        <button class="tile" type="button"><span class="ic"><i class="ti ti-stethoscope"></i></span>I'm a counselor<i class="ti ti-circle-check check"></i></button>
+      </div>
+      <label for="fullName">Full name</label>
+      <input id="fullName" value="Jane Tan">
+      <label for="mail">Email</label>
+      <input id="mail" value="jane@example.com">
+      <label for="pw">Password</label>
+      <input id="pw" type="password" value="secret123">
+    </section>
+
+    <!-- Step 2: age -->
+    <section class="step" data-step="2" data-field="age">
+      <div class="q-icon"><i class="ti ti-cake"></i></div>
+      <div class="q-title">How old are you, <span class="fname">Jane</span>?</div>
+      <div class="q-sub">This helps the AI read your journal entries in the right context.</div>
+      <div class="tiles">
+        <button class="tile" type="button"><span class="ic"><i class="ti ti-school"></i></span>18–24<i class="ti ti-circle-check check"></i></button>
+        <button class="tile" type="button"><span class="ic"><i class="ti ti-briefcase"></i></span>25–29<i class="ti ti-circle-check check"></i></button>
+        <button class="tile" type="button"><span class="ic"><i class="ti ti-home"></i></span>30–39<i class="ti ti-circle-check check"></i></button>
+        <button class="tile" type="button"><span class="ic"><i class="ti ti-users"></i></span>40–49<i class="ti ti-circle-check check"></i></button>
+        <button class="tile" type="button"><span class="ic"><i class="ti ti-heart"></i></span>50–59<i class="ti ti-circle-check check"></i></button>
+        <button class="tile" type="button"><span class="ic"><i class="ti ti-plant"></i></span>60–69<i class="ti ti-circle-check check"></i></button>
+        <button class="tile" type="button"><span class="ic"><i class="ti ti-armchair"></i></span>70–79<i class="ti ti-circle-check check"></i></button>
+        <button class="tile" type="button"><span class="ic"><i class="ti ti-sun"></i></span>80 or older<i class="ti ti-circle-check check"></i></button>
+      </div>
+    </section>
+
+    <!-- Step 3: gender -->
+    <section class="step" data-step="3" data-field="gender">
+      <div class="q-icon"><i class="ti ti-gender-bigender"></i></div>
+      <div class="q-title">How do you describe your gender?</div>
+      <div class="q-sub">Pick whatever fits best. There's no wrong answer.</div>
+      <div class="tiles">
+        <button class="tile" type="button"><span class="ic"><i class="ti ti-gender-female"></i></span>Female<i class="ti ti-circle-check check"></i></button>
+        <button class="tile" type="button"><span class="ic"><i class="ti ti-gender-male"></i></span>Male<i class="ti ti-circle-check check"></i></button>
+        <button class="tile" type="button"><span class="ic"><i class="ti ti-gender-agender"></i></span>Other<i class="ti ti-circle-check check"></i></button>
+        <button class="tile" type="button"><span class="ic"><i class="ti ti-lock"></i></span>Prefer not to say<i class="ti ti-circle-check check"></i></button>
+      </div>
+    </section>
+
+    <!-- Step 4: employment -->
+    <section class="step" data-step="4" data-field="employment">
+      <div class="q-icon"><i class="ti ti-briefcase-2"></i></div>
+      <div class="q-title">What do you do day to day?</div>
+      <div class="q-sub">Your work situation can shape how you feel. Last question!</div>
+      <div class="tiles">
+        <button class="tile" type="button"><span class="ic"><i class="ti ti-building"></i></span>Employed<i class="ti ti-circle-check check"></i></button>
+        <button class="tile" type="button"><span class="ic"><i class="ti ti-rocket"></i></span>Self-employed<i class="ti ti-circle-check check"></i></button>
+        <button class="tile" type="button"><span class="ic"><i class="ti ti-school"></i></span>Student<i class="ti ti-circle-check check"></i></button>
+        <button class="tile" type="button"><span class="ic"><i class="ti ti-home-heart"></i></span>Homemaker<i class="ti ti-circle-check check"></i></button>
+        <button class="tile" type="button"><span class="ic"><i class="ti ti-search"></i></span>Looking for work<i class="ti ti-circle-check check"></i></button>
+        <button class="tile" type="button"><span class="ic"><i class="ti ti-beach"></i></span>Retired<i class="ti ti-circle-check check"></i></button>
+        <button class="tile" type="button" style="grid-column: 1 / -1;"><span class="ic"><i class="ti ti-dots"></i></span>None of these / other<i class="ti ti-circle-check check"></i></button>
+      </div>
+    </section>
+
+    <!-- Done -->
+    <section class="step" data-step="5">
+      <div class="finish">
+        <div class="q-icon"><i class="ti ti-check"></i></div>
+        <div class="q-title">You're all set, <span class="fname">Jane</span>!</div>
+        <div class="q-sub" style="margin-bottom: 0;">Taking you to your dashboard…</div>
+        <div class="spinner"></div>
+        <button class="btn btn-s" type="button" style="margin-top: 20px;" onclick="replay()"><i class="ti ti-refresh"></i>Replay sample</button>
+      </div>
+    </section>
+
+    <!-- Design 3 button row -->
+    <div class="actions" id="actions">
+      <button class="skip" type="button" id="skipBtn" onclick="skip()">Skip this</button>
+      <span style="display: flex; gap: 8px;">
+        <button class="btn btn-s" type="button" id="backBtn" onclick="go(current - 1, true)"><i class="ti ti-arrow-left"></i>Back</button>
+        <button class="btn btn-p" type="button" id="nextBtn" onclick="next()">Next<i class="ti ti-arrow-right"></i></button>
+      </span>
+    </div>
+  </div>
+  <p class="privacy" id="privacy"><i class="ti ti-shield-lock"></i> Your answers are encrypted and only used to calibrate your care.</p>
+</div>
+
+<script>
+  const names = { 1: 'Your details', 2: 'Age group', 3: 'Gender', 4: 'Employment status' };
+  let current = 1;
+  const answers = {};
+
+  function go(step, backwards = false) {
+    if (step < 1) return;
+    current = step;
+    document.querySelectorAll('.step').forEach(s => {
+      const on = Number(s.dataset.step) === step;
+      s.classList.toggle('active', on);
+      s.classList.toggle('back', on && backwards);
+    });
+    for (let i = 1; i <= 4; i++) document.getElementById('seg' + i).classList.toggle('done', i < step || step === 5);
+    const done = step === 5;
+    document.getElementById('topRow').style.visibility = done ? 'hidden' : 'visible';
+    document.getElementById('actions').style.display = done ? 'none' : 'flex';
+    document.getElementById('privacy').style.display = step >= 2 && !done ? 'block' : 'none';
+    if (!done) {
+      document.getElementById('stepName').textContent = names[step];
+      document.getElementById('stepLabel').textContent = `Step ${step} of 4`;
+    }
+    document.getElementById('backBtn').style.visibility = step === 1 ? 'hidden' : 'visible';
+    document.getElementById('skipBtn').style.visibility = step === 1 ? 'hidden' : 'visible';
+    const nextBtn = document.getElementById('nextBtn');
+    nextBtn.innerHTML = step === 1 ? 'Create account<i class="ti ti-arrow-right"></i>' : step === 4 ? 'Finish<i class="ti ti-check"></i>' : 'Next<i class="ti ti-arrow-right"></i>';
+    nextBtn.disabled = step >= 2 && !answers[step];
+  }
+
+  function replay() {
+    Object.keys(answers).forEach(k => delete answers[k]);
+    document.querySelectorAll('.step:not([data-step="1"]) .tile.sel').forEach(t => t.classList.remove('sel'));
+    go(1, true);
+  }
+
+  function next() {
+    if (current === 1) {
+      const first = (document.getElementById('fullName').value.trim().split(' ')[0]) || 'there';
+      document.querySelectorAll('.fname').forEach(el => el.textContent = first);
+    }
+    go(current + 1);
+  }
+
+  function skip() {
+    answers[current] = 'Prefer not to say';
+    go(current + 1);
+  }
+
+  // Tiles: select; on question steps, auto-advance after a short pause
+  document.querySelectorAll('.step').forEach(section => {
+    const step = Number(section.dataset.step);
+    section.querySelectorAll('.tile').forEach(tile => {
+      tile.addEventListener('click', () => {
+        section.querySelectorAll('.tile').forEach(t => t.classList.remove('sel'));
+        tile.classList.add('sel');
+        if (step >= 2) {
+          answers[step] = tile.textContent.trim();
+          document.getElementById('nextBtn').disabled = false;
+          setTimeout(() => { if (current === step) go(step + 1); }, 450);
+        }
+      });
+    });
+  });
+
+  go(1);
+</script>
+</body>
+</html>

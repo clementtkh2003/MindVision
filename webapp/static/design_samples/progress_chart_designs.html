@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Progress chart designs - MindVision</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root { --p:#B19CD9; --ph:#9c82c2; --ps:#8a6fbd; --pl:#f5f1fc; --pt:rgba(177,156,217,.18); --b:#ebe4f7; --bs:#d9cdef; --t:#333; --m:#666; --f:#8a8a99;
+          --lv-min-bg:#ecfdf5; --lv-min:#047857; --lv-mild-bg:#eff6ff; --lv-mild:#1d4ed8; --lv-mod-bg:#fffbeb; --lv-mod:#b45309; --lv-sev-bg:#fef2f2; --lv-sev:#b91c1c; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', system-ui, sans-serif; background: #fff; color: var(--t); padding: 28px 16px 60px; font-size: 15px; }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+  h1 { font-size: 1.45rem; margin-bottom: 4px; }
+  .intro { color: var(--m); margin-bottom: 26px; line-height: 1.5; }
+  .sample { margin-bottom: 40px; }
+  .lbl { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .tag { background: var(--pl); color: var(--ps); border: 1px solid var(--b); padding: 3px 11px; border-radius: 999px; font-weight: 650; font-size: 0.78rem; }
+  .lbl b { font-size: 1rem; }
+  .note { color: var(--m); font-size: 0.85rem; margin-bottom: 12px; line-height: 1.5; max-width: 760px; }
+  .card { background: #fff; border: 1px solid var(--b); border-radius: 16px; padding: 20px; box-shadow: 0 1px 2px rgba(80,56,128,.06); }
+  .card h3 { font-size: 1.02rem; display: flex; align-items: center; gap: 8px; }
+  .card h3 i { color: var(--p); }
+  .muted { color: var(--m); font-size: 0.85rem; }
+  .row2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; }
+  .chart { position: relative; height: 230px; margin-top: 12px; }
+  .chip { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 650; }
+  .chip.minimal { background: var(--lv-min-bg); color: var(--lv-min); }
+  .chip.mild { background: var(--lv-mild-bg); color: var(--lv-mild); }
+  .chip.moderate { background: var(--lv-mod-bg); color: var(--lv-mod); }
+  .chip.severe { background: var(--lv-sev-bg); color: var(--lv-sev); }
+  .change { margin-top: 10px; font-size: 0.9rem; }
+  .change b { color: var(--lv-min); }
+  .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .journals { margin-top: 14px; padding: 10px 14px; background: var(--pl); border-radius: 10px; font-size: 0.86rem; color: var(--m); display: flex; gap: 8px; align-items: center; }
+
+  /* B: tabs */
+  .tabs { display: inline-flex; background: var(--pl); border: 1px solid var(--b); border-radius: 10px; padding: 3px; margin-top: 12px; }
+  .tabs button { font: inherit; border: none; background: none; padding: 6px 14px; border-radius: 8px; color: var(--m); font-weight: 600; cursor: pointer; font-size: 0.86rem; }
+  .tabs button.on { background: #fff; color: var(--ps); box-shadow: 0 1px 2px rgba(80,56,128,.12); }
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+  .tile { border: 1px solid var(--b); border-radius: 12px; padding: 10px 12px; }
+  .tile .k { font-size: 0.74rem; color: var(--f); text-transform: uppercase; letter-spacing: .04em; font-weight: 600; }
+  .tile .v { font-size: 1.25rem; font-weight: 700; margin-top: 2px; }
+  .tile .v small { font-size: 0.8rem; color: var(--f); font-weight: 500; }
+
+  /* C: summary first */
+  .big { font-size: 2.2rem; font-weight: 700; line-height: 1; margin-top: 10px; }
+  .big small { font-size: 0.95rem; color: var(--f); font-weight: 500; }
+  .spark { position: relative; height: 70px; margin-top: 12px; }
+  details { margin-top: 12px; font-size: 0.86rem; }
+  summary { cursor: pointer; color: var(--ps); font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  td, th { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--b); }
+  th { color: var(--f); font-weight: 600; font-size: 0.78rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>My Progress chart: 3 designs</h1>
+  <p class="intro">Same example data in all three: PHQ-9 went 15 → 13 → 12 → 9 → 8 and GAD-7 went 11 → 10 → 8 → 7 → 6 over two months.
+  Each measure keeps its own scale, so they are never mixed. Journal entries are not plotted for clients.</p>
+
+  <!-- ===================== A ===================== -->
+  <div class="sample">
+    <div class="lbl"><span class="tag">Design A</span><b>Two cards with severity bands</b></div>
+    <p class="note">One card per questionnaire, side by side. The background shows the official severity bands, so the client can see which band each point falls in. Most detail; best on desktop.</p>
+    <div class="row2">
+      <div class="card">
+        <div class="head">
+          <div><h3><i class="ti ti-mood-sad"></i> Depression (PHQ-9)</h3><div class="muted">Score 0–27 · lower is better</div></div>
+          <span class="chip mild">Now: mild</span>
+        </div>
+        <div class="chart"><canvas id="aPhq"></canvas></div>
+        <div class="change">Down from <b>15 to 8</b> since your first check on 3 Sep.</div>
+      </div>
+      <div class="card">
+        <div class="head">
+          <div><h3><i class="ti ti-wave-sine"></i> Anxiety (GAD-7)</h3><div class="muted">Score 0–21 · lower is better</div></div>
+          <span class="chip mild">Now: mild</span>
+        </div>
+        <div class="chart"><canvas id="aGad"></canvas></div>
+        <div class="change">Down from <b>11 to 6</b> since your first check on 3 Sep.</div>
+      </div>
+    </div>
+    <div class="journals"><i class="ti ti-notebook"></i> You have written 7 journal entries. Your counselor reads these and talks them through with you.</div>
+  </div>
+
+  <!-- ===================== B ===================== -->
+  <div class="sample">
+    <div class="lbl"><span class="tag">Design B</span><b>One card, switch between measures</b></div>
+    <p class="note">A single card with tabs. Three tiles give first score, latest score and change; the chart below has the same bands as A. Compact, works well on phone width.</p>
+    <div class="card">
+      <div class="head">
+        <div><h3><i class="ti ti-trending-down"></i> Wellbeing trend</h3><div class="muted">Your questionnaire scores over time · lower is better</div></div>
+      </div>
+      <div class="tabs"><button class="on" data-m="phq">Depression (PHQ-9)</button><button data-m="gad">Anxiety (GAD-7)</button></div>
+      <div class="tiles">
+        <div class="tile"><div class="k">First check</div><div class="v" id="bFirst">15 <small>/ 27</small></div></div>
+        <div class="tile"><div class="k">Latest</div><div class="v" id="bLast">8 <small>/ 27</small></div></div>
+        <div class="tile"><div class="k">Change</div><div class="v" id="bChange" style="color:var(--lv-min)">−7</div></div>
+      </div>
+      <div class="chart"><canvas id="bChart"></canvas></div>
+      <div class="journals"><i class="ti ti-notebook"></i> You have written 7 journal entries. Your counselor reads these and talks them through with you.</div>
+    </div>
+  </div>
+
+  <!-- ===================== C ===================== -->
+  <div class="sample">
+    <div class="lbl"><span class="tag">Design C</span><b>Summary first, small trend line</b></div>
+    <p class="note">Leads with the current level in words and a big number, with a small trend line and no bands. The full history is in a fold-out table. Least chart, easiest to read at a glance.</p>
+    <div class="row2">
+      <div class="card">
+        <div class="head"><h3><i class="ti ti-mood-sad"></i> Depression (PHQ-9)</h3><span class="chip mild">Mild</span></div>
+        <div class="big">8 <small>out of 27</small></div>
+        <div class="change"><b>7 points lower</b> than your first check (15 on 3 Sep).</div>
+        <div class="spark"><canvas id="cPhq"></canvas></div>
+        <details><summary>See all results</summary>
+          <table><tr><th>Date</th><th>Score</th><th>Level</th></tr>
+            <tr><td>3 Sep</td><td>15</td><td>Moderately severe</td></tr><tr><td>17 Sep</td><td>13</td><td>Moderate</td></tr>
+            <tr><td>1 Oct</td><td>12</td><td>Moderate</td></tr><tr><td>15 Oct</td><td>9</td><td>Mild</td></tr><tr><td>27 Oct</td><td>8</td><td>Mild</td></tr></table>
+        </details>
+      </div>
+      <div class="card">
+        <div class="head"><h3><i class="ti ti-wave-sine"></i> Anxiety (GAD-7)</h3><span class="chip mild">Mild</span></div>
+        <div class="big">6 <small>out of 21</small></div>
+        <div class="change"><b>5 points lower</b> than your first check (11 on 3 Sep).</div>
+        <div class="spark"><canvas id="cGad"></canvas></div>
+        <details><summary>See all results</summary>
+          <table><tr><th>Date</th><th>Score</th><th>Level</th></tr>
+            <tr><td>3 Sep</td><td>11</td><td>Moderate</td></tr><tr><td>17 Sep</td><td>10</td><td>Moderate</td></tr>
+            <tr><td>1 Oct</td><td>8</td><td>Mild</td></tr><tr><td>15 Oct</td><td>7</td><td>Mild</td></tr><tr><td>27 Oct</td><td>6</td><td>Mild</td></tr></table>
+        </details>
+      </div>
+    </div>
+    <div class="journals"><i class="ti ti-notebook"></i> You have written 7 journal entries. Your counselor reads these and talks them through with you.</div>
+  </div>
+</div>
+
+<script>
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const dates = ['3 Sep', '17 Sep', '1 Oct', '15 Oct', '27 Oct'];
+const M = {
+  phq: { name: 'PHQ-9', max: 27, data: [15, 13, 12, 9, 8],
+         bands: [[0, 5, '--lv-min-bg', 'Minimal'], [5, 10, '--lv-mild-bg', 'Mild'], [10, 15, '--lv-mod-bg', 'Moderate'], [15, 20, '--lv-sev-bg', 'Mod. severe'], [20, 27, '--lv-sev-bg', 'Severe']] },
+  gad: { name: 'GAD-7', max: 21, data: [11, 10, 8, 7, 6],
+         bands: [[0, 5, '--lv-min-bg', 'Minimal'], [5, 10, '--lv-mild-bg', 'Mild'], [10, 15, '--lv-mod-bg', 'Moderate'], [15, 21, '--lv-sev-bg', 'Severe']] },
+};
+// draws shaded severity bands behind the line, with the band name at the right edge
+const bandPlugin = {
+  id: 'bands',
+  beforeDatasetsDraw(chart, args, opts) {
+    if (!opts.bands) return;
+    const { ctx, chartArea: a, scales: { y } } = chart;
+    ctx.save();
+    opts.bands.forEach(([lo, hi, color, name], i) => {
+      const top = y.getPixelForValue(hi), bottom = y.getPixelForValue(lo);
+      ctx.fillStyle = css(color);
+      if (i === 4) ctx.globalAlpha = 1; // severe top band same tint, darker label below
+      ctx.fillRect(a.left, top, a.right - a.left, bottom - top);
+      ctx.fillStyle = css('--f'); ctx.font = '600 10px Inter, sans-serif'; ctx.textAlign = 'right';
+      ctx.fillText(name, a.right - 6, top + 12);
+    });
+    ctx.restore();
+  }
+};
+Chart.register(bandPlugin);
+function lineChart(id, m, opts = {}) {
+  return new Chart(document.getElementById(id), {
+    type: 'line',
+    data: { labels: dates, datasets: [{ label: m.name, data: m.data, borderColor: css('--ps'), backgroundColor: css('--ps'),
+            pointRadius: opts.spark ? 0 : 4, borderWidth: 2.5, tension: 0.3 }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, bands: { bands: opts.spark ? null : m.bands },
+                 tooltip: { callbacks: { label: c => `${m.name}: ${c.parsed.y} out of ${m.max}` } } },
+      scales: opts.spark
+        ? { x: { display: false }, y: { display: false, min: 0, max: m.max } }
+        : { y: { min: 0, max: m.max, ticks: { stepSize: 5 }, grid: { display: false } }, x: { grid: { display: false } } }
+    }
+  });
+}
+lineChart('aPhq', M.phq); lineChart('aGad', M.gad);
+lineChart('cPhq', M.phq, { spark: true }); lineChart('cGad', M.gad, { spark: true });
+
+let b = lineChart('bChart', M.phq);
+document.querySelectorAll('.tabs button').forEach(btn => btn.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === btn));
+  const m = M[btn.dataset.m];
+  b.destroy(); b = lineChart('bChart', m);
+  const first = m.data[0], last = m.data[m.data.length - 1];
+  document.getElementById('bFirst').innerHTML = `${first} <small>/ ${m.max}</small>`;
+  document.getElementById('bLast').innerHTML = `${last} <small>/ ${m.max}</small>`;
+  document.getElementById('bChange').textContent = (last - first > 0 ? '+' : '−') + Math.abs(last - first);
+});
+</script>
+</body>
+</html>

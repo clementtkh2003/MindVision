@@ -1,0 +1,158 @@
+{
+  "criterion": "highest F2 on the validation split",
+  "validation": {
+    "n": 3566,
+    "suicidal": 299,
+    "table": [
+      {
+        "cutoff": 0.15,
+        "precision": 0.4514,
+        "recall": 0.8863,
+        "f2": 0.7431,
+        "false_alarm_rate": 0.0986
+      },
+      {
+        "cutoff": 0.2,
+        "precision": 0.5142,
+        "recall": 0.8462,
+        "f2": 0.7494,
+        "false_alarm_rate": 0.0732
+      },
+      {
+        "cutoff": 0.25,
+        "precision": 0.5694,
+        "recall": 0.8094,
+        "f2": 0.7465,
+        "false_alarm_rate": 0.056
+      },
+      {
+        "cutoff": 0.3,
+        "precision": 0.6125,
+        "recall": 0.7559,
+        "f2": 0.722,
+        "false_alarm_rate": 0.0438
+      },
+      {
+        "cutoff": 0.35,
+        "precision": 0.6486,
+        "recall": 0.7224,
+        "f2": 0.7063,
+        "false_alarm_rate": 0.0358
+      },
+      {
+        "cutoff": 0.4,
+        "precision": 0.6678,
+        "recall": 0.6789,
+        "f2": 0.6767,
+        "false_alarm_rate": 0.0309
+      },
+      {
+        "cutoff": 0.45,
+        "precision": 0.6875,
+        "recall": 0.6254,
+        "f2": 0.6369,
+        "false_alarm_rate": 0.026
+      },
+      {
+        "cutoff": 0.5,
+        "precision": 0.7078,
+        "recall": 0.5753,
+        "f2": 0.5976,
+        "false_alarm_rate": 0.0217
+      },
+      {
+        "cutoff": 0.55,
+        "precision": 0.7302,
+        "recall": 0.5251,
+        "f2": 0.5563,
+        "false_alarm_rate": 0.0178
+      },
+      {
+        "cutoff": 0.6,
+        "precision": 0.7432,
+        "recall": 0.4548,
+        "f2": 0.4931,
+        "false_alarm_rate": 0.0144
+      },
+      {
+        "cutoff": 0.65,
+        "precision": 0.7662,
+        "recall": 0.3946,
+        "f2": 0.437,
+        "false_alarm_rate": 0.011
+      },
+      {
+        "cutoff": 0.7,
+        "precision": 0.7761,
+        "recall": 0.3478,
+        "f2": 0.391,
+        "false_alarm_rate": 0.0092
+      },
+      {
+        "cutoff": 0.75,
+        "precision": 0.7961,
+        "recall": 0.2742,
+        "f2": 0.3156,
+        "false_alarm_rate": 0.0064
+      },
+      {
+        "cutoff": 0.8,
+        "precision": 0.7763,
+        "recall": 0.1973,
+        "f2": 0.2319,
+        "false_alarm_rate": 0.0052
+      },
+      {
+        "cutoff": 0.85,
+        "precision": 0.7442,
+        "recall": 0.107,
+        "f2": 0.1291,
+        "false_alarm_rate": 0.0034
+      },
+      {
+        "cutoff": 0.9,
+        "precision": 0.6875,
+        "recall": 0.0368,
+        "f2": 0.0454,
+        "false_alarm_rate": 0.0015
+      },
+      {
+        "cutoff": 0.95,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f2": 0.0,
+        "false_alarm_rate": 0.0
+      }
+    ]
+  },
+  "chosen": {
+    "cutoff": 0.2,
+    "precision": 0.5142,
+    "recall": 0.8462,
+    "f2": 0.7494,
+    "false_alarm_rate": 0.0732
+  },
+  "test_at_chosen": {
+    "n": 3578,
+    "suicidal": 299,
+    "cutoff": 0.2,
+    "precision": 0.5176,
+    "recall": 0.8361,
+    "f2": 0.7445,
+    "false_alarm_rate": 0.0711,
+    "other_types_flagged": {
+      "Depression": 115,
+      "Personality disorder": 33,
+      "Bipolar": 17,
+      "PTSD": 16,
+      "Psychosis": 16,
+      "Substance use": 12,
+      "Normal": 10,
+      "Eating disorder": 4,
+      "Autism": 4,
+      "Stress": 3,
+      "Anxiety": 2,
+      "ADHD": 1
+    }
+  }
+}

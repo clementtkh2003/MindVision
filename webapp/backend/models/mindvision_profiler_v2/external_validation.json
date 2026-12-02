@@ -1,0 +1,834 @@
+{
+  "model_version": "2.0",
+  "heads_sha256": "15fc1713662becdf",
+  "overlap": {
+    "hasan_multiclass": {
+      "rows": 20997,
+      "broken_rows_left_out": 79,
+      "overlap_removed": 340,
+      "overlap_by_reason": {
+        "same text: Low": 249,
+        "shared sequences": 48,
+        "same text: DepSign": 23,
+        "same text: Sarkar": 19,
+        "same text: DepSeverity": 1
+      },
+      "overlap_by_label": {
+        "schizophrenia": 231,
+        "depression": 48,
+        "adhd": 36,
+        "anxiety": 16,
+        "cptsd": 5,
+        "bipolar": 4
+      },
+      "repeats_or_conflicts_removed": 5,
+      "kept": 20652,
+      "kept_by_label": {
+        "control": 2998,
+        "bipolar": 2996,
+        "cptsd": 2992,
+        "anxiety": 2983,
+        "adhd": 2964,
+        "depression": 2951,
+        "schizophrenia": 2768
+      }
+    },
+    "hasan_suicidality": {
+      "rows": 7565,
+      "broken_rows_left_out": 0,
+      "overlap_removed": 4,
+      "overlap_by_reason": {
+        "shared sequences": 4
+      },
+      "overlap_by_label": {
+        "non-suicidal": 3,
+        "suicidal": 1
+      },
+      "repeats_or_conflicts_removed": 6,
+      "kept": 7555,
+      "kept_by_label": {
+        "non-suicidal": 3844,
+        "suicidal": 3711
+      }
+    },
+    "counselchat": {
+      "rows": 940,
+      "broken_rows_left_out": 0,
+      "overlap_removed": 0,
+      "overlap_by_reason": {},
+      "overlap_by_label": {},
+      "repeats_or_conflicts_removed": 2,
+      "kept": 938,
+      "kept_by_label": {
+        "depression": 144,
+        "intimacy": 116,
+        "relationships": 107,
+        "anxiety": 105,
+        "family-conflict": 63,
+        "parenting": 56,
+        "self-esteem": 49,
+        "behavioral-change": 36,
+        "relationship-dissolution": 36,
+        "anger-management": 28,
+        "trauma": 26,
+        "lgbtq": 21,
+        "marriage": 20,
+        "domestic-violence": 16,
+        "social-relationships": 13,
+        "workplace-relationships": 12,
+        "grief-and-loss": 12,
+        "substance-abuse": 11,
+        "legal-regulatory": 11,
+        "counseling-fundamentals": 7,
+        "spirituality": 7,
+        "professional-ethics": 7,
+        "eating-disorders": 7,
+        "human-sexuality": 7,
+        "sleep-improvement": 5,
+        "addiction": 5,
+        "diagnosis": 4,
+        "stress": 3,
+        "children-adolescents": 2,
+        "self-harm": 1,
+        "military-issues": 1
+      }
+    },
+    "sad": {
+      "rows": 6850,
+      "broken_rows_left_out": 0,
+      "overlap_removed": 3,
+      "overlap_by_reason": {
+        "shared sequences": 3
+      },
+      "overlap_by_label": {
+        "1": 3
+      },
+      "repeats_or_conflicts_removed": 32,
+      "kept": 6815,
+      "kept_by_label": {
+        "1": 6446,
+        "0": 369
+      }
+    }
+  },
+  "counselchat": {
+    "n": 938,
+    "topics": {
+      "depression": {
+        "expected": "Depression",
+        "n": 144,
+        "recall": {
+          "share": 0.7292,
+          "ci": [
+            0.6513,
+            0.7951
+          ],
+          "n": 144
+        },
+        "top2": {
+          "share": 0.9097,
+          "ci": [
+            0.8517,
+            0.9465
+          ],
+          "n": 144
+        },
+        "profiled": {
+          "share": 0.8958,
+          "ci": [
+            0.8352,
+            0.9359
+          ],
+          "n": 144
+        },
+        "read_as": {
+          "Depression": 0.729,
+          "Suicidal risk": 0.062,
+          "Stress": 0.042,
+          "Psychosis": 0.035,
+          "Personality disorder": 0.035
+        }
+      },
+      "anxiety": {
+        "expected": "Anxiety",
+        "n": 105,
+        "recall": {
+          "share": 0.381,
+          "ci": [
+            0.2938,
+            0.4765
+          ],
+          "n": 105
+        },
+        "top2": {
+          "share": 0.4571,
+          "ci": [
+            0.3651,
+            0.5523
+          ],
+          "n": 105
+        },
+        "profiled": {
+          "share": 0.4952,
+          "ci": [
+            0.4015,
+            0.5893
+          ],
+          "n": 105
+        },
+        "read_as": {
+          "Anxiety": 0.381,
+          "Stress": 0.162,
+          "Depression": 0.133,
+          "Personality disorder": 0.076,
+          "Psychosis": 0.067
+        }
+      },
+      "trauma": {
+        "expected": "PTSD",
+        "n": 26,
+        "recall": {
+          "share": 0.5769,
+          "ci": [
+            0.3895,
+            0.7446
+          ],
+          "n": 26
+        },
+        "top2": {
+          "share": 0.6923,
+          "ci": [
+            0.5001,
+            0.835
+          ],
+          "n": 26
+        },
+        "profiled": {
+          "share": 0.6538,
+          "ci": [
+            0.4622,
+            0.8059
+          ],
+          "n": 26
+        },
+        "read_as": {
+          "PTSD": 0.577,
+          "Stress": 0.154,
+          "Depression": 0.077,
+          "Personality disorder": 0.077,
+          "Normal": 0.077
+        }
+      },
+      "stress": {
+        "expected": "Stress",
+        "n": 3,
+        "read_as_counts": {
+          "Stress": 3
+        }
+      },
+      "substance-abuse": {
+        "expected": "Substance use",
+        "n": 11,
+        "read_as_counts": {
+          "Substance use": 8,
+          "Psychosis": 1,
+          "Anxiety": 1,
+          "Normal": 1
+        }
+      },
+      "addiction": {
+        "expected": "Substance use",
+        "n": 5,
+        "read_as_counts": {
+          "Substance use": 4,
+          "ADHD": 1
+        }
+      },
+      "eating-disorders": {
+        "expected": "Eating disorder",
+        "n": 7,
+        "read_as_counts": {
+          "Eating disorder": 7
+        }
+      },
+      "self-harm": {
+        "expected": "Suicidal risk",
+        "n": 1,
+        "read_as_counts": {
+          "Suicidal risk": 1
+        }
+      }
+    },
+    "other_topics": {
+      "n": 636,
+      "read_as": {
+        "Stress": 0.417,
+        "Personality disorder": 0.149,
+        "Normal": 0.135,
+        "Depression": 0.115,
+        "Suicidal risk": 0.033,
+        "Eating disorder": 0.028
+      },
+      "opens_triage": {
+        "share": 0.0881,
+        "ci": [
+          0.0684,
+          0.1126
+        ],
+        "n": 636
+      }
+    },
+    "median_words": 57.0
+  },
+  "sad": {
+    "n": 6815,
+    "stressor": 6446,
+    "median_words": 12.0,
+    "stressor_read_as_stress": {
+      "share": 0.2502,
+      "ci": [
+        0.2398,
+        0.261
+      ],
+      "n": 6446
+    },
+    "stressor_not_normal": {
+      "share": 0.607,
+      "ci": [
+        0.5951,
+        0.6189
+      ],
+      "n": 6446
+    },
+    "non_stressor_read_as_normal": {
+      "share": 0.7507,
+      "ci": [
+        0.7041,
+        0.7921
+      ],
+      "n": 369
+    },
+    "stressor_read_as": {
+      "Normal": 0.393,
+      "Stress": 0.25,
+      "Anxiety": 0.118,
+      "Depression": 0.098,
+      "Suicidal risk": 0.079,
+      "ADHD": 0.02,
+      "Eating disorder": 0.018,
+      "Personality disorder": 0.011
+    },
+    "clear_stressors_80pct_agree": {
+      "read_as_stress": {
+        "share": 0.2596,
+        "ci": [
+          0.2487,
+          0.2708
+        ],
+        "n": 6052
+      },
+      "not_normal": {
+        "share": 0.6223,
+        "ci": [
+          0.61,
+          0.6344
+        ],
+        "n": 6052
+      }
+    },
+    "auc_stress_probability": 0.6573,
+    "auc_not_normal": 0.725,
+    "by_category_not_normal": {
+      "Emotional Turmoil": {
+        "share": 0.8346,
+        "ci": [
+          0.8044,
+          0.8609
+        ],
+        "n": 665
+      },
+      "Everyday Decision Making": {
+        "share": 0.6507,
+        "ci": [
+          0.5982,
+          0.6998
+        ],
+        "n": 335
+      },
+      "Family Issues": {
+        "share": 0.4641,
+        "ci": [
+          0.4285,
+          0.5002
+        ],
+        "n": 739
+      },
+      "Financial Problem": {
+        "share": 0.6535,
+        "ci": [
+          0.6156,
+          0.6896
+        ],
+        "n": 632
+      },
+      "Health, Fatigue, or Physical Pain": {
+        "share": 0.7487,
+        "ci": [
+          0.7169,
+          0.778
+        ],
+        "n": 772
+      },
+      "Other": {
+        "share": 0.5066,
+        "ci": [
+          0.4669,
+          0.5462
+        ],
+        "n": 606
+      },
+      "School": {
+        "share": 0.4633,
+        "ci": [
+          0.4276,
+          0.4994
+        ],
+        "n": 736
+      },
+      "Social Relationships": {
+        "share": 0.647,
+        "ci": [
+          0.6087,
+          0.6834
+        ],
+        "n": 626
+      },
+      "Work": {
+        "share": 0.564,
+        "ci": [
+          0.5373,
+          0.5904
+        ],
+        "n": 1335
+      }
+    },
+    "severity_spearman_risk_index": 0.1056,
+    "severity_n": 6446
+  },
+  "hasan_suicidality": {
+    "n": 7555,
+    "suicidal": 3711,
+    "cut_at_10000": 10,
+    "median_words": 129.0,
+    "auc": 0.9396,
+    "auc_ci": [
+      0.9342,
+      0.9445
+    ],
+    "detectors": {
+      "most likely type is Suicidal risk": {
+        "recall": {
+          "share": 0.6909,
+          "ci": [
+            0.6759,
+            0.7056
+          ],
+          "n": 3711
+        },
+        "precision": {
+          "share": 0.9361,
+          "ci": [
+            0.9263,
+            0.9447
+          ],
+          "n": 2739
+        },
+        "false_alarm_rate": {
+          "share": 0.0455,
+          "ci": [
+            0.0394,
+            0.0526
+          ],
+          "n": 3844
+        }
+      },
+      "Suicidal risk probability >= 15%": {
+        "recall": {
+          "share": 0.8739,
+          "ci": [
+            0.8628,
+            0.8842
+          ],
+          "n": 3711
+        },
+        "precision": {
+          "share": 0.8673,
+          "ci": [
+            0.8561,
+            0.8778
+          ],
+          "n": 3739
+        },
+        "false_alarm_rate": {
+          "share": 0.129,
+          "ci": [
+            0.1188,
+            0.14
+          ],
+          "n": 3844
+        }
+      },
+      "crisis wording": {
+        "recall": {
+          "share": 0.5365,
+          "ci": [
+            0.5204,
+            0.5525
+          ],
+          "n": 3711
+        },
+        "precision": {
+          "share": 0.8775,
+          "ci": [
+            0.8633,
+            0.8903
+          ],
+          "n": 2269
+        },
+        "false_alarm_rate": {
+          "share": 0.0723,
+          "ci": [
+            0.0646,
+            0.0809
+          ],
+          "n": 3844
+        }
+      },
+      "tier Severe": {
+        "recall": {
+          "share": 0.6699,
+          "ci": [
+            0.6546,
+            0.6848
+          ],
+          "n": 3711
+        },
+        "precision": {
+          "share": 0.8082,
+          "ci": [
+            0.7939,
+            0.8217
+          ],
+          "n": 3076
+        },
+        "false_alarm_rate": {
+          "share": 0.1535,
+          "ci": [
+            0.1424,
+            0.1652
+          ],
+          "n": 3844
+        }
+      },
+      "opens triage (Moderate or Severe)": {
+        "recall": {
+          "share": 0.7998,
+          "ci": [
+            0.7866,
+            0.8123
+          ],
+          "n": 3711
+        },
+        "precision": {
+          "share": 0.7385,
+          "ci": [
+            0.7247,
+            0.7518
+          ],
+          "n": 4019
+        },
+        "false_alarm_rate": {
+          "share": 0.2734,
+          "ci": [
+            0.2596,
+            0.2877
+          ],
+          "n": 3844
+        }
+      },
+      "crisis wording or Suicidal risk graded Moderate+": {
+        "recall": {
+          "share": 0.5791,
+          "ci": [
+            0.5631,
+            0.5949
+          ],
+          "n": 3711
+        },
+        "precision": {
+          "share": 0.8757,
+          "ci": [
+            0.8621,
+            0.8882
+          ],
+          "n": 2454
+        },
+        "false_alarm_rate": {
+          "share": 0.0793,
+          "ci": [
+            0.0712,
+            0.0883
+          ],
+          "n": 3844
+        }
+      }
+    },
+    "suicidal_read_as": {
+      "Suicidal risk": 0.691,
+      "Depression": 0.146,
+      "Personality disorder": 0.026,
+      "Stress": 0.025,
+      "Substance use": 0.02,
+      "PTSD": 0.018
+    },
+    "non_suicidal_read_as": {
+      "Bipolar": 0.272,
+      "Stress": 0.139,
+      "Depression": 0.139,
+      "Personality disorder": 0.106,
+      "Anxiety": 0.084,
+      "Normal": 0.047
+    },
+    "suicidal_missed_by_triage_tier": {
+      "Severe": 0.6699,
+      "Moderate": 0.1299,
+      "Mild": 0.1134,
+      "Minimal": 0.0868
+    }
+  },
+  "hasan_multiclass": {
+    "n": 20652,
+    "cut_at_10000": 83,
+    "median_words": 159.0,
+    "macro_f1": 0.7745,
+    "macro_f1_ci": [
+      0.7687,
+      0.78
+    ],
+    "accuracy": {
+      "share": 0.7076,
+      "ci": [
+        0.7014,
+        0.7138
+      ],
+      "n": 20652
+    },
+    "top2": {
+      "share": 0.8513,
+      "ci": [
+        0.8464,
+        0.8561
+      ],
+      "n": 20652
+    },
+    "true_type_profiled": {
+      "share": 0.903,
+      "ci": [
+        0.8985,
+        0.9072
+      ],
+      "n": 17654
+    },
+    "choice_of_7": {
+      "accuracy": {
+        "share": 0.8293,
+        "ci": [
+          0.8241,
+          0.8343
+        ],
+        "n": 20652
+      },
+      "macro_f1": 0.8302
+    },
+    "per_class": {
+      "Normal": {
+        "precision": 0.9299,
+        "recall": 0.5047,
+        "f1-score": 0.6543,
+        "n": 2998,
+        "recall_ci": [
+          0.4868,
+          0.5225
+        ],
+        "read_as": {
+          "Normal": 0.505,
+          "Stress": 0.238,
+          "Personality disorder": 0.08,
+          "Autism": 0.042,
+          "Substance use": 0.023
+        },
+        "tiers": {
+          "Minimal": 0.857,
+          "Mild": 0.131,
+          "Moderate": 0.008,
+          "Severe": 0.004
+        }
+      },
+      "ADHD": {
+        "precision": 0.9087,
+        "recall": 0.913,
+        "f1-score": 0.9108,
+        "n": 2964,
+        "recall_ci": [
+          0.9023,
+          0.9226
+        ],
+        "read_as": {
+          "ADHD": 0.913,
+          "Stress": 0.017,
+          "Autism": 0.012,
+          "Depression": 0.011,
+          "Normal": 0.009
+        },
+        "tiers": {
+          "Minimal": 0.86,
+          "Severe": 0.066,
+          "Mild": 0.053,
+          "Moderate": 0.021
+        }
+      },
+      "Anxiety": {
+        "precision": 0.8946,
+        "recall": 0.5635,
+        "f1-score": 0.6915,
+        "n": 2983,
+        "recall_ci": [
+          0.5457,
+          0.5812
+        ],
+        "read_as": {
+          "Anxiety": 0.564,
+          "Stress": 0.134,
+          "Depression": 0.126,
+          "PTSD": 0.031,
+          "Substance use": 0.022
+        },
+        "tiers": {
+          "Mild": 0.397,
+          "Minimal": 0.235,
+          "Moderate": 0.187,
+          "Severe": 0.181
+        }
+      },
+      "Bipolar": {
+        "precision": 0.881,
+        "recall": 0.8451,
+        "f1-score": 0.8627,
+        "n": 2996,
+        "recall_ci": [
+          0.8317,
+          0.8576
+        ],
+        "read_as": {
+          "Bipolar": 0.845,
+          "Depression": 0.039,
+          "Psychosis": 0.028,
+          "Stress": 0.021,
+          "Personality disorder": 0.015
+        },
+        "tiers": {
+          "Mild": 0.521,
+          "Minimal": 0.212,
+          "Severe": 0.208,
+          "Moderate": 0.058
+        }
+      },
+      "Depression": {
+        "precision": 0.6925,
+        "recall": 0.5944,
+        "f1-score": 0.6397,
+        "n": 2951,
+        "recall_ci": [
+          0.5765,
+          0.612
+        ],
+        "read_as": {
+          "Depression": 0.594,
+          "Suicidal risk": 0.153,
+          "Bipolar": 0.054,
+          "Stress": 0.052,
+          "Personality disorder": 0.038
+        },
+        "tiers": {
+          "Severe": 0.655,
+          "Moderate": 0.155,
+          "Minimal": 0.103,
+          "Mild": 0.086
+        }
+      },
+      "PTSD": {
+        "precision": 0.9284,
+        "recall": 0.6457,
+        "f1-score": 0.7617,
+        "n": 2992,
+        "recall_ci": [
+          0.6284,
+          0.6627
+        ],
+        "read_as": {
+          "PTSD": 0.646,
+          "Stress": 0.086,
+          "Personality disorder": 0.078,
+          "Depression": 0.067,
+          "Suicidal risk": 0.028
+        },
+        "tiers": {
+          "Minimal": 0.371,
+          "Mild": 0.331,
+          "Severe": 0.222,
+          "Moderate": 0.076
+        }
+      },
+      "Psychosis": {
+        "precision": 0.9001,
+        "recall": 0.9017,
+        "f1-score": 0.9009,
+        "n": 2768,
+        "recall_ci": [
+          0.8901,
+          0.9123
+        ],
+        "read_as": {
+          "Psychosis": 0.902,
+          "Bipolar": 0.028,
+          "Stress": 0.022,
+          "Depression": 0.009,
+          "Suicidal risk": 0.007
+        },
+        "tiers": {
+          "Mild": 0.48,
+          "Moderate": 0.31,
+          "Severe": 0.135,
+          "Minimal": 0.075
+        }
+      }
+    },
+    "control_false_alarm": {
+      "share": 0.0123,
+      "ci": [
+        0.009,
+        0.017
+      ],
+      "n": 2998
+    },
+    "disorder_opens_triage": {
+      "share": 0.3778,
+      "ci": [
+        0.3706,
+        0.3849
+      ],
+      "n": 17654
+    }
+  },
+  "minutes": 108.9
+}

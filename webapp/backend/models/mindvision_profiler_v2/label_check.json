@@ -1,0 +1,121 @@
+{
+  "model_dir": "webapp/backend/models/mindvision_profiler_v2",
+  "split_dir": "dataset/processed_profiler_v2",
+  "depseverity_posts": 3553,
+  "overlap": {
+    "Stress": {
+      "distinct_posts": 2287,
+      "also_in_depseverity": 1485,
+      "by_rating": {
+        "moderate": 251,
+        "minimum": 765,
+        "severe": 243,
+        "mild": 226
+      }
+    },
+    "Normal": {
+      "distinct_posts": 15957,
+      "also_in_depseverity": 1335,
+      "by_rating": {
+        "severe": 30,
+        "minimum": 1197,
+        "moderate": 53,
+        "mild": 55
+      }
+    }
+  },
+  "depseverity_heldout_top_type": {
+    "rated mild to severe": {
+      "n": 87,
+      "top_type_share": {
+        "Depression": 0.3678,
+        "Stress": 0.2184,
+        "PTSD": 0.1609,
+        "Anxiety": 0.0805,
+        "Suicidal risk": 0.0575,
+        "Psychosis": 0.023,
+        "Normal": 0.023,
+        "Substance use": 0.023,
+        "ADHD": 0.023,
+        "Personality disorder": 0.0115,
+        "Eating disorder": 0.0115
+      }
+    },
+    "rated minimum": {
+      "n": 363,
+      "top_type_share": {
+        "Stress": 0.5592,
+        "Normal": 0.1047,
+        "Depression": 0.0634,
+        "PTSD": 0.0634,
+        "Anxiety": 0.0441,
+        "Eating disorder": 0.0303,
+        "Suicidal risk": 0.0248,
+        "Autism": 0.0248,
+        "Substance use": 0.022,
+        "Personality disorder": 0.022,
+        "ADHD": 0.022,
+        "Psychosis": 0.011,
+        "Bipolar": 0.0083
+      }
+    }
+  },
+  "figure_journal": {
+    "whole journal": [
+      [
+        "Depression",
+        0.5034
+      ],
+      [
+        "Anxiety",
+        0.2637
+      ],
+      [
+        "Stress",
+        0.1433
+      ]
+    ],
+    "depressive sentences only": [
+      [
+        "Depression",
+        0.5383
+      ],
+      [
+        "Suicidal risk",
+        0.3804
+      ],
+      [
+        "Personality disorder",
+        0.0177
+      ]
+    ],
+    "worry sentence only": [
+      [
+        "Anxiety",
+        0.9837
+      ],
+      [
+        "Stress",
+        0.006
+      ],
+      [
+        "Depression",
+        0.0057
+      ]
+    ],
+    "test journal (depressive sentences + classes)": [
+      [
+        "Depression",
+        0.7075
+      ],
+      [
+        "Stress",
+        0.0942
+      ],
+      [
+        "Suicidal risk",
+        0.0576
+      ]
+    ]
+  }
+}

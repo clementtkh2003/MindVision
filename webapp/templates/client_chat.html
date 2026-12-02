@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+{% set active_page = 'chat' %}
+{% block title %}Messages{% endblock %}
+{% block page_title %}Messages{% endblock %}
+{% block page_subtitle %}Secure, encrypted messaging with your counselor{% endblock %}
+
+{% block content %}
+    {% if counselor_id %}
+    <div class="card" style="padding: 0; overflow: hidden;">
+        <div style="display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--border);">
+            <span class="kpi-icon" style="width: 40px; height: 40px; border-radius: 50%; background: var(--primary-soft); color: var(--primary-strong); display: grid; place-items: center; font-size: 1.2rem;"><i class="ti ti-stethoscope" aria-hidden="true"></i></span>
+            <div style="flex: 1;">
+                <div style="font-weight: 650;">Your counselor</div>
+                <div class="muted" style="font-size: 0.8rem;"><i class="ti ti-lock" aria-hidden="true"></i> End-to-end protected with AES-256-GCM</div>
+            </div>
+            <a href="/video_consult/{{ client_id }}" class="btn btn-secondary btn-sm"><i class="ti ti-video" aria-hidden="true"></i>Video call</a>
+        </div>
+        <div id="incomingCall" style="margin: 12px 20px 0; display: none; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 12px; background: var(--primary-soft); border: 1px solid var(--border-strong); color: var(--primary-strong);">
+            <i class="ti ti-video" aria-hidden="true"></i>
+            <span style="flex: 1; font-weight: 600;">Your counselor has started a video call.</span>
+            <a href="/video_consult/{{ client_id }}" class="btn btn-sm">Join call</a>
+        </div>
+        <div class="chat-container" style="border: none; border-radius: 0;">
+            <div class="chat-messages" id="chatBox"></div>
+            <div class="chat-input">
+                <input type="text" id="msgInput" aria-label="Message to your counselor" placeholder="Write a message…" autocomplete="off" onkeypress="if(event.key === 'Enter') sendMessage()">
+                <button class="btn" onclick="sendMessage()"><i class="ti ti-send" aria-hidden="true"></i>Send</button>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="card empty-state" style="padding: 48px 24px;">
+        <div style="width: 56px; height: 56px; margin: 0 auto 14px; border-radius: 50%; background: var(--primary-soft); color: var(--primary-strong); display: grid; place-items: center; font-size: 1.6rem;"><i class="ti ti-message-off" aria-hidden="true"></i></div>
+        <h3>No counselor assigned yet</h3>
+        <p style="max-width: 420px; margin: 0 auto 18px;">Once a counselor accepts your case, you'll be able to message them here.</p>
+        <a href="/client_dashboard" class="btn">Back to overview</a>
+    </div>
+    {% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if counselor_id %}
+<script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+<script>
+    const clientId = Number("{{ client_id }}");
+    const counselorId = Number("{{ counselor_id }}");
+    const chatBox = document.getElementById('chatBox');
+    const socket = io();
+
+    socket.on('connect', () => {
+        socket.emit('join_chat', { client_id: clientId });
+    });
+
+    // Server broadcasts 'new_message' to the room after each stored message.
+    socket.on('new_message', () => {
+        fetchMessages();
+    });
+
+    socket.on('incoming_call', () => {
+        const banner = document.getElementById('incomingCall');
+        banner.style.display = 'flex';
+    });
+
+    async function fetchMessages() {
+        try {
+            const res = await fetch(`/api/chat/${clientId}`);
+            const data = await res.json();
+            if (data.messages) {
+                chatBox.innerHTML = data.messages.length
+                    ? data.messages.map(msg => `
+                        <div class="chat-message ${msg.chat_role.toLowerCase() === 'client' ? 'client' : 'counselor'}">
+                            <div>${escapeHtml(msg.chat_content)}</div>
+                            <div class="time">${escapeHtml(localTime(msg.chat_sent_at))}</div>
+                        </div>`).join('')
+                    : '<div class="empty-state">Say hello to start the conversation.</div>';
+                chatBox.scrollTop = chatBox.scrollHeight;
+            }
+        } catch (e) {
+            console.error(e);
+        }
+    }
+
+    async function sendMessage() {
+        const input = document.getElementById('msgInput');
+        const text = input.value.trim();
+        if (!text) return;
+        input.disabled = true;
+        try {
+            socket.emit('send_chat_message', {
+                message: text,
+                counselor_id: counselorId,
+                client_id: clientId,
+                role: 'Client'
+            });
+            input.value = '';
+        } catch (e) {
+            console.error(e);
+        } finally {
+            input.disabled = false;
+            input.focus();
+        }
+    }
+
+    fetchMessages();
+    // Fallback in case the live connection drops
+    setInterval(fetchMessages, 10000);
+</script>
+{% endif %}
+{% endblock %}

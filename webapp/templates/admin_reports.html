@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% set active_page = 'reports' %}
+{% block title %}Feedback reports{% endblock %}
+{% block page_title %}Feedback reports{% endblock %}
+{% block page_subtitle %}What clients said about their sessions{% endblock %}
+
+{% block content %}
+    <div class="kpi-grid">
+        <div class="kpi">
+            <span class="kpi-icon"><i class="ti ti-message-star" aria-hidden="true"></i></span>
+            <div><div class="kpi-label">Reviews</div><div class="kpi-value" id="reviewCount">--</div></div>
+        </div>
+        <div class="kpi">
+            <span class="kpi-icon" style="background: #fffbeb; color: #b45309;"><i class="ti ti-star" aria-hidden="true"></i></span>
+            <div><div class="kpi-label">Average rating</div><div class="kpi-value" id="avgRating">--</div></div>
+        </div>
+    </div>
+
+    <div class="report-grid" id="reportContainer" style="margin-top: 0;">
+        <p class="feedback-empty">Loading reports…</p>
+    </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function formatDate(value) {
+        const d = new Date(value);
+        return isNaN(d) ? (value || '') : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
+    }
+
+    async function loadReports() {
+        const container = document.getElementById('reportContainer');
+        try {
+            const res = await fetch('/api/reports/feedback');
+            const data = await res.json();
+            const reports = data.reports || [];
+            document.getElementById('reviewCount').textContent = reports.length;
+            document.getElementById('avgRating').textContent = reports.length
+                ? (reports.reduce((sum, r) => sum + Number(r.feedback_rating || 0), 0) / reports.length).toFixed(1) + ' / 5'
+                : '–';
+
+            container.innerHTML = reports.length
+                ? reports.map(report => `
+                    <div class="report-card">
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                            <strong>${escapeHtml(report.client_name)}</strong>
+                            <span class="stars" aria-label="${report.feedback_rating} out of 5">${'★'.repeat(report.feedback_rating)}${'☆'.repeat(5 - report.feedback_rating)}</span>
+                        </div>
+                        <div class="muted" style="font-size: 0.82rem;">
+                            ${report.counselor_name ? `<i class="ti ti-stethoscope" aria-hidden="true"></i> ${escapeHtml(report.counselor_name)} · ` : ''}
+                            <i class="ti ti-calendar" aria-hidden="true"></i> ${escapeHtml(formatDate(report.appoint_date))}
+                        </div>
+                        <div style="background: var(--primary-soft); padding: 10px 14px; border-radius: var(--radius-sm); font-size: 0.9rem; font-style: italic; white-space: pre-line;">"${escapeHtml(report.feedback_comment || 'No comment provided.')}"</div>
+                    </div>`).join('')
+                : '<p class="feedback-empty">No feedback has been submitted yet.</p>';
+        } catch (e) {
+            console.error(e);
+            container.innerHTML = '<p class="feedback-empty">Couldn\'t load feedback reports.</p>';
+        }
+    }
+    loadReports();
+</script>
+{% endblock %}

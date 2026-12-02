@@ -1,0 +1,1003 @@
+{% extends 'base.html' %}
+{% set active_page = 'dashboard' %}
+{% block title %}Overview{% endblock %}
+{% block page_title %}Welcome back, {{ (session.get('user_name') or 'there').split()[0] }}{% endblock %}
+{% block page_subtitle %}Here's your wellbeing overview for today{% endblock %}
+{% block page_actions %}
+    <button class="btn btn-secondary btn-sm" onclick="openDemographicModal()" title="Update your demographic context"><i class="ti ti-users" aria-hidden="true"></i><span class="hide-sm">About me</span></button>
+    {% if not has_assigned_counselor %}
+    <button id="aiMatchBtn" class="btn btn-sm" onclick="openAIMatchModal()"><i class="ti ti-sparkles" aria-hidden="true"></i><span class="hide-sm">Find a specialist</span></button>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+    <div class="kpi-grid">
+        <div class="kpi">
+            <span class="kpi-icon"><i class="ti ti-heart-rate-monitor" aria-hidden="true"></i></span>
+            <div>
+                <div class="kpi-label">Latest check-in</div>
+                <div class="kpi-value checkin-value" id="checkinValue" aria-live="polite">
+                    {% for c in checkins %}
+                        <div class="checkin-line">
+                            <span class="checkin-topic">{{ 'Depression' if c.type == 'PHQ-9' else 'Anxiety' }}</span>
+                            <span><span class="badge {{ c.badge }}">{{ c.band }}</span> <span class="muted">{{ c.score }}/{{ c.max }}</span></span>
+                        </div>
+                    {% else %}
+                        <div class="checkin-line">No check-in yet</div>
+                    {% endfor %}
+                </div>
+                {% if checkins %}
+                    <a href="/my_progress" class="checkin-link" id="checkinLink">See your progress</a>
+                {% else %}
+                    <a href="#" class="checkin-link" id="checkinLink" onclick="openPHQ9Modal(); return false;">Take your first check-in</a>
+                {% endif %}
+            </div>
+        </div>
+        <div class="kpi">
+            <span class="kpi-icon"><i class="ti ti-calendar-event" aria-hidden="true"></i></span>
+            <div>
+                <div class="kpi-label">Next session</div>
+                <div class="kpi-value" id="nextSessionValue" aria-live="polite">{{ appointment.appoint_date if appointment else 'Not scheduled' }}</div>
+            </div>
+        </div>
+        <div class="kpi">
+            <span class="kpi-icon"><i class="ti ti-stethoscope" aria-hidden="true"></i></span>
+            <div>
+                <div class="kpi-label">Your counselor</div>
+                <div class="kpi-value" id="counselorValue" style="font-size: 1.05rem;" aria-live="polite">{{ counselor_name or 'Not assigned yet' }}</div>
+                {% if counselor_id %}
+                <a href="#" class="checkin-link" onclick="openChangeCounselor(); return false;">Change counselor</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="dashboard-grid">
+        <div class="stack">
+            <section class="card" id="journal">
+                <div class="section-header">
+                    <div>
+                        <h2><i class="ti ti-notebook" aria-hidden="true" style="color: var(--primary);"></i> How are you feeling today?</h2>
+                        <p class="muted" style="font-size: 0.86rem; margin-top: 4px;">Write freely about your day. Your counselor can read your entries, and an automated check looks for signs that you might need extra support.</p>
+                    </div>
+                    <button class="btn btn-secondary btn-sm" id="resumeDraftBtn" onclick="resumeDraft()" style="display: none;"><i class="ti ti-file-text" aria-hidden="true"></i>Resume draft</button>
+                </div>
+                <form id="journalForm">
+                    <textarea class="journal-box" id="journalEntry" aria-label="Journal entry" placeholder="Today I felt…"></textarea>
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                        <button type="submit" class="btn"><i class="ti ti-send" aria-hidden="true"></i>Submit entry</button>
+                        <button type="button" class="btn btn-secondary" onclick="saveDraft()"><i class="ti ti-device-floppy" aria-hidden="true"></i>Save draft</button>
+                    </div>
+                </form>
+                <div id="assessmentResult" class="success-message" style="margin-top: 16px; display: none;">
+                    <p style="font-weight: 700; margin-bottom: 4px;">Entry saved</p>
+                    <p id="journalResultText" style="color: var(--text-main); font-size: 0.875rem;"></p>
+                </div>
+            </section>
+
+            <section class="card">
+                <h2><i class="ti ti-clipboard-heart" aria-hidden="true" style="color: var(--primary);"></i> Check-in questionnaires</h2>
+                <p class="muted" style="font-size: 0.86rem; margin-bottom: 16px;">Short, clinically validated screeners for mood, anxiety and stress. Each takes 2 to 5 minutes.</p>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px;">
+                    <button class="btn btn-secondary" onclick="openPHQ9Modal()" style="justify-content: flex-start; padding: 14px 16px;">
+                        <i class="ti ti-mood-sad" aria-hidden="true" style="font-size: 1.3rem;"></i>
+                        <span style="text-align: left;">PHQ-9<br><span class="muted" style="font-weight: 500; font-size: 0.78rem;">Depression screener</span></span>
+                    </button>
+                    <button class="btn btn-secondary" onclick="openGAD7Modal()" style="justify-content: flex-start; padding: 14px 16px;">
+                        <i class="ti ti-wave-sine" aria-hidden="true" style="font-size: 1.3rem;"></i>
+                        <span style="text-align: left;">GAD-7<br><span class="muted" style="font-weight: 500; font-size: 0.78rem;">Anxiety screener</span></span>
+                    </button>
+                    <button class="btn btn-secondary" onclick="openDASS21Modal()" style="justify-content: flex-start; padding: 14px 16px;">
+                        <i class="ti ti-gauge" aria-hidden="true" style="font-size: 1.3rem;"></i>
+                        <span style="text-align: left;">DASS-21<br><span class="muted" style="font-weight: 500; font-size: 0.78rem;">Depression, anxiety and stress</span></span>
+                    </button>
+                </div>
+            </section>
+
+            <section class="card">
+                <div class="section-header">
+                    <h2><i class="ti ti-bookmark" aria-hidden="true" style="color: var(--primary);"></i> Recommended for you</h2>
+                    <a href="/library" class="btn btn-secondary btn-sm">Browse library</a>
+                </div>
+                <div id="recContainer">
+                    <p class="muted" style="font-size: 0.85rem;">Loading recommendations…</p>
+                </div>
+            </section>
+        </div>
+
+        <div class="stack">
+            <section class="card">
+                <div class="section-header">
+                    <h3><i class="ti ti-calendar" aria-hidden="true" style="color: var(--primary);"></i> Consultations</h3>
+                    <a href="/my_chat" class="btn btn-secondary btn-sm"><i class="ti ti-message-circle" aria-hidden="true"></i>Messages</a>
+                </div>
+                <div id="appointmentsContainer">
+                    <p class="muted" style="font-size: 0.875rem;">Loading appointments…</p>
+                </div>
+                <button class="btn" style="width: 100%; margin-top: 14px;" onclick="openBookSession()"><i class="ti ti-calendar-plus" aria-hidden="true"></i>Book a session</button>
+            </section>
+
+            <section class="card">
+                <h3><i class="ti ti-chart-line" aria-hidden="true" style="color: var(--primary);"></i> Therapy progress</h3>
+                <p class="muted" style="font-size: 0.86rem; margin-bottom: 14px;">See your goals, milestones and how your scores have changed over time.</p>
+                <a href="/my_progress" class="btn btn-secondary" style="width: 100%;">View my progress</a>
+            </section>
+
+            <section class="card fb-card">
+                {% if feedback_appointment %}
+                <div id="feedbackBody">
+                    <h3><i class="ti ti-message-heart" aria-hidden="true" style="color: var(--primary);"></i> How was your session?</h3>
+                    <p class="muted" style="font-size: 0.86rem;">
+                        With <strong>{{ feedback_appointment.counselor_name }}</strong> ·
+                        {{ feedback_appointment.appoint_date.strftime('%d %b %Y') if feedback_appointment.appoint_date and feedback_appointment.appoint_date.strftime else feedback_appointment.appoint_date }}
+                    </p>
+                    <form id="feedbackForm" novalidate>
+                        <input type="hidden" id="appointId" value="{{ feedback_appointment.appoint_id }}">
+                        <input type="hidden" id="feedbackRating" value="">
+                        <div class="fb-faces" role="radiogroup" aria-label="Session rating">
+                            <button type="button" class="fb-face" data-value="1" role="radio" aria-checked="false"><i class="ti ti-mood-cry" aria-hidden="true"></i>Poor</button>
+                            <button type="button" class="fb-face" data-value="2" role="radio" aria-checked="false"><i class="ti ti-mood-sad" aria-hidden="true"></i>Fair</button>
+                            <button type="button" class="fb-face" data-value="3" role="radio" aria-checked="false"><i class="ti ti-mood-empty" aria-hidden="true"></i>Okay</button>
+                            <button type="button" class="fb-face" data-value="4" role="radio" aria-checked="false"><i class="ti ti-mood-smile" aria-hidden="true"></i>Good</button>
+                            <button type="button" class="fb-face" data-value="5" role="radio" aria-checked="false"><i class="ti ti-mood-happy" aria-hidden="true"></i>Great</button>
+                        </div>
+                        <div class="fb-more" id="feedbackMore">
+                            <p class="muted" style="font-size: 0.86rem; margin: 12px 0 8px;">What stood out? <span style="color: var(--text-faint);">(pick any)</span></p>
+                            <div class="fb-chips" id="feedbackTags">
+                                <button type="button" class="fb-chip" aria-pressed="false">Felt heard</button>
+                                <button type="button" class="fb-chip" aria-pressed="false">Useful advice</button>
+                                <button type="button" class="fb-chip" aria-pressed="false">Good pace</button>
+                                <button type="button" class="fb-chip" aria-pressed="false">Clear next steps</button>
+                                <button type="button" class="fb-chip" aria-pressed="false">Too short</button>
+                                <button type="button" class="fb-chip" aria-pressed="false">Hard to follow</button>
+                            </div>
+                            <textarea id="feedbackComment" maxlength="1800" aria-label="Feedback comment (optional)" placeholder="Anything else? (optional)"></textarea>
+                            <div class="error-message" id="feedbackError" role="alert"></div>
+                            <button type="submit" class="btn" id="feedbackSubmit" style="width: 100%;"><i class="ti ti-send" aria-hidden="true"></i>Send feedback</button>
+                        </div>
+                    </form>
+                </div>
+                <div class="fb-thanks" id="feedbackMsg" role="status">
+                    <div class="fb-thanks-icon"><i class="ti ti-heart" aria-hidden="true"></i></div>
+                    <strong>Thanks for sharing</strong>
+                    <p class="muted" style="font-size: 0.86rem;">{{ feedback_appointment.counselor_name }} will see your feedback.</p>
+                </div>
+                {% else %}
+                <h3><i class="ti ti-message-heart" aria-hidden="true" style="color: var(--primary);"></i> How was your session?</h3>
+                <p class="muted" style="font-size: 0.86rem;">You can rate a session once it has taken place.</p>
+                {% endif %}
+            </section>
+        </div>
+    </div>
+{% endblock %}
+
+{% block modals %}
+    <!-- PHQ-9 -->
+    <!-- Crisis support: shown after a Severe result, crisis language or PHQ-9 item 9 > 0 -->
+    <div id="crisisModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="crisisTitle">
+        <div class="modal-content" style="max-width: 480px;">
+            <div class="modal-header">
+                <h3 id="crisisTitle"><i class="ti ti-heart-handshake" aria-hidden="true" style="color: var(--primary);"></i> <span id="crisisTitleText"></span></h3>
+                <button class="close-btn" aria-label="Close" onclick="document.getElementById('crisisModal').style.display='none'"><i class="ti ti-x" aria-hidden="true"></i></button>
+            </div>
+            <p id="crisisMessage" style="font-size: 0.92rem; margin-bottom: 14px;"></p>
+            <div id="crisisContacts" style="display: flex; flex-direction: column; gap: 10px;"></div>
+            <p class="muted" style="font-size: 0.82rem; margin: 14px 0 0;" id="crisisCounselorNote"></p>
+            <button class="btn" style="width: 100%; margin-top: 16px;" onclick="document.getElementById('crisisModal').style.display='none'">I understand</button>
+        </div>
+    </div>
+
+    <div id="phq9Modal" class="modal">
+        <div class="modal-content" style="max-width: 660px;">
+            <div class="modal-header">
+                <h3>PHQ-9 depression screener</h3>
+                <button class="close-btn" aria-label="Close" onclick="document.getElementById('phq9Modal').style.display='none'"><i class="ti ti-x" aria-hidden="true"></i></button>
+            </div>
+            <p class="muted" style="font-size: 0.86rem; margin-bottom: 14px;">Over the last 2 weeks, how often have you been bothered by any of the following problems?</p>
+            <form id="phq9Form">
+                <div id="phq9Questions"></div>
+                <button type="submit" class="btn" style="width: 100%; margin-top: 8px;">Submit PHQ-9</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- GAD-7 -->
+    <div id="gad7Modal" class="modal">
+        <div class="modal-content" style="max-width: 660px;">
+            <div class="modal-header">
+                <h3>GAD-7 anxiety screener</h3>
+                <button class="close-btn" aria-label="Close" onclick="document.getElementById('gad7Modal').style.display='none'"><i class="ti ti-x" aria-hidden="true"></i></button>
+            </div>
+            <p class="muted" style="font-size: 0.86rem; margin-bottom: 14px;">Over the last 2 weeks, how often have you been bothered by the following problems?</p>
+            <form id="gad7Form">
+                <div id="gad7Questions"></div>
+                <button type="submit" class="btn" style="width: 100%; margin-top: 8px;">Submit GAD-7</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- DASS-21 (Lovibond & Lovibond, 1995; public domain, wording unchanged) -->
+    <div id="dass21Modal" class="modal">
+        <div class="modal-content" style="max-width: 700px;">
+            <div class="modal-header">
+                <h3>DASS-21 depression, anxiety and stress</h3>
+                <button class="close-btn" aria-label="Close" onclick="document.getElementById('dass21Modal').style.display='none'"><i class="ti ti-x" aria-hidden="true"></i></button>
+            </div>
+            <p class="muted" style="font-size: 0.86rem; margin-bottom: 14px;">Please read each statement and choose 0, 1, 2 or 3 to show how much the statement applied to you over the past week. There are no right or wrong answers. Do not spend too much time on any statement.</p>
+            <form id="dass21Form">
+                <div id="dass21Questions"></div>
+                <button type="submit" class="btn" style="width: 100%; margin-top: 8px;">Submit DASS-21</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- AI specialist matching -->
+    <div id="aiMatchModal" class="modal">
+        <div class="modal-content" style="max-width: 560px;">
+            <div class="modal-header">
+                <h3>Find a specialist</h3>
+                <button class="close-btn" aria-label="Close" onclick="document.getElementById('aiMatchModal').style.display='none'"><i class="ti ti-x" aria-hidden="true"></i></button>
+            </div>
+            <p class="muted" style="font-size: 0.86rem; margin-bottom: 14px;">Ranked by a points score (0–100): relevant specialisation, years of experience (weighted more when your recent results show more difficulty) and current caseload.</p>
+            <div class="match-when">
+                <div class="form-group">
+                    <label for="matchDate">Preferred date</label>
+                    <input type="date" id="matchDate">
+                </div>
+                <div class="form-group">
+                    <label for="matchTime">Preferred time</label>
+                    <input type="time" id="matchTime" value="10:00" step="900">
+                </div>
+            </div>
+            <div class="error-message" id="matchError" role="alert"></div>
+            <div id="matchingList" style="display: flex; flex-direction: column; gap: 10px;">
+                <p class="muted">Finding specialists…</p>
+            </div>
+        </div>
+    </div>
+
+    {% if counselor_id %}
+    <!-- Change counselor: the case goes back to the shared Phase 1 queue -->
+    <div id="changeCounselorModal" class="modal">
+        <div class="modal-content" style="max-width: 500px;">
+            <div class="modal-header">
+                <h3>Change counselor</h3>
+                <button class="close-btn" type="button" aria-label="Close" onclick="document.getElementById('changeCounselorModal').style.display='none'"><i class="ti ti-x" aria-hidden="true"></i></button>
+            </div>
+            <p style="font-size: 0.9rem; margin-bottom: 10px;">You are currently seeing <strong>{{ counselor_name }}</strong>. If you change counselor:</p>
+            <ul class="muted" style="font-size: 0.86rem; padding-left: 18px; margin: 0 0 14px;">
+                <li>{{ counselor_name }} will no longer have access to your case, and upcoming sessions with them are cancelled.</li>
+                <li>Your case is offered to other counselors, and you are notified when one accepts it. You can also book a session with a counselor of your choice.</li>
+                <li>Your new counselor will see your check-ins, journal entries and progress notes, but not your messages with {{ counselor_name }}.</li>
+            </ul>
+            <div class="form-group">
+                <label for="changeReason">Reason (optional, shared with your new counselor)</label>
+                <textarea id="changeReason" rows="3" maxlength="1000" placeholder="For example: I would like someone who specialises in anxiety."></textarea>
+            </div>
+            <div class="error-message" id="changeError" role="alert"></div>
+            <button class="btn" id="changeSubmit" style="width: 100%;" onclick="submitChangeCounselor()"><i class="ti ti-arrows-exchange" aria-hidden="true"></i>Change counselor</button>
+        </div>
+    </div>
+
+    <!-- Book a session with the client's current counselor -->
+    <div id="bookSessionModal" class="modal">
+        <div class="modal-content" style="max-width: 460px;">
+            <div class="modal-header">
+                <h3>Book a session</h3>
+                <button class="close-btn" aria-label="Close" onclick="document.getElementById('bookSessionModal').style.display='none'"><i class="ti ti-x" aria-hidden="true"></i></button>
+            </div>
+            <p class="muted" style="font-size: 0.86rem; margin-bottom: 14px;">Request a session with your counselor, <strong>{{ counselor_name }}</strong>. It is confirmed once they accept, and you will get a notification.</p>
+            <div class="match-when">
+                <div class="form-group">
+                    <label for="bookDate">Date</label>
+                    <input type="date" id="bookDate">
+                </div>
+                <div class="form-group">
+                    <label for="bookTime">Time</label>
+                    <input type="time" id="bookTime" value="10:00" step="900">
+                </div>
+            </div>
+            <div class="error-message" id="bookError" role="alert"></div>
+            <button class="btn" id="bookSubmit" style="width: 100%;" onclick="submitBookSession()"><i class="ti ti-send" aria-hidden="true"></i>Send request</button>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Demographic supporting context (Global Flourishing Study) -->
+    <div id="demographicModal" class="modal">
+        <div class="modal-content" style="max-width: 540px;">
+            <div class="modal-header">
+                <div>
+                    <h3>A little about you</h3>
+                    <span class="badge" style="margin-top: 6px;">Global Flourishing Study</span>
+                </div>
+                <button class="close-btn" aria-label="Close" onclick="document.getElementById('demographicModal').style.display='none'"><i class="ti ti-x" aria-hidden="true"></i></button>
+            </div>
+            <p class="muted" style="font-size: 0.86rem; margin-bottom: 12px;">
+                Based on the <strong>22-country Global Flourishing Study</strong> (<em>Communications Medicine</em>, 2026), your age group, gender and employment status help calibrate the AI before it scores your entries.
+            </p>
+            <div style="background: var(--primary-soft); border: 1px solid var(--border); padding: 10px 14px; font-size: 0.82rem; margin-bottom: 18px; border-radius: var(--radius-sm);">
+                <i class="ti ti-shield-lock" aria-hidden="true" style="color: var(--primary-strong);"></i>
+                Every question has a <strong>"Prefer not to say"</strong> option. If you choose it for all three, this step is skipped entirely.
+            </div>
+
+            <form id="dashboardDemoForm">
+                <div class="form-group">
+                    <label for="dashDemoAge">Age group</label>
+                    <select id="dashDemoAge" class="form-control">
+                        <option value="Prefer not to say">Prefer not to say</option>
+                        <option value="18–24">18–24</option>
+                        <option value="25–29">25–29</option>
+                        <option value="30–39">30–39</option>
+                        <option value="40–49">40–49</option>
+                        <option value="50–59">50–59</option>
+                        <option value="60–69">60–69</option>
+                        <option value="70–79">70–79</option>
+                        <option value="80 or older">80 or older</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="dashDemoGender">Gender</label>
+                    <select id="dashDemoGender" class="form-control">
+                        <option value="Prefer not to say">Prefer not to say</option>
+                        <option value="Female">Female</option>
+                        <option value="Male">Male</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="dashDemoEmployment">Employment status</label>
+                    <select id="dashDemoEmployment" class="form-control">
+                        <option value="Prefer not to say">Prefer not to say</option>
+                        <option value="Employed by an employer">Employed by an employer</option>
+                        <option value="Self-employed">Self-employed</option>
+                        <option value="Retired">Retired</option>
+                        <option value="Student">Student</option>
+                        <option value="Homemaker">Homemaker</option>
+                        <option value="Unemployed and looking for a job">Unemployed and looking for a job</option>
+                        <option value="None of these/other">None of these/other</option>
+                    </select>
+                </div>
+                <div style="display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; margin-top: 8px;">
+                    <button type="button" class="btn btn-secondary" onclick="skipDashboardDemographics()">Skip all</button>
+                    <button type="submit" class="btn">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+        const clientId = Number("{{ session.get('client_id', 0) }}");
+
+        const PHQ9_ITEMS = [
+            "1. Little interest or pleasure in doing things",
+            "2. Feeling down, depressed, or hopeless",
+            "3. Trouble falling or staying asleep, or sleeping too much",
+            "4. Feeling tired or having little energy",
+            "5. Poor appetite or overeating",
+            "6. Feeling bad about yourself — or that you are a failure",
+            "7. Trouble concentrating on things, such as reading or television",
+            "8. Moving or speaking slowly, or being fidgety/restless",
+            "9. Thoughts that you would be better off dead or hurting yourself"
+        ];
+
+        const GAD7_ITEMS = [
+            "1. Feeling nervous, anxious, or on edge",
+            "2. Not being able to stop or control worrying",
+            "3. Worrying too much about different things",
+            "4. Trouble relaxing",
+            "5. Being so restless that it is hard to sit still",
+            "6. Becoming easily annoyed or irritable",
+            "7. Feeling afraid as if something awful might happen"
+        ];
+
+        // DASS-21 items and rating scale exactly as on the official form (Psychology Foundation of Australia)
+        const DASS21_ITEMS = [
+            "1. I found it hard to wind down",
+            "2. I was aware of dryness of my mouth",
+            "3. I couldn't seem to experience any positive feeling at all",
+            "4. I experienced breathing difficulty (eg, excessively rapid breathing, breathlessness in the absence of physical exertion)",
+            "5. I found it difficult to work up the initiative to do things",
+            "6. I tended to over-react to situations",
+            "7. I experienced trembling (eg, in the hands)",
+            "8. I felt that I was using a lot of nervous energy",
+            "9. I was worried about situations in which I might panic and make a fool of myself",
+            "10. I felt that I had nothing to look forward to",
+            "11. I found myself getting agitated",
+            "12. I found it difficult to relax",
+            "13. I felt down-hearted and blue",
+            "14. I was intolerant of anything that kept me from getting on with what I was doing",
+            "15. I felt I was close to panic",
+            "16. I was unable to become enthusiastic about anything",
+            "17. I felt I wasn't worth much as a person",
+            "18. I felt that I was rather touchy",
+            "19. I was aware of the action of my heart in the absence of physical exertion (eg, sense of heart rate increase, heart missing a beat)",
+            "20. I felt scared without any good reason",
+            "21. I felt that life was meaningless"
+        ];
+        const DASS_OPTIONS = [
+            { label: "Did not apply to me at all", val: 0 },
+            { label: "Applied to me to some degree, or some of the time", val: 1 },
+            { label: "Applied to me to a considerable degree, or a good part of time", val: 2 },
+            { label: "Applied to me very much, or most of the time", val: 3 }
+        ];
+
+        const OPTIONS = [
+            { label: "Not at all", val: 0 },
+            { label: "Several days", val: 1 },
+            { label: "More than half days", val: 2 },
+            { label: "Nearly every day", val: 3 }
+        ];
+
+        function renderQuestions(items, containerId, prefix, options = OPTIONS) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = items.map((q, idx) => `
+                <div class="question-item">
+                    <div class="question-title">${q}</div>
+                    <div class="options-grid">
+                        ${options.map(opt => `
+                            <label class="option-label">
+                                <input type="radio" name="${prefix}_q${idx}" value="${opt.val}">
+                                <span>${opt.label} (${opt.val})</span>
+                            </label>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        renderQuestions(PHQ9_ITEMS, 'phq9Questions', 'phq');
+        renderQuestions(GAD7_ITEMS, 'gad7Questions', 'gad');
+        renderQuestions(DASS21_ITEMS, 'dass21Questions', 'dass', DASS_OPTIONS);
+
+        // Crisis support dialog with helplines; counselor note reflects whether anyone was alerted
+        function showCrisisSupport(cs, counselorNotified) {
+            if (!cs) return;
+            document.getElementById('crisisTitleText').textContent = cs.title;
+            document.getElementById('crisisMessage').textContent = cs.message;
+            document.getElementById('crisisContacts').innerHTML = (cs.contacts || []).map(c => `
+                <a href="tel:${escapeHtml(c.number.replace(/\s/g, ''))}" class="card" style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px; margin: 0; text-decoration: none; color: inherit;">
+                    <span><strong>${escapeHtml(c.name)}</strong><br><span class="muted" style="font-size: 0.8rem;">${escapeHtml(c.hours)}</span></span>
+                    <span style="font-weight: 700; color: var(--primary-strong); white-space: nowrap;"><i class="ti ti-phone" aria-hidden="true"></i> ${escapeHtml(c.number)}</span>
+                </a>`).join('');
+            document.getElementById('crisisCounselorNote').textContent = counselorNotified
+                ? 'A counselor has also been alerted and will review your result as a priority.'
+                : 'No counselor could be alerted right now, so please contact one of the services above.';
+            document.getElementById('crisisModal').style.display = 'flex';
+        }
+
+        // ---- Live dashboard status ----
+        // The top cards update after every check-in, journal, booking or reply, and every 30 seconds,
+        // so the client never has to reload the page to see their latest status.
+        const startedWithCounselor = {{ 'true' if counselor_id else 'false' }};
+        const startedFeedbackId = {{ (feedback_appointment.appoint_id if feedback_appointment else None)|tojson }};
+        const CHECKIN_TOPIC = {
+            'PHQ-9': 'Depression', 'GAD-7': 'Anxiety',
+            'DASS-21 depression': 'Depression (DASS-21)', 'DASS-21 anxiety': 'Anxiety (DASS-21)', 'DASS-21 stress': 'Stress (DASS-21)'
+        };
+
+        function anyModalOpen() {
+            return [...document.querySelectorAll('.modal')].some(m => getComputedStyle(m).display !== 'none');
+        }
+
+        async function refreshDashboard() {
+            try {
+                const res = await fetch('/api/client/dashboard_summary');
+                if (!res.ok) return;
+                const d = await res.json();
+                const checkins = d.checkins || [];
+                document.getElementById('checkinValue').innerHTML = checkins.length
+                    ? checkins.map(c => `
+                        <div class="checkin-line">
+                            <span class="checkin-topic">${escapeHtml(CHECKIN_TOPIC[c.type] || c.type)}</span>
+                            <span><span class="badge ${escapeHtml(c.badge)}">${escapeHtml(c.band)}</span> <span class="muted">${Number(c.score)}/${Number(c.max)}</span></span>
+                        </div>`).join('')
+                    : '<div class="checkin-line">No check-in yet</div>';
+                const link = document.getElementById('checkinLink');
+                if (checkins.length && link) {
+                    link.textContent = 'See your progress';
+                    link.href = '/my_progress';
+                    link.onclick = null;
+                }
+                document.getElementById('nextSessionValue').textContent = d.next_session ? d.next_session.date : 'Not scheduled';
+                document.getElementById('counselorValue').textContent = d.counselor_name || 'Not assigned yet';
+
+                // Getting or losing a counselor, or a session becoming ready to rate, changes which panels
+                // the page offers: reload once, but never while the client is typing or in a dialog.
+                const newFeedbackId = d.feedback_appointment ? d.feedback_appointment.appoint_id : null;
+                const structureChanged = d.has_counselor !== startedWithCounselor
+                    || (newFeedbackId !== null && newFeedbackId !== startedFeedbackId);
+                const journal = document.getElementById('journalEntry');
+                if (structureChanged && !anyModalOpen() && !(journal && journal.value.trim())) {
+                    window.location.reload();
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        function openPHQ9Modal() { document.getElementById('phq9Modal').style.display = 'flex'; }
+        function openGAD7Modal() { document.getElementById('gad7Modal').style.display = 'flex'; }
+        function openDASS21Modal() { document.getElementById('dass21Modal').style.display = 'flex'; }
+
+        // Every item must be answered: a skipped item is never scored as 0
+        function collectAnswers(form, items, prefix) {
+            const answers = [], missing = [];
+            items.forEach((_, i) => {
+                const checked = form.querySelector(`input[name="${prefix}_q${i}"]:checked`);
+                form.querySelector(`input[name="${prefix}_q${i}"]`).closest('.question-item').classList.toggle('unanswered', !checked);
+                if (checked) answers.push(parseInt(checked.value)); else missing.push(i + 1);
+            });
+            if (missing.length) {
+                form.querySelector('.question-item.unanswered').scrollIntoView({ behavior: 'smooth', block: 'center' });
+                alert(`Please answer every question before submitting. Still unanswered: ${missing.length === 1 ? 'question' : 'questions'} ${missing.join(', ')}.`);
+                return null;
+            }
+            return answers;
+        }
+
+        async function submitQuestionnaire(e, items, prefix, endpoint, modalId) {
+            e.preventDefault();
+            const form = e.target;
+            const answers = collectAnswers(form, items, prefix);
+            if (!answers) return;
+            const btn = form.querySelector('button[type="submit"]');
+            btn.disabled = true;
+            try {
+                const res = await fetch(`/api/assessments/${endpoint}/${clientId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ answers })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (res.ok && data.status === 'success') {
+                    form.reset();
+                    document.getElementById(modalId).style.display = 'none';
+                    if (data.crisis_support) showCrisisSupport(data.crisis_support, data.counselor_notified);
+                    else alert(data.client_message);
+                    loadRecommended();
+                    refreshDashboard();
+                } else {
+                    alert(data.error || data.message || 'Your answers could not be saved. Please try again.');
+                }
+            } catch (err) {
+                console.error(err);
+                alert('Your answers could not be sent. Please check your connection and try again.');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        document.getElementById('phq9Form').onsubmit = e => submitQuestionnaire(e, PHQ9_ITEMS, 'phq', 'phq9', 'phq9Modal');
+        document.getElementById('gad7Form').onsubmit = e => submitQuestionnaire(e, GAD7_ITEMS, 'gad', 'gad7', 'gad7Modal');
+        document.getElementById('dass21Form').onsubmit = e => submitQuestionnaire(e, DASS21_ITEMS, 'dass', 'dass21', 'dass21Modal');
+        // Answering a highlighted question clears its highlight
+        document.addEventListener('change', e => {
+            if (e.target.matches('.question-item input[type="radio"]')) e.target.closest('.question-item').classList.remove('unanswered');
+        });
+
+        // NLP Journal submit
+        document.getElementById('journalForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const journal = document.getElementById('journalEntry').value;
+            if (!journal) return;
+
+            const btn = e.target.querySelector('button[type="submit"]');
+            btn.textContent = 'Saving...';
+            btn.disabled = true;
+
+            try {
+                const res = await fetch(`/api/assessments/${clientId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ journal })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (res.ok && data.status === 'success') {
+                    document.getElementById('assessmentResult').style.display = 'block';
+                    document.getElementById('journalResultText').textContent = data.client_message;
+                    if (data.crisis_support) showCrisisSupport(data.crisis_support, data.counselor_notified);
+                    document.getElementById('journalEntry').value = '';
+                    // The server deleted the saved draft with this submit, so it can no longer be resumed
+                    window.savedDraftJournal = null;
+                    document.getElementById('resumeDraftBtn').style.display = 'none';
+                    loadRecommended();
+                    refreshDashboard();
+                } else {
+                    alert(data.error || data.message || 'Your entry could not be saved. Please try again.');
+                }
+            } catch(e) {
+                console.error(e);
+                alert('Your entry could not be sent. Please check your connection and try again.');
+            }
+            finally {
+                btn.innerHTML = '<i class="ti ti-send" aria-hidden="true"></i>Submit entry';
+                btn.disabled = false;
+            }
+        });
+
+        // Drafts
+        async function checkDraft() {
+            try {
+                const res = await fetch(`/api/assessments/draft/${clientId}`);
+                const data = await res.json();
+                if (data.draft && data.draft.ca_journal) {
+                    window.savedDraftJournal = data.draft.ca_journal;
+                    document.getElementById('resumeDraftBtn').style.display = 'inline-flex';
+                }
+            } catch(e) { console.error(e); }
+        }
+
+        async function saveDraft() {
+            const text = document.getElementById('journalEntry').value;
+            if (!text) return alert('Please enter journal content to save draft.');
+            await fetch(`/api/assessments/draft/${clientId}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ journal: text })
+            });
+            alert('Draft saved successfully!');
+            checkDraft();
+        }
+
+        function resumeDraft() {
+            if (window.savedDraftJournal) {
+                document.getElementById('journalEntry').value = window.savedDraftJournal;
+                document.getElementById('resumeDraftBtn').style.display = 'none';
+            }
+        }
+
+        // AI Match Modal
+        function localDateStr(d) {
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        async function openAIMatchModal() {
+            // Default to two days from now; past dates cannot be picked
+            const dateInput = document.getElementById('matchDate');
+            const now = new Date();
+            dateInput.min = localDateStr(now);
+            if (!dateInput.value) dateInput.value = localDateStr(new Date(now.getTime() + 2 * 86400000));
+            document.getElementById('matchError').style.display = 'none';
+            document.getElementById('aiMatchModal').style.display = 'flex';
+            const list = document.getElementById('matchingList');
+            list.innerHTML = '<p>Analyzing specialist caseloads and clinical specializations...</p>';
+            try {
+                const res = await fetch(`/api/matching/recommend/${clientId}`);
+                const data = await res.json();
+                if (data.recommendations && data.recommendations.length > 0) {
+                    list.innerHTML = data.recommendations.map(c => `
+                        <div class="list-item">
+                            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                                <strong>${escapeHtml(c.user_full_name)}</strong>
+                                <span class="badge minimal" title="${escapeHtml((c.match_reasons || []).join('\n'))}">Match score: ${escapeHtml(c.match_score)}/100</span>
+                            </div>
+                            <div class="list-item-meta">
+                                ${escapeHtml(c.counselor_specialization || 'General')} · ${c.counselor_years_experience !== null && c.counselor_years_experience !== undefined ? escapeHtml(c.counselor_years_experience) + " years' experience" : 'Experience not listed'}
+                            </div>
+                            <div class="list-item-meta" style="font-size: 0.75rem;">${escapeHtml((c.match_reasons || []).join(' · '))}</div>
+                            <button class="btn btn-sm" style="margin-top: 10px;" onclick="requestMatch(${c.counselor_id})"><i class="ti ti-calendar-plus" aria-hidden="true"></i>Book consultation</button>
+                        </div>
+                    `).join('');
+                } else {
+                    list.innerHTML = '<p>No available specialists at this moment.</p>';
+                }
+            } catch(e) { console.error(e); }
+        }
+
+        // Sends a session request to a counselor. Shared by "Find a specialist" and "Book a session".
+        // On failure the error is shown in the window, which stays open so another time can be tried.
+        async function sendSessionRequest(counselorId, dateId, timeId, errorId, modalId) {
+            const date = document.getElementById(dateId).value;
+            const time = document.getElementById(timeId).value;
+            const errorBox = document.getElementById(errorId);
+            const showError = (msg) => { errorBox.textContent = msg; errorBox.style.display = 'block'; return false; };
+            errorBox.style.display = 'none';
+            if (!date || !time) return showError('Choose a date and time for your session.');
+
+            let data = {};
+            try {
+                const res = await fetch('/api/matching/request', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ counselor_id: counselorId, date, time })
+                });
+                data = await res.json().catch(() => ({}));
+                if (!res.ok || data.status !== 'success') {
+                    // e.g. the counselor already has a session then
+                    const extra = res.status === 409 ? ' Please choose another date or time.' : '';
+                    return showError((data.error || 'Your request could not be sent. Please try again.') + extra);
+                }
+            } catch (e) {
+                return showError("Couldn't reach the server. Check your connection and try again.");
+            }
+            document.getElementById(modalId).style.display = 'none';
+            alert(`Your request for ${data.appoint_date} at ${String(data.appoint_start_time || time).slice(0, 5)} has been sent. You will be notified when the counselor replies.`);
+            loadAppointments();
+            return true;
+        }
+
+        async function requestMatch(counselorId) {
+            const sent = await sendSessionRequest(counselorId, 'matchDate', 'matchTime', 'matchError', 'aiMatchModal');
+            if (sent) {
+                const aiBtn = document.getElementById('aiMatchBtn');
+                if (aiBtn) aiBtn.remove();
+            }
+        }
+
+        // "Book a session": with a counselor, request a session with them; without one, find a specialist first
+        const assignedCounselorId = {{ counselor_id|tojson }};
+
+        function openBookSession() {
+            if (!assignedCounselorId) {
+                openAIMatchModal();
+                return;
+            }
+            const dateInput = document.getElementById('bookDate');
+            const now = new Date();
+            dateInput.min = localDateStr(now);
+            if (!dateInput.value) dateInput.value = localDateStr(new Date(now.getTime() + 2 * 86400000));
+            document.getElementById('bookError').style.display = 'none';
+            document.getElementById('bookSessionModal').style.display = 'flex';
+        }
+
+        function openChangeCounselor() {
+            document.getElementById('changeError').style.display = 'none';
+            document.getElementById('changeCounselorModal').style.display = 'flex';
+        }
+
+        async function submitChangeCounselor() {
+            const btn = document.getElementById('changeSubmit');
+            const errorBox = document.getElementById('changeError');
+            errorBox.style.display = 'none';
+            btn.disabled = true;
+            try {
+                const res = await fetch('/api/client/change_counselor', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ reason: document.getElementById('changeReason').value.trim() })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || data.status !== 'success') {
+                    errorBox.textContent = data.error || 'Your counselor could not be changed. Please try again.';
+                    errorBox.style.display = 'block';
+                    return;
+                }
+                alert(data.message);
+                window.location.reload();
+            } catch (e) {
+                errorBox.textContent = "Couldn't reach the server. Check your connection and try again.";
+                errorBox.style.display = 'block';
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function submitBookSession() {
+            const btn = document.getElementById('bookSubmit');
+            btn.disabled = true;
+            try {
+                await sendSessionRequest(assignedCounselorId, 'bookDate', 'bookTime', 'bookError', 'bookSessionModal');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        // Appointments & Cancel / Reschedule
+        async function loadAppointments() {
+            try {
+                const res = await fetch('/api/client/appointments');
+                const data = await res.json();
+                const container = document.getElementById('appointmentsContainer');
+                if (data.appointments && data.appointments.length > 0) {
+                    container.innerHTML = data.appointments.map(app => `
+                        <div class="list-item">
+                            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                                <strong>${escapeHtml(app.counselor_name)}</strong>
+                                <span class="badge ${['Scheduled', 'Completed'].includes(app.appoint_status) ? 'minimal' : 'moderate'}">${escapeHtml(app.appoint_status)}</span>
+                            </div>
+                            <div class="list-item-meta">
+                                <i class="ti ti-calendar" aria-hidden="true"></i> ${escapeHtml(app.appoint_date)} ${app.appoint_start_time ? 'at ' + escapeHtml(app.appoint_start_time) : ''}
+                            </div>
+                            <div style="display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap;">
+                                ${app.appoint_status === 'Pending Client' ? `
+                                    <button class="btn btn-sm" onclick="respondApp(${app.appoint_id}, 'Accept')">Accept</button>
+                                    <button class="btn btn-secondary btn-sm" onclick="respondApp(${app.appoint_id}, 'Decline')">Decline</button>
+                                ` : ''}
+                                ${app.can_cancel ? `<button class="btn btn-secondary btn-sm" onclick="cancelApp(${app.appoint_id})">Cancel</button>` : ''}
+                            </div>
+                        </div>
+                    `).join('');
+                } else {
+                    container.innerHTML = '<div class="empty-state" style="padding: 16px;">No upcoming consultations.</div>';
+                }
+            } catch(e) { console.error(e); }
+            refreshDashboard();
+        }
+
+        async function respondApp(appointId, resp) {
+            await fetch(`/api/client/appointment_response/${appointId}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ response: resp })
+            });
+            loadAppointments();
+        }
+
+        async function cancelApp(appointId) {
+            if (!confirm('Are you sure you want to cancel this appointment?')) return;
+            await fetch(`/api/appointment/${appointId}/cancel`, { method: 'POST' });
+            loadAppointments();
+        }
+
+        // Recommendations
+        async function loadRecommended() {
+            try {
+                const res = await fetch('/api/library/recommended');
+                const data = await res.json();
+                const container = document.getElementById('recContainer');
+                if (data.recommended && data.recommended.length > 0) {
+                    container.innerHTML = data.recommended.map(r => {
+                        const imgUrl = (r.lib_image_url && r.lib_image_url.trim() !== '' && !r.lib_image_url.includes('example.com')) 
+                            ? r.lib_image_url 
+                            : 'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?auto=format&fit=crop&q=80&w=600';
+                        return `
+                        <div class="rec-card">
+                            <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(r.lib_title || 'Resource')}" class="rec-img" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?auto=format&fit=crop&q=80&w=600'">
+                            <div style="flex: 1; min-width: 0;">
+                                <strong style="font-size: 0.85rem; color: var(--text-main); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(r.lib_title)}</strong>
+                                <div style="font-size: 0.75rem; color: var(--text-muted); margin: 2px 0 4px;">${escapeHtml(r.lib_category)}</div>
+                                <a href="/library" style="font-size: 0.75rem; color: var(--primary); font-weight: 600; text-decoration: none;">Read in Library →</a>
+                            </div>
+                        </div>
+                    `;
+                    }).join('');
+                }
+            } catch(e) { console.error(e); }
+        }
+
+        // Star rating
+        // Session feedback: mood faces, then optional tags and comment
+        document.querySelectorAll('.fb-face').forEach(face => {
+            face.addEventListener('click', () => {
+                document.querySelectorAll('.fb-face').forEach(f => {
+                    f.classList.remove('sel');
+                    f.setAttribute('aria-checked', 'false');
+                });
+                face.classList.add('sel');
+                face.setAttribute('aria-checked', 'true');
+                document.getElementById('feedbackRating').value = face.dataset.value;
+                document.getElementById('feedbackMore').classList.add('show');
+            });
+        });
+
+        document.querySelectorAll('.fb-chip').forEach(chip => {
+            chip.addEventListener('click', () => {
+                const on = chip.classList.toggle('sel');
+                chip.setAttribute('aria-pressed', on ? 'true' : 'false');
+            });
+        });
+
+        if (document.getElementById('feedbackForm')) {
+            document.getElementById('feedbackForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const errorBox = document.getElementById('feedbackError');
+                const submitBtn = document.getElementById('feedbackSubmit');
+                errorBox.style.display = 'none';
+
+                const rating = parseInt(document.getElementById('feedbackRating').value, 10);
+                if (!rating) {
+                    errorBox.textContent = 'Pick a face to rate your session first.';
+                    errorBox.style.display = 'block';
+                    return;
+                }
+                // Tags travel inside the comment so admins see them in feedback reports
+                const tags = [...document.querySelectorAll('.fb-chip.sel')].map(c => c.textContent.trim());
+                const note = document.getElementById('feedbackComment').value.trim();
+                const comment = [tags.length ? `Highlights: ${tags.join(', ')}` : '', note].filter(Boolean).join('\n');
+
+                submitBtn.disabled = true;
+                try {
+                    const res = await fetch('/api/feedback', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            appoint_id: parseInt(document.getElementById('appointId').value, 10),
+                            rating,
+                            comment
+                        })
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (res.ok) {
+                        document.getElementById('feedbackBody').style.display = 'none';
+                        document.getElementById('feedbackMsg').classList.add('show');
+                    } else {
+                        errorBox.textContent = data.error || "Your feedback couldn't be sent. Try again.";
+                        errorBox.style.display = 'block';
+                    }
+                } catch (err) {
+                    console.error(err);
+                    errorBox.textContent = "Couldn't reach the server. Try again.";
+                    errorBox.style.display = 'block';
+                } finally {
+                    submitBtn.disabled = false;
+                }
+            });
+        }
+
+        // Global Flourishing Study Demographic Supporting Context
+        const isDemographicsCompleted = "{{ 'true' if demographics_completed else 'false' }}" === "true";
+        const currentAgeGroup = "{{ client_demographics.get('client_age_group') or 'Prefer not to say' }}";
+        const currentGender = "{{ client_demographics.get('client_gender') or 'Prefer not to say' }}";
+        const currentEmployment = "{{ client_demographics.get('client_employment_status') or 'Prefer not to say' }}";
+
+        function openDemographicModal() {
+            if (document.getElementById('dashDemoAge')) document.getElementById('dashDemoAge').value = currentAgeGroup;
+            if (document.getElementById('dashDemoGender')) document.getElementById('dashDemoGender').value = currentGender;
+            if (document.getElementById('dashDemoEmployment')) document.getElementById('dashDemoEmployment').value = currentEmployment;
+            document.getElementById('demographicModal').style.display = 'flex';
+        }
+
+        async function skipDashboardDemographics() {
+            try {
+                await fetch('/api/client/demographics', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        age_group: 'Prefer not to say',
+                        gender: 'Prefer not to say',
+                        employment_status: 'Prefer not to say',
+                        responded: true
+                    })
+                });
+            } catch(e) { console.error(e); }
+            document.getElementById('demographicModal').style.display = 'none';
+        }
+
+        document.getElementById('dashboardDemoForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const age_group = document.getElementById('dashDemoAge').value;
+            const gender = document.getElementById('dashDemoGender').value;
+            const employment_status = document.getElementById('dashDemoEmployment').value;
+
+            try {
+                const res = await fetch('/api/client/demographics', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ age_group, gender, employment_status, responded: true })
+                });
+                const data = await res.json();
+                if (data.status === 'success') {
+                    alert(data.message || 'Demographic supporting context saved.');
+                }
+            } catch(e) { console.error(e); }
+            document.getElementById('demographicModal').style.display = 'none';
+        });
+
+        window.onclick = (e) => {
+            if (e.target == document.getElementById('phq9Modal')) document.getElementById('phq9Modal').style.display = 'none';
+            if (e.target == document.getElementById('gad7Modal')) document.getElementById('gad7Modal').style.display = 'none';
+            if (e.target == document.getElementById('dass21Modal')) document.getElementById('dass21Modal').style.display = 'none';
+            if (e.target == document.getElementById('aiMatchModal')) document.getElementById('aiMatchModal').style.display = 'none';
+            const bookModal = document.getElementById('bookSessionModal');
+            if (bookModal && e.target == bookModal) bookModal.style.display = 'none';
+            const changeModal = document.getElementById('changeCounselorModal');
+            if (changeModal && e.target == changeModal) changeModal.style.display = 'none';
+            if (e.target == document.getElementById('demographicModal')) document.getElementById('demographicModal').style.display = 'none';
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadAppointments();
+            checkDraft();
+            loadRecommended();
+            // Counselor replies (accepted sessions, new counselor) appear without a reload
+            setInterval(() => { if (!document.hidden) loadAppointments(); }, 30000);
+
+            
+            // Auto-popup demographic modal if client has not yet responded or completed it
+            if (!isDemographicsCompleted) {
+                setTimeout(() => openDemographicModal(), 600);
+            }
+        });
+    </script>
+{% endblock %}

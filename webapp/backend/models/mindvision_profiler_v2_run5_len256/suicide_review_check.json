@@ -1,0 +1,44 @@
+{
+  "users": 500,
+  "suicidal_users": 293,
+  "posts": 6773,
+  "cutoff": 0.2,
+  "suicidal_risk_graded_moderate_plus": {
+    "without_flag": {
+      "recall": 0.7611,
+      "precision": 0.6717,
+      "false_alarm_rate": 0.5266
+    },
+    "with_flag": {
+      "recall": 0.9454,
+      "precision": 0.6075,
+      "false_alarm_rate": 0.8647
+    }
+  },
+  "opens_triage_any_type": {
+    "without_flag": {
+      "recall": 0.8498,
+      "precision": 0.6605,
+      "false_alarm_rate": 0.6184
+    },
+    "with_flag": {
+      "recall": 0.9625,
+      "precision": 0.6065,
+      "false_alarm_rate": 0.8841
+    }
+  },
+  "detected_by_label_with_flag": {
+    "Supportive": 0.8796,
+    "Ideation": 0.9181,
+    "Behavior": 0.974,
+    "Attempt": 1.0,
+    "Indicator": 0.8485
+  },
+  "detected_by_label_without_flag": {
+    "Supportive": 0.5185,
+    "Ideation": 0.7076,
+    "Behavior": 0.8052,
+    "Attempt": 0.8889,
+    "Indicator": 0.5354
+  }
+}

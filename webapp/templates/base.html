@@ -1,0 +1,175 @@
+{# Shared app shell for signed-in pages: lavender sidebar + white top bar.
+   Child templates set `active_page` and fill: title, page_title, page_subtitle,
+   page_actions, head, content, modals, scripts. #}
+{% set role = (session.get('role') or '')|lower %}
+{% set user_name = session.get('user_name') or 'User' %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}MindVision{% endblock %} - MindVision</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    {% block head %}{% endblock %}
+</head>
+<body>
+<div class="app-shell" id="appShell">
+    <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+        <a class="sidebar-brand" href="/{{ role }}_dashboard">
+            <span class="logo"><i class="ti ti-brain" aria-hidden="true"></i></span>
+            <span>
+                <span class="name">MindVision</span>
+                <span class="role">{% if role == 'counselor' %}Clinician{% elif role == 'admin' %}Administrator{% else %}Client portal{% endif %}</span>
+            </span>
+        </a>
+
+        <nav>
+        {% if role == 'client' %}
+            <div class="nav-section">Care</div>
+            <a class="nav-link {{ 'active' if active_page == 'dashboard' }}" href="/client_dashboard"><i class="ti ti-layout-dashboard" aria-hidden="true"></i>Overview</a>
+            <a class="nav-link {{ 'active' if active_page == 'chat' }}" href="/my_chat"><i class="ti ti-message-circle" aria-hidden="true"></i>Messages</a>
+            <a class="nav-link {{ 'active' if active_page == 'progress' }}" href="/my_progress"><i class="ti ti-chart-line" aria-hidden="true"></i>My progress</a>
+            <div class="nav-section">Explore</div>
+            <a class="nav-link {{ 'active' if active_page == 'library' }}" href="/library"><i class="ti ti-books" aria-hidden="true"></i>Resource library</a>
+        {% elif role == 'counselor' %}
+            <div class="nav-section">Clinical</div>
+            <a class="nav-link {{ 'active' if active_page == 'dashboard' }}" href="/counselor_dashboard"><i class="ti ti-list-check" aria-hidden="true"></i>Triage and caseload</a>
+            {% if active_page == 'client' %}
+            <a class="nav-link active" href="#"><i class="ti ti-user-heart" aria-hidden="true"></i>Client record</a>
+            {% endif %}
+            <a class="nav-link {{ 'active' if active_page == 'reports' }}" href="/admin/reports"><i class="ti ti-star" aria-hidden="true"></i>Feedback reports</a>
+            <div class="nav-section">Explore</div>
+            <a class="nav-link {{ 'active' if active_page == 'library' }}" href="/library"><i class="ti ti-books" aria-hidden="true"></i>Resource library</a>
+        {% elif role == 'admin' %}
+            <div class="nav-section">Administration</div>
+            <a class="nav-link {{ 'active' if active_page == 'dashboard' }}" href="/admin_dashboard"><i class="ti ti-layout-dashboard" aria-hidden="true"></i>Overview</a>
+            <a class="nav-link {{ 'active' if active_page == 'uptime' }}" href="/admin/uptime"><i class="ti ti-activity-heartbeat" aria-hidden="true"></i>System health</a>
+            <a class="nav-link {{ 'active' if active_page == 'reports' }}" href="/admin/reports"><i class="ti ti-star" aria-hidden="true"></i>Feedback reports</a>
+            {% if active_page == 'client' %}
+            <a class="nav-link active" href="#"><i class="ti ti-user-heart" aria-hidden="true"></i>Client record</a>
+            {% endif %}
+            <div class="nav-section">Content</div>
+            <a class="nav-link {{ 'active' if active_page == 'library' }}" href="/library"><i class="ti ti-books" aria-hidden="true"></i>Resource library</a>
+        {% endif %}
+        </nav>
+
+        <div class="sidebar-footer">
+            <a class="nav-link {{ 'active' if active_page == 'profile' }}" href="/profile"><i class="ti ti-user-circle" aria-hidden="true"></i>Profile</a>
+            <form method="post" action="/logout" class="logout-form">
+                <button type="submit" class="nav-link"><i class="ti ti-logout" aria-hidden="true"></i>Log out</button>
+            </form>
+        </div>
+    </aside>
+    <div class="sidebar-backdrop" onclick="toggleSidebar(false)"></div>
+
+    <div class="app-main">
+        <header class="topbar">
+            <button class="menu-toggle" type="button" onclick="toggleSidebar()" aria-label="Open navigation"><i class="ti ti-menu-2" aria-hidden="true"></i></button>
+            <div class="topbar-titles">
+                <h1 class="page-title">{% block page_title %}{% endblock %}</h1>
+                <p class="page-subtitle">{% block page_subtitle %}{% endblock %}</p>
+            </div>
+            <div class="topbar-actions">
+                {% block page_actions %}{% endblock %}
+                <div class="notif-container">
+                    <button class="notif-bell-btn" id="notifBellBtn" type="button" onclick="toggleNotifs()" aria-label="Notifications" title="Notifications">
+                        <i class="ti ti-bell" aria-hidden="true"></i>
+                        <span class="notif-badge" id="notifBadge">0</span>
+                    </button>
+                    <div class="notif-dropdown" id="notifDropdown">
+                        <div class="notif-header">
+                            <span>{% if role == 'counselor' %}Clinical alerts{% elif role == 'admin' %}System notifications{% else %}Notifications{% endif %}</span>
+                            <button type="button" onclick="markAllNotifsRead()">Mark all read</button>
+                        </div>
+                        <div id="notifList"><div class="notif-empty">Loading…</div></div>
+                    </div>
+                </div>
+                <a class="user-chip" href="/profile" title="Your profile">
+                    <span class="avatar">{{ (user_name.split()|map('first')|list)[:2]|join|upper }}</span>
+                    <span class="who"><b>{{ user_name }}</b><span>{{ role }}</span></span>
+                </a>
+            </div>
+        </header>
+
+        <main class="page">
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+</div>
+
+{% block modals %}{% endblock %}
+
+<script>
+    // Sidebar (mobile)
+    function toggleSidebar(force) {
+        const shell = document.getElementById('appShell');
+        if (typeof force === 'boolean') shell.classList.toggle('nav-open', force);
+        else shell.classList.toggle('nav-open');
+    }
+
+    // Notification center (shared by every signed-in page)
+    function escapeHtml(value) {
+        return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    // Server times are local 'YYYY-MM-DD HH:MM:SS'; with a 'T' the browser reads them as local time
+    function localTime(value) {
+        const d = new Date(String(value ?? '').replace(' ', 'T'));
+        return isNaN(d) ? '' : d.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+    }
+
+    async function loadNotifs() {
+        const list = document.getElementById('notifList');
+        const badge = document.getElementById('notifBadge');
+        try {
+            const res = await fetch('/api/notifications');
+            const data = await res.json();
+            const items = data.notifications || [];
+            const unread = items.filter(n => n.notification_read_status === 'Unread').length;
+            badge.textContent = unread;
+            badge.style.display = unread > 0 ? 'block' : 'none';
+            list.innerHTML = items.length
+                ? items.map(n => `
+                    <div class="notif-item ${n.notification_read_status === 'Unread' ? 'unread' : ''}">
+                        <div class="notif-title">${escapeHtml(n.notification_title || 'Notification')}</div>
+                        <div>${escapeHtml(n.notification_message)}</div>
+                        <div class="notif-time">${escapeHtml(n.notification_sent_at)}</div>
+                    </div>`).join('')
+                : '<div class="notif-empty">You\'re all caught up.</div>';
+        } catch (e) {
+            console.error(e);
+            list.innerHTML = '<div class="notif-empty">Couldn\'t load notifications.</div>';
+        }
+    }
+
+    function toggleNotifs() {
+        document.getElementById('notifDropdown').classList.toggle('show');
+    }
+
+    async function markAllNotifsRead() {
+        try {
+            await fetch('/api/notifications/mark_all_read', { method: 'POST' });
+        } catch (e) { console.error(e); }
+        loadNotifs();
+    }
+
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('.notif-container')) {
+            document.getElementById('notifDropdown').classList.remove('show');
+        }
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            document.getElementById('notifDropdown').classList.remove('show');
+            toggleSidebar(false);
+        }
+    });
+    document.addEventListener('DOMContentLoaded', loadNotifs);
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

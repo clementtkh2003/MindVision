@@ -1,0 +1,19 @@
+{
+  "note": "Share of training texts (first run's train.csv, before contraction expansion) that contain an apostrophe, per type. Measured on 27 Nov 2026 with pandas str.contains(\"'\").",
+  "share_with_apostrophe": {
+    "Normal": 0.52,
+    "Depression": 0.08,
+    "Anxiety": 0.52,
+    "Stress": 0.59,
+    "Suicidal risk": 0.09,
+    "Bipolar": 0.54,
+    "Personality disorder": 0.62,
+    "PTSD": 0.50,
+    "Eating disorder": 0.44,
+    "Substance use": 0.48,
+    "ADHD": 0.64,
+    "Autism": 0.56,
+    "Psychosis": 0.53
+  },
+  "after_expansion": "0.00 for every type (second run's train.csv)"
+}

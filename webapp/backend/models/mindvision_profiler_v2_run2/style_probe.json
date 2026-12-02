@@ -1,0 +1,152 @@
+{
+  "model_dir": "mindvision_profiler_v2",
+  "cleaning": "run2",
+  "n": 3629,
+  "accuracy_as_stored": 0.7724,
+  "checks": {
+    "contractions": {
+      "posts_changed": 3278,
+      "accuracy": 0.7724,
+      "prediction_changed": 0.0,
+      "recall": {
+        "Normal": {
+          "as_stored": 0.8694,
+          "restyled": 0.8694,
+          "n": 337
+        },
+        "Depression": {
+          "as_stored": 0.4966,
+          "restyled": 0.4966,
+          "n": 298
+        },
+        "Anxiety": {
+          "as_stored": 0.8653,
+          "restyled": 0.8653,
+          "n": 245
+        },
+        "Stress": {
+          "as_stored": 0.732,
+          "restyled": 0.732,
+          "n": 97
+        },
+        "Suicidal risk": {
+          "as_stored": 0.69,
+          "restyled": 0.69,
+          "n": 300
+        },
+        "Bipolar": {
+          "as_stored": 0.7063,
+          "restyled": 0.7063,
+          "n": 269
+        },
+        "Personality disorder": {
+          "as_stored": 0.662,
+          "restyled": 0.662,
+          "n": 284
+        },
+        "PTSD": {
+          "as_stored": 0.75,
+          "restyled": 0.75,
+          "n": 300
+        },
+        "Eating disorder": {
+          "as_stored": 0.8863,
+          "restyled": 0.8863,
+          "n": 299
+        },
+        "Substance use": {
+          "as_stored": 0.8867,
+          "restyled": 0.8867,
+          "n": 300
+        },
+        "ADHD": {
+          "as_stored": 0.8433,
+          "restyled": 0.8433,
+          "n": 300
+        },
+        "Autism": {
+          "as_stored": 0.84,
+          "restyled": 0.84,
+          "n": 300
+        },
+        "Psychosis": {
+          "as_stored": 0.7767,
+          "restyled": 0.7767,
+          "n": 300
+        }
+      }
+    },
+    "punctuation": {
+      "posts_changed": 3482,
+      "accuracy": 0.6743,
+      "prediction_changed": 0.2601,
+      "recall": {
+        "Normal": {
+          "as_stored": 0.8694,
+          "restyled": 0.819,
+          "n": 337
+        },
+        "Depression": {
+          "as_stored": 0.4966,
+          "restyled": 0.8054,
+          "n": 298
+        },
+        "Anxiety": {
+          "as_stored": 0.8653,
+          "restyled": 0.4816,
+          "n": 245
+        },
+        "Stress": {
+          "as_stored": 0.732,
+          "restyled": 0.3814,
+          "n": 97
+        },
+        "Suicidal risk": {
+          "as_stored": 0.69,
+          "restyled": 0.34,
+          "n": 300
+        },
+        "Bipolar": {
+          "as_stored": 0.7063,
+          "restyled": 0.5019,
+          "n": 269
+        },
+        "Personality disorder": {
+          "as_stored": 0.662,
+          "restyled": 0.4965,
+          "n": 284
+        },
+        "PTSD": {
+          "as_stored": 0.75,
+          "restyled": 0.6867,
+          "n": 300
+        },
+        "Eating disorder": {
+          "as_stored": 0.8863,
+          "restyled": 0.8829,
+          "n": 299
+        },
+        "Substance use": {
+          "as_stored": 0.8867,
+          "restyled": 0.8167,
+          "n": 300
+        },
+        "ADHD": {
+          "as_stored": 0.8433,
+          "restyled": 0.7633,
+          "n": 300
+        },
+        "Autism": {
+          "as_stored": 0.84,
+          "restyled": 0.7633,
+          "n": 300
+        },
+        "Psychosis": {
+          "as_stored": 0.7767,
+          "restyled": 0.75,
+          "n": 300
+        }
+      }
+    }
+  }
+}

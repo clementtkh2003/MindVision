@@ -1,0 +1,32 @@
+{
+  "journal": "For the past three weeks I have felt down almost every day and nothing I used to enjoy interests me anymore. I am exhausted all the time, I barely sleep and I keep thinking I am a failure. I also worry constantly about everything and I cannot stop the worrying, my heart races and I feel restless. I have stopped going to my classes because I cannot concentrate.",
+  "cleaning": "current",
+  "as written": [
+    [
+      "Stress",
+      0.7475
+    ],
+    [
+      "Depression",
+      0.1058
+    ],
+    [
+      "Anxiety",
+      0.0894
+    ]
+  ],
+  "no punctuation": [
+    [
+      "Stress",
+      0.7475
+    ],
+    [
+      "Depression",
+      0.1058
+    ],
+    [
+      "Anxiety",
+      0.0894
+    ]
+  ]
+}

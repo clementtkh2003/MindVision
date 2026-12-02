@@ -1,0 +1,549 @@
+{% extends 'base.html' %}
+{% set active_page = 'library' %}
+{% block title %}Resource library{% endblock %}
+{% block page_title %}Resource library{% endblock %}
+{% block page_subtitle %}Self-help guides, psychoeducation and evidence-based CBT exercises{% endblock %}
+{% block page_actions %}
+    {% if session.get('role') in ['admin', 'counselor'] %}
+    <button class="btn btn-sm" onclick="openAddResourceModal()"><i class="ti ti-plus" aria-hidden="true"></i><span class="hide-sm">Add resource</span></button>
+    {% endif %}
+{% endblock %}
+{% block head %}
+    <style>
+        .res-card {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            padding: 0;
+        }
+        .res-card-img {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+        }
+        .search-bar-container { position: relative; display: flex; align-items: center; flex: 1; max-width: 360px; min-width: 220px; }
+        .search-input { margin-bottom: 0; padding: 9px 14px 9px 38px; border-radius: 999px; font-size: 0.875rem; }
+        .badge-anxiety { background: rgba(239, 68, 68, 0.12); color: #b91c1c; }
+        .badge-therapy { background: rgba(177, 156, 217, 0.2); color: #6b21a8; }
+        .badge-depression { background: rgba(59, 130, 246, 0.12); color: #1d4ed8; }
+        .badge-mindfulness { background: rgba(16, 185, 129, 0.12); color: #047857; }
+        .badge-sleep { background: rgba(139, 92, 246, 0.12); color: #5b21b6; }
+        .badge-general { background: rgba(107, 114, 128, 0.12); color: #374151; }
+        
+        .badge-ebook { background: rgba(30, 64, 175, 0.12); color: #1e40af; border: 1px solid rgba(30, 64, 175, 0.25); }
+        .badge-article { background: rgba(13, 148, 136, 0.12); color: #0f766e; border: 1px solid rgba(13, 148, 136, 0.25); }
+        .badge-journal { background: rgba(126, 34, 206, 0.12); color: #7e22ce; border: 1px solid rgba(126, 34, 206, 0.25); }
+        .badge-worksheet { background: rgba(194, 65, 12, 0.12); color: #c2410c; border: 1px solid rgba(194, 65, 12, 0.25); }
+        
+        .filter-group-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            font-weight: 700;
+            color: var(--primary-strong);
+            letter-spacing: 0.05em;
+            margin-right: 0.5rem;
+            align-self: center;
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+        <!-- Controls Toolbar: Filters & Search Bar -->
+        <div class="card" style="padding: 16px 20px; margin-bottom: 24px;">
+            <!-- Format / Type Tabs -->
+            <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.85rem;" id="typeTabs">
+                <span class="filter-group-label">Format</span>
+                <button class="category-tab-btn active" onclick="filterType('all', this)">All formats</button>
+                <button class="category-tab-btn" onclick="filterType('E-Book', this)"><i class="ti ti-book" aria-hidden="true"></i>E-books and workbooks</button>
+                <button class="category-tab-btn" onclick="filterType('Article', this)"><i class="ti ti-article" aria-hidden="true"></i>Articles and guides</button>
+                <button class="category-tab-btn" onclick="filterType('Journal', this)"><i class="ti ti-microscope" aria-hidden="true"></i>Research journals</button>
+                <button class="category-tab-btn" onclick="filterType('Worksheet', this)"><i class="ti ti-checklist" aria-hidden="true"></i>Worksheets</button>
+            </div>
+
+            <!-- Topic / Category Tabs & Search Input -->
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+                <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;" id="categoryTabs">
+                    <span class="filter-group-label">Topic</span>
+                    <button class="category-tab-btn active" onclick="filterCategory('all', this)">All topics</button>
+                    <button class="category-tab-btn" onclick="filterCategory('Anxiety', this)">Anxiety and panic</button>
+                    <button class="category-tab-btn" onclick="filterCategory('Depression', this)">Depression and mood</button>
+                    <button class="category-tab-btn" onclick="filterCategory('Therapy', this)">Therapy and CBT</button>
+                    <button class="category-tab-btn" onclick="filterCategory('Mindfulness', this)">Mindfulness</button>
+                    <button class="category-tab-btn" onclick="filterCategory('Sleep', this)">Sleep hygiene</button>
+                </div>
+
+                <div class="search-bar-container">
+                    <i class="ti ti-search" aria-hidden="true" style="position: absolute; left: 14px; color: var(--text-faint);"></i>
+                    <input type="text" id="searchInput" class="search-input" placeholder="Search resources" aria-label="Search resources" oninput="handleSearch()">
+                </div>
+            </div>
+        </div>
+
+        <!-- Resources Grid -->
+        <div class="resource-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 20px;" id="resourceGrid">
+            {% if resources %}
+                {% for res in resources %}
+                    <div class="card glass res-card" id="resCard-{{ res.lib_id }}" data-id="{{ res.lib_id }}" data-category="{{ res.lib_category }}" data-type="{{ res.lib_type or 'Article' }}" data-title="{{ res.lib_title | lower }}" data-description="{{ res.lib_description | lower }}">
+                        {% if res.lib_image_url %}
+                        <img src="{{ res.lib_image_url }}" alt="{{ res.lib_title }}" class="res-card-img" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?auto=format&fit=crop&q=80&w=600'">
+                        {% else %}
+                        <img src="https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?auto=format&fit=crop&q=80&w=600" alt="Resource Cover" class="res-card-img">
+                        {% endif %}
+                        <div style="padding: 18px 20px; display: flex; flex-direction: column; flex: 1;">
+                            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.6rem; flex-wrap: wrap; gap: 0.4rem;">
+                                <div style="display: flex; gap: 0.35rem; align-items: center; flex-wrap: wrap;">
+                                    {% set cat = res.lib_category or 'General' %}
+                                    {% set badge_class = 'badge-general' %}
+                                    {% if 'anxiety' in cat|lower %}
+                                        {% set badge_class = 'badge-anxiety' %}
+                                    {% elif 'therapy' in cat|lower or 'cbt' in cat|lower %}
+                                        {% set badge_class = 'badge-therapy' %}
+                                    {% elif 'depression' in cat|lower %}
+                                        {% set badge_class = 'badge-depression' %}
+                                    {% elif 'mindfulness' in cat|lower %}
+                                        {% set badge_class = 'badge-mindfulness' %}
+                                    {% elif 'sleep' in cat|lower %}
+                                        {% set badge_class = 'badge-sleep' %}
+                                    {% endif %}
+                                    <span class="badge {{ badge_class }}" style="font-size: 0.72rem;">{{ res.lib_category or 'General' }}</span>
+
+                                    {% set rtype = res.lib_type or 'Article' %}
+                                    {% set type_badge_class = 'badge-article' %}
+                                    {% if 'ebook' in rtype|lower or 'e-book' in rtype|lower %}
+                                        {% set type_badge_class = 'badge-ebook' %}
+                                    {% elif 'journal' in rtype|lower %}
+                                        {% set type_badge_class = 'badge-journal' %}
+                                    {% elif 'worksheet' in rtype|lower %}
+                                        {% set type_badge_class = 'badge-worksheet' %}
+                                    {% endif %}
+                                    <span class="badge {{ type_badge_class }}" style="font-size: 0.70rem;">{{ rtype }}</span>
+                                </div>
+                                <span style="font-size: 0.72rem; color: var(--text-muted);">
+                                    {{ res.lib_created_time.strftime('%b %d, %Y') if res.lib_created_time and res.lib_created_time.strftime else res.lib_created_time }}
+                                </span>
+                            </div>
+                            <h4 style="margin-bottom: 0.5rem; color: var(--text-main); font-size: 1.05rem; line-height: 1.35;">
+                                {{ res.lib_title }}
+                            </h4>
+                            <p style="color: var(--text-muted); font-size: 0.875rem; margin-bottom: 1.25rem; flex: 1; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.5;">
+                                {{ res.lib_description }}
+                            </p>
+                            <div style="display: flex; gap: 0.5rem; justify-content: space-between; align-items: center; flex-wrap: wrap;">
+                                <button class="btn btn-secondary" 
+                                        style="flex: 1; min-width: 110px; text-align: center; padding: 0.45rem 0.75rem; font-size: 0.85rem;"
+                                        data-id="{{ res.lib_id }}"
+                                        onclick="openViewResource(this.dataset.id)">
+                                    <i class="ti ti-book-2" aria-hidden="true"></i>Read
+                                </button>
+
+                                {% if session.get('role') in ['admin', 'counselor'] %}
+                                <button class="btn btn-secondary" 
+                                        style="padding: 0.45rem 0.75rem; font-size: 0.75rem;"
+                                        data-id="{{ res.lib_id }}"
+                                        onclick="openEditResource(this.dataset.id)" aria-label="Edit resource"><i class="ti ti-edit" aria-hidden="true"></i></button>
+                                <button class="btn btn-secondary" 
+                                        style="padding: 0.45rem 0.75rem; font-size: 0.75rem; color: var(--danger);" 
+                                        data-id="{{ res.lib_id }}"
+                                        onclick="deleteResource(this.dataset.id)" aria-label="Delete resource"><i class="ti ti-trash" aria-hidden="true"></i></button>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <div class="card glass" style="grid-column: 1 / -1;">
+                    <div class="empty-state">No resources have been added yet.</div>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- No Filter Results Message (Hidden by default) -->
+        <div id="noResultsMessage" class="card glass" style="display: none; margin-top: 1rem; text-align: center; padding: 2.5rem;">
+            <p style="color: var(--text-muted); font-size: 1rem; margin-bottom: 0.5rem;">Nothing matches your search or filters.</p>
+            <button class="btn btn-secondary" onclick="resetFilters()" style="margin-top: 0.5rem; font-size: 0.85rem;">Clear filters</button>
+        </div>
+    
+{% endblock %}
+
+{% block modals %}
+    <!-- Add Resource Modal -->
+    <div id="addModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Add a resource</h3>
+                <button class="close-btn" aria-label="Close" onclick="closeModal('addModal')"><i class="ti ti-x" aria-hidden="true"></i></button>
+            </div>
+            <form id="addResourceForm">
+                <div class="form-group">
+                    <label>Title:</label>
+                    <input type="text" id="addTitle" placeholder="e.g. Cognitive Restructuring Guide" required>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="form-group">
+                        <label>Category / Topic:</label>
+                        <select id="addCategory">
+                            <option value="Anxiety">Anxiety & Panic</option>
+                            <option value="Depression">Depression & Mood</option>
+                            <option value="Therapy">Therapy & CBT</option>
+                            <option value="Mindfulness">Mindfulness & Grounding</option>
+                            <option value="Sleep">Sleep Hygiene</option>
+                            <option value="General Well-being">General Well-being</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Format / Type:</label>
+                        <select id="addType">
+                            <option value="E-Book">E-Book / Workbook</option>
+                            <option value="Article" selected>Article / Clinical Guide</option>
+                            <option value="Journal">Research Journal / Meta-Analysis</option>
+                            <option value="Worksheet">Therapeutic Worksheet</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Summary & Clinical Reading Content:</label>
+                    <textarea id="addDescription" style="min-height: 120px;" placeholder="Detailed guide content or summary of the psychological resource..." required></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Cover Image URL (Optional):</label>
+                    <input type="url" id="addImageUrl" value="https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?auto=format&fit=crop&q=80&w=600" placeholder="https://...">
+                </div>
+                <div class="form-group">
+                    <label>External Article / Document Link (Optional):</label>
+                    <input type="text" id="addFilePath" placeholder="e.g. https://example.com/cbt-workbook.pdf or #" value="#">
+                </div>
+                <button type="submit" id="addSubmitBtn" class="btn" style="width: 100%; margin-top: 0.5rem;">Publish resource</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Resource Modal -->
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Edit resource</h3>
+                <button class="close-btn" aria-label="Close" onclick="closeModal('editModal')"><i class="ti ti-x" aria-hidden="true"></i></button>
+            </div>
+            <form id="editResourceForm">
+                <input type="hidden" id="editLibId">
+                <div class="form-group">
+                    <label>Title:</label>
+                    <input type="text" id="editTitle" required>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="form-group">
+                        <label>Category / Topic:</label>
+                        <select id="editCategory">
+                            <option value="Anxiety">Anxiety & Panic</option>
+                            <option value="Depression">Depression & Mood</option>
+                            <option value="Therapy">Therapy & CBT</option>
+                            <option value="Mindfulness">Mindfulness & Grounding</option>
+                            <option value="Sleep">Sleep Hygiene</option>
+                            <option value="General Well-being">General Well-being</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Format / Type:</label>
+                        <select id="editType">
+                            <option value="E-Book">E-Book / Workbook</option>
+                            <option value="Article">Article / Clinical Guide</option>
+                            <option value="Journal">Research Journal / Meta-Analysis</option>
+                            <option value="Worksheet">Therapeutic Worksheet</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Summary & Clinical Reading Content:</label>
+                    <textarea id="editDescription" style="min-height: 120px;" required></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Cover Image URL:</label>
+                    <input type="url" id="editImageUrl" required>
+                </div>
+                <div class="form-group">
+                    <label>External Article / Document Link (Optional):</label>
+                    <input type="text" id="editFilePath" placeholder="e.g. https://... or #">
+                </div>
+                <button type="submit" id="editSubmitBtn" class="btn" style="width: 100%; margin-top: 0.5rem;">Save changes</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- View Resource Modal -->
+    <div id="viewModal" class="modal">
+        <div class="modal-content" style="max-width: 700px; max-height: 90vh; overflow-y: auto;">
+            <div class="modal-header" style="align-items: flex-start;">
+                <div>
+                    <div style="display: flex; gap: 0.4rem; align-items: center; margin-bottom: 0.4rem; flex-wrap: wrap;">
+                        <span id="viewCategoryBadge" class="badge badge-therapy" style="font-size: 0.75rem;"></span>
+                        <span id="viewTypeBadge" class="badge badge-ebook" style="font-size: 0.72rem;"></span>
+                    </div>
+                    <h3 id="viewTitle" style="color: var(--text-main); margin: 0; line-height: 1.35; font-size: 1.25rem;"></h3>
+                    <div id="viewCreatedTime" style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.35rem;"></div>
+                </div>
+                <button class="close-btn" aria-label="Close" onclick="closeModal('viewModal')"><i class="ti ti-x" aria-hidden="true"></i></button>
+            </div>
+            <div style="margin-top: 1rem;">
+                <img id="viewImage" src="" alt="Resource Cover" style="width: 100%; max-height: 240px; object-fit: cover; border-radius: var(--radius-sm, 8px); margin-bottom: 1rem; display: none;">
+                <div id="viewDescription" style="color: var(--text-main); line-height: 1.75; font-size: 0.95rem; white-space: pre-wrap; background: var(--primary-soft); padding: 1.25rem; border-radius: var(--radius-sm, 8px); border-left: 4px solid var(--primary); max-height: 400px; overflow-y: auto;"></div>
+            </div>
+            <div style="margin-top: 1.5rem; display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+                <a id="viewArticleLink" href="#" target="_blank" class="btn" style="text-decoration: none; display: none; font-size: 0.85rem; align-items: center; gap: 6px;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+                    <span id="viewArticleLinkText">Open Original Clinical Document / PDF</span>
+                </a>
+                <button class="btn btn-secondary" onclick="closeModal('viewModal')" style="margin-left: auto;">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Clean Injected JSON Data -->
+    
+{% endblock %}
+
+{% block scripts %}
+<script type="application/json" id="resourcesJson">{{ resources | tojson | safe }}</script>
+    <script>
+        const resourcesData = JSON.parse(document.getElementById('resourcesJson')?.textContent || '[]');
+        let currentCategory = 'all';
+        let currentType = 'all';
+
+        function closeModal(id) {
+            const modal = document.getElementById(id);
+            if (modal) modal.style.display = 'none';
+        }
+
+        function openViewResource(id) {
+            const item = resourcesData.find(r => String(r.lib_id) === String(id));
+            if (!item) return;
+
+            document.getElementById('viewTitle').textContent = item.lib_title || 'Educational Resource';
+            
+            // Category Badge
+            const badge = document.getElementById('viewCategoryBadge');
+            const cat = item.lib_category || 'General';
+            badge.textContent = cat;
+            badge.className = 'badge';
+            const catLower = cat.toLowerCase();
+            if (catLower.includes('anxiety')) badge.classList.add('badge-anxiety');
+            else if (catLower.includes('therapy') || catLower.includes('cbt')) badge.classList.add('badge-therapy');
+            else if (catLower.includes('depression')) badge.classList.add('badge-depression');
+            else if (catLower.includes('mindfulness')) badge.classList.add('badge-mindfulness');
+            else if (catLower.includes('sleep')) badge.classList.add('badge-sleep');
+            else badge.classList.add('badge-general');
+
+            // Type Badge
+            const typeBadge = document.getElementById('viewTypeBadge');
+            const rtype = item.lib_type || 'Article';
+            typeBadge.textContent = rtype;
+            typeBadge.className = 'badge';
+            const rtypeLower = rtype.toLowerCase();
+            if (rtypeLower.includes('ebook') || rtypeLower.includes('e-book')) typeBadge.classList.add('badge-ebook');
+            else if (rtypeLower.includes('journal')) typeBadge.classList.add('badge-journal');
+            else if (rtypeLower.includes('worksheet')) typeBadge.classList.add('badge-worksheet');
+            else typeBadge.classList.add('badge-article');
+
+            document.getElementById('viewCreatedTime').textContent = item.lib_created_time ? `Published on ${item.lib_created_time}` : '';
+            document.getElementById('viewDescription').textContent = item.lib_description || '';
+            
+            const img = document.getElementById('viewImage');
+            if (item.lib_image_url && item.lib_image_url.trim() !== '') {
+                img.src = item.lib_image_url;
+                img.style.display = 'block';
+            } else {
+                img.style.display = 'none';
+            }
+
+            const extLink = document.getElementById('viewArticleLink');
+            const extLinkText = document.getElementById('viewArticleLinkText');
+            if (item.lib_file_path && /^https?:\/\//i.test(item.lib_file_path.trim())) {
+                extLink.href = item.lib_file_path;
+                extLink.style.display = 'inline-flex';
+                if (rtypeLower.includes('ebook') || rtypeLower.includes('e-book')) {
+                    extLinkText.textContent = 'Open Full Clinical E-Book / Workbook';
+                } else if (rtypeLower.includes('journal')) {
+                    extLinkText.textContent = 'Access Full Journal Study on PubMed / NCBI';
+                } else {
+                    extLinkText.textContent = 'Open Original Clinical Source / Article';
+                }
+            } else {
+                extLink.style.display = 'none';
+            }
+
+            document.getElementById('viewModal').style.display = 'flex';
+        }
+
+        function filterCategory(cat, btn) {
+            currentCategory = cat;
+            document.querySelectorAll('#categoryTabs .category-tab-btn').forEach(b => b.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+            applyFilters();
+        }
+
+        function filterType(type, btn) {
+            currentType = type;
+            document.querySelectorAll('#typeTabs .category-tab-btn').forEach(b => b.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+            applyFilters();
+        }
+
+        function handleSearch() {
+            applyFilters();
+        }
+
+        function applyFilters() {
+            const query = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
+            let visibleCount = 0;
+
+            document.querySelectorAll('.res-card').forEach(card => {
+                const cardCat = (card.getAttribute('data-category') || '').toLowerCase();
+                const cardType = (card.getAttribute('data-type') || '').toLowerCase();
+                const cardTitle = card.getAttribute('data-title') || '';
+                const cardDesc = card.getAttribute('data-description') || '';
+
+                const matchesCat = (currentCategory === 'all' || cardCat.includes(currentCategory.toLowerCase()));
+                const matchesType = (currentType === 'all' || cardType.includes(currentType.toLowerCase()));
+                const matchesQuery = (!query || cardTitle.includes(query) || cardDesc.includes(query) || cardCat.includes(query) || cardType.includes(query));
+
+                if (matchesCat && matchesType && matchesQuery) {
+                    card.style.display = 'flex';
+                    visibleCount++;
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+
+            const noResults = document.getElementById('noResultsMessage');
+            if (noResults) {
+                noResults.style.display = (visibleCount === 0 && resourcesData.length > 0) ? 'block' : 'none';
+            }
+        }
+
+        function resetFilters() {
+            const search = document.getElementById('searchInput');
+            if (search) search.value = '';
+            const allCatBtn = document.querySelector('#categoryTabs .category-tab-btn');
+            if (allCatBtn) filterCategory('all', allCatBtn);
+            const allTypeBtn = document.querySelector('#typeTabs .category-tab-btn');
+            if (allTypeBtn) filterType('all', allTypeBtn);
+        }
+
+        function openAddResourceModal() {
+            document.getElementById('addModal').style.display = 'flex';
+        }
+
+        const addForm = document.getElementById('addResourceForm');
+        if (addForm) {
+            addForm.onsubmit = async (e) => {
+                e.preventDefault();
+                const btn = document.getElementById('addSubmitBtn');
+                if (btn) btn.disabled = true;
+
+                const payload = {
+                    title: document.getElementById('addTitle').value.trim(),
+                    category: document.getElementById('addCategory').value,
+                    lib_type: document.getElementById('addType').value,
+                    description: document.getElementById('addDescription').value.trim(),
+                    image_url: document.getElementById('addImageUrl').value.trim(),
+                    file_path: document.getElementById('addFilePath').value.trim() || '#'
+                };
+
+                try {
+                    const res = await fetch('/api/library/add', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    const data = await res.json();
+                    if (res.ok) {
+                        window.location.reload();
+                    } else {
+                        alert(data.error || data.message || 'Failed to add resource.');
+                        if (btn) btn.disabled = false;
+                    }
+                } catch (err) {
+                    console.error(err);
+                    alert('Network error while adding resource.');
+                    if (btn) btn.disabled = false;
+                }
+            };
+        }
+
+        function openEditResource(id) {
+            const item = resourcesData.find(r => String(r.lib_id) === String(id));
+            if (!item) return;
+
+            document.getElementById('editLibId').value = item.lib_id;
+            document.getElementById('editTitle').value = item.lib_title || '';
+            document.getElementById('editCategory').value = item.lib_category || 'Anxiety';
+            document.getElementById('editType').value = item.lib_type || 'Article';
+            document.getElementById('editDescription').value = item.lib_description || '';
+            document.getElementById('editImageUrl').value = item.lib_image_url || '';
+            document.getElementById('editFilePath').value = (item.lib_file_path && item.lib_file_path !== '#') ? item.lib_file_path : '';
+            document.getElementById('editModal').style.display = 'flex';
+        }
+
+        const editForm = document.getElementById('editResourceForm');
+        if (editForm) {
+            editForm.onsubmit = async (e) => {
+                e.preventDefault();
+                const id = document.getElementById('editLibId').value;
+                const btn = document.getElementById('editSubmitBtn');
+                if (btn) btn.disabled = true;
+
+                const payload = {
+                    title: document.getElementById('editTitle').value.trim(),
+                    category: document.getElementById('editCategory').value,
+                    lib_type: document.getElementById('editType').value,
+                    description: document.getElementById('editDescription').value.trim(),
+                    image_url: document.getElementById('editImageUrl').value.trim(),
+                    file_path: document.getElementById('editFilePath').value.trim() || '#'
+                };
+
+                try {
+                    const res = await fetch(`/api/library/edit/${id}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    const data = await res.json();
+                    if (res.ok) {
+                        window.location.reload();
+                    } else {
+                        alert(data.error || data.message || 'Failed to update resource.');
+                        if (btn) btn.disabled = false;
+                    }
+                } catch (err) {
+                    console.error(err);
+                    alert('Network error while updating resource.');
+                    if (btn) btn.disabled = false;
+                }
+            };
+        }
+
+        async function deleteResource(id) {
+            if (!confirm('Are you sure you want to delete this educational resource?')) return;
+            try {
+                const res = await fetch(`/api/library/delete/${id}`, { method: 'POST' });
+                const data = await res.json();
+                if (res.ok) {
+                    window.location.reload();
+                } else {
+                    alert(data.error || data.message || 'Failed to delete resource.');
+                }
+            } catch (err) {
+                console.error(err);
+                alert('Network error while deleting resource.');
+            }
+        }
+
+        window.onclick = (e) => {
+            if (e.target == document.getElementById('addModal')) closeModal('addModal');
+            if (e.target == document.getElementById('editModal')) closeModal('editModal');
+            if (e.target == document.getElementById('viewModal')) closeModal('viewModal');
+        };
+
+
+    </script>
+{% endblock %}

@@ -1,0 +1,409 @@
+{% extends 'base.html' %}
+{% set active_page = 'uptime' %}
+{% block title %}System health{% endblock %}
+{% block page_title %}System health{% endblock %}
+{% block page_subtitle %}Live availability, response latency and incidents{% endblock %}
+{% block page_actions %}
+    <div class="live-tag"><div class="status-dot"></div><span id="headerStatusText">Live telemetry</span></div>
+{% endblock %}
+{% block head %}
+    <!-- Chart.js CDN for interactive performance charts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <style>
+        .live-tag {
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 0.8rem; font-weight: 650;
+            background: #ecfdf5; color: #047857;
+            border: 1px solid #a7f3d0;
+            white-space: nowrap;
+        }
+        .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2); }
+        .incident-list { display: flex; flex-direction: column; gap: 14px; margin-top: 14px; }
+        .incident-box {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            box-shadow: inset 4px 0 0 var(--danger);
+            padding: 16px 18px 16px 22px;
+        }
+        .incident-box.medium { box-shadow: inset 4px 0 0 var(--warning); }
+        .incident-box.low { box-shadow: inset 4px 0 0 #3b82f6; }
+        .incident-box.resolved { box-shadow: inset 4px 0 0 var(--success); }
+        .incident-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+        .incident-title { font-size: 1rem; font-weight: 700; }
+        .incident-badges { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+        .incident-info-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px;
+            margin-bottom: 10px; font-size: 0.85rem;
+            background: var(--primary-soft); padding: 10px 14px;
+            border-radius: var(--radius-sm); border: 1px solid var(--border);
+        }
+        .info-label { text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.7rem; }
+        .error-log-code {
+            font-family: 'JetBrains Mono', Consolas, 'Courier New', monospace;
+            font-size: 0.8rem;
+            background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c;
+            font-weight: 600; padding: 8px 12px; border-radius: var(--radius-sm);
+            margin: 8px 0; word-break: break-all;
+        }
+        .resolution-box {
+            font-size: 0.85rem; margin-top: 8px; line-height: 1.5;
+            background: #ffffff; border: 1px solid var(--border);
+            border-radius: var(--radius-sm); padding: 10px 12px;
+        }
+        .chart-container-card { position: relative; height: 340px; margin-top: 14px; }
+    </style>
+{% endblock %}
+
+{% block content %}
+        <!-- 1. System Uptime & Latency Graph (Today's Hourly Real-time Trend) -->
+        <section class="card" style="margin-bottom: 24px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+                <div>
+                    <h3 style="margin-bottom: 2px;"><i class="ti ti-chart-area-line" aria-hidden="true" style="color: var(--primary);"></i> Today's hourly trend</h3>
+                    <p style="color: var(--text-muted); font-size: 0.85rem; margin: 0;" id="chartSubheading">Uptime and measured response time for each hour today.</p>
+                </div>
+                <div class="tab-group" style="margin-bottom: 0;">
+                    <button class="tab-btn active" id="btnChartUptime" onclick="switchChart('uptime')">Uptime (%)</button>
+                    <button class="tab-btn" id="btnChartLatency" onclick="switchChart('latency')">Latency (ms)</button>
+                </div>
+            </div>
+
+            <div class="chart-container-card">
+                <canvas id="uptimeChart"></canvas>
+            </div>
+        </section>
+
+        <!-- 2. Downtime Incident & Error Breakdown Box -->
+        <section class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 0.75rem;">
+                <div>
+                    <h3 style="margin-bottom: 2px;"><i class="ti ti-alert-octagon" aria-hidden="true" style="color: var(--primary);"></i> Incidents</h3>
+                    <p style="color: var(--text-muted); font-size: 0.85rem; margin: 0;">Active alerts and postmortems for resolved outages.</p>
+                </div>
+                <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+                    <div class="tab-group" style="margin-bottom: 0;">
+                        <button class="tab-btn active" id="btnIncActive" onclick="switchIncidentTab('active')">Active Incidents (0)</button>
+                        <button class="tab-btn" id="btnIncResolved" onclick="switchIncidentTab('resolved')">Resolved History (0)</button>
+                    </div>
+                    <span class="badge" style="background: rgba(16, 185, 129, 0.15); color: var(--success); border: 1px solid rgba(16, 185, 129, 0.3); font-weight: 700; " id="incidentCountBadge">0 Active Incidents</span>
+                </div>
+            </div>
+
+            <div class="incident-list" id="incidentListContainer">
+                <p class="empty-state">Loading incidents…</p>
+            </div>
+        </section>
+
+        
+    
+{% endblock %}
+
+{% block scripts %}
+<script>
+        let uptimeChartInstance = null;
+        let chartDataCache = null;
+        let currentChartMode = 'uptime';
+        let currentIncidentTab = 'active';
+
+        function renderIncidentCard(inc) {
+            const isResolved = (inc.status || '').toLowerCase() === 'resolved';
+            const sevClass = (inc.severity || 'medium').toLowerCase();
+            const borderClass = isResolved ? 'resolved' : sevClass;
+            return `
+                <div class="incident-box ${borderClass}">
+                    <div class="incident-top">
+                        <div class="incident-title" style="display: flex; align-items: center; gap: 8px;">
+                            ${isResolved ? `
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--success); flex-shrink: 0;"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                            ` : `
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--danger, #dc2626); flex-shrink: 0;"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                            `}
+                            <span>${escapeHtml(inc.error_title)}</span>
+                        </div>
+                        <div class="incident-badges">
+                            <span class="badge ${sevClass}" style="font-size: 0.75rem; ">${escapeHtml(inc.severity)} Severity</span>
+                            <span class="badge ${isResolved ? 'minimal' : 'severe'}" style="font-size: 0.75rem;  font-weight: 700;">Status: ${escapeHtml(inc.status)}</span>
+                        </div>
+                    </div>
+
+                    <div class="incident-info-grid">
+                        <div>
+                            <span class="info-label">When (Downtime Timestamp)</span>
+                            <span class="info-val" style="display: inline-flex; align-items: center; gap: 5px;">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                                ${escapeHtml(inc.timestamp)}
+                            </span>
+                        </div>
+                        <div>
+                            <span class="info-label">Downtime Duration</span>
+                            <span class="info-val" style="display: inline-flex; align-items: center; gap: 5px;">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                                ${escapeHtml(inc.duration)}
+                            </span>
+                        </div>
+                        <div>
+                            <span class="info-label">Affected Subsystem</span>
+                            <span class="info-val" style="display: inline-flex; align-items: center; gap: 5px;">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="3" r="1"></circle><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                                ${escapeHtml(inc.affected_service)}
+                            </span>
+                        </div>
+                        <div>
+                            <span class="info-label">Incident Reference</span>
+                            <span class="info-val" style="display: inline-flex; align-items: center; gap: 5px;">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
+                                ${escapeHtml(inc.id)}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div>
+                        <span class="info-label">Error On What / Root Cause</span>
+                        <div style="font-size: 0.875rem; color: var(--text-main); font-weight: 500; margin-top: 0.2rem;">
+                            ${escapeHtml(inc.root_cause)}
+                        </div>
+                    </div>
+
+                    <div class="error-log-code">
+                        ${escapeHtml(inc.error_details)}
+                    </div>
+
+                    <div class="resolution-box">
+                        <strong>Resolution & Recovery Action:</strong> ${escapeHtml(inc.resolution)}
+                    </div>
+                </div>
+            `;
+        }
+
+        function switchIncidentTab(tab) {
+            currentIncidentTab = tab;
+            document.getElementById('btnIncActive').classList.toggle('active', tab === 'active');
+            document.getElementById('btnIncResolved').classList.toggle('active', tab === 'resolved');
+            renderIncidentsList();
+        }
+
+        function renderIncidentsList() {
+            if (!chartDataCache) return;
+            const downtimes = chartDataCache.downtimes || [];
+            const activeList = downtimes.filter(inc => (inc.status || '').toLowerCase() !== 'resolved');
+            const resolvedList = downtimes.filter(inc => (inc.status || '').toLowerCase() === 'resolved');
+
+            // Update badge text and style
+            const badge = document.getElementById('incidentCountBadge');
+            if (activeList.length === 0) {
+                badge.textContent = '0 Active Incidents';
+                badge.style.background = 'rgba(16, 185, 129, 0.15)';
+                badge.style.color = 'var(--success)';
+                badge.style.border = '1px solid rgba(16, 185, 129, 0.3)';
+            } else {
+                badge.textContent = `${activeList.length} Active Incident${activeList.length > 1 ? 's' : ''}`;
+                badge.style.background = 'rgba(239, 68, 68, 0.15)';
+                badge.style.color = 'var(--danger)';
+                badge.style.border = '1px solid rgba(239, 68, 68, 0.3)';
+            }
+
+            // Update tab button counts
+            document.getElementById('btnIncActive').textContent = `Active Incidents (${activeList.length})`;
+            document.getElementById('btnIncResolved').textContent = `Resolved History (${resolvedList.length})`;
+
+            const container = document.getElementById('incidentListContainer');
+            const targetList = (currentIncidentTab === 'active') ? activeList : resolvedList;
+
+            if (targetList.length === 0) {
+                if (currentIncidentTab === 'active') {
+                    container.innerHTML = `
+                        <div style="text-align: center; padding: 2.5rem 1rem; border: 1px dashed rgba(16, 185, 129, 0.4); background: rgba(16, 185, 129, 0.05); ">
+                            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom: 0.5rem;"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                            <div style="font-weight: 700; font-size: 1.05rem; color: #065f46; margin-bottom: 0.25rem;">No Active Incidents</div>
+                            <div style="font-size: 0.85rem; color: var(--text-muted);">No incidents are currently recorded as active.</div>
+                        </div>
+                    `;
+                } else {
+                    container.innerHTML = `
+                        <div style="text-align: center; padding: 2.5rem 1rem; border: 1px dashed rgba(0,0,0,0.15); background: #f9fafb; ">
+                            <div style="font-weight: 700; font-size: 1rem; color: var(--text-main); margin-bottom: 0.25rem;">No Resolved Incident Records</div>
+                            <div style="font-size: 0.85rem; color: var(--text-muted);">No archived or resolved incident history found.</div>
+                        </div>
+                    `;
+                }
+                return;
+            }
+
+            container.innerHTML = targetList.map(renderIncidentCard).join('');
+        }
+
+        async function fetchUptimeData() {
+            try {
+                const res = await fetch('/api/admin/uptime_stats');
+                const data = await res.json();
+                chartDataCache = data;
+
+                // Real status from the live probe, and what the uptime figure is based on
+                const summary = data.summary || {};
+                const headerStatus = document.getElementById('headerStatusText');
+                if (headerStatus && summary.current_status) {
+                    headerStatus.textContent = summary.current_status;
+                }
+                const statusDot = document.querySelector('.status-dot');
+                if (statusDot) {
+                    const ok = data.live_probe && data.live_probe.overall_status === 'Operational';
+                    statusDot.style.background = ok ? '' : '#f59e0b';
+                    statusDot.style.boxShadow = ok ? '' : '0 0 0 3px rgba(245, 158, 11, 0.25)';
+                }
+                const sub = document.getElementById('chartSubheading');
+                if (sub) {
+                    sub.textContent = `Measured from stored health probes. Empty hours had no probe. ` +
+                        `Probe success (30 days): ${summary.overall_uptime || 'Not measured'}` +
+                        (summary.uptime_basis ? ` (${summary.uptime_basis}).` : '.');
+                }
+
+                // Update or render Chart in real time
+                if (data.timeline) {
+                    updateOrRenderChart(data.timeline, currentChartMode);
+                }
+
+                // Render Incidents list and badge
+                renderIncidentsList();
+            } catch (e) {
+                console.error('Error fetching uptime data:', e);
+                const headerStatus = document.getElementById('headerStatusText');
+                if (headerStatus) {
+                    headerStatus.textContent = 'Status unavailable (health check could not be loaded)';
+                }
+                const statusDot = document.querySelector('.status-dot');
+                if (statusDot) {
+                    statusDot.style.background = '#ef4444';
+                    statusDot.style.boxShadow = '0 0 10px #ef4444';
+                }
+            }
+        }
+
+        function updateOrRenderChart(timeline, mode) {
+            const isUptime = (mode === 'uptime');
+            const dataValues = isUptime ? timeline.uptime_percentages : timeline.response_times_ms;
+            const labelText = isUptime ? 'Uptime Percentage (%)' : 'Average Response Latency (ms)';
+            const borderColor = isUptime ? '#10b981' : '#8b5cf6';
+            const backgroundColor = isUptime ? 'rgba(16, 185, 129, 0.15)' : 'rgba(139, 92, 246, 0.2)';
+
+            // If chart exists, perform smooth real-time data update without canvas flicker
+            if (uptimeChartInstance) {
+                uptimeChartInstance.data.labels = timeline.labels;
+                uptimeChartInstance.data.datasets[0].label = labelText;
+                uptimeChartInstance.data.datasets[0].data = dataValues;
+                uptimeChartInstance.data.datasets[0].borderColor = borderColor;
+                uptimeChartInstance.data.datasets[0].backgroundColor = backgroundColor;
+                uptimeChartInstance.data.datasets[0].pointBackgroundColor = borderColor;
+                
+                if (isUptime) {
+                    uptimeChartInstance.options.scales.y.min = 0;
+                    uptimeChartInstance.options.scales.y.max = 100;
+                    uptimeChartInstance.options.scales.y.suggestedMin = 0;
+                    uptimeChartInstance.options.scales.y.suggestedMax = 100;
+                    uptimeChartInstance.options.scales.y.ticks.callback = function(val) {
+                        return val + '%';
+                    };
+                } else {
+                    uptimeChartInstance.options.scales.y.min = 0;
+                    uptimeChartInstance.options.scales.y.max = undefined;
+                    delete uptimeChartInstance.options.scales.y.max;
+                    uptimeChartInstance.options.scales.y.suggestedMin = 0;
+                    uptimeChartInstance.options.scales.y.suggestedMax = 80;
+                    uptimeChartInstance.options.scales.y.ticks.callback = function(val) {
+                        return val + 'ms';
+                    };
+                }
+                
+                uptimeChartInstance.update('none');
+                return;
+            }
+
+            // Otherwise initialize the chart
+            const ctx = document.getElementById('uptimeChart').getContext('2d');
+            uptimeChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: timeline.labels,
+                    datasets: [{
+                        label: labelText,
+                        data: dataValues,
+                        borderColor: borderColor,
+                        backgroundColor: backgroundColor,
+                        fill: true,
+                        tension: 0.3,
+                        borderWidth: 3,
+                        pointBackgroundColor: borderColor,
+                        pointBorderColor: '#ffffff',
+                        pointBorderWidth: 2,
+                        pointRadius: 4,
+                        pointHoverRadius: 7,
+                        spanGaps: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top',
+                            labels: {
+                                font: { family: 'Inter', size: 12, weight: '600' },
+                                color: '#374151'
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return (currentChartMode === 'uptime') ? ` Uptime: ${context.parsed.y}%` : ` Latency: ${context.parsed.y} ms`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            min: 0,
+                            max: isUptime ? 100 : undefined,
+                            suggestedMin: 0,
+                            suggestedMax: isUptime ? 100 : 80,
+                            ticks: {
+                                callback: function(val) {
+                                    return isUptime ? val + '%' : val + 'ms';
+                                },
+                                font: { family: 'Inter', size: 11 },
+                                color: '#6b7280'
+                            },
+                            grid: { color: 'rgba(0,0,0,0.05)' }
+                        },
+                        x: {
+                            ticks: { font: { family: 'Inter', size: 11 }, color: '#6b7280' },
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+        }
+
+        function switchChart(mode) {
+            currentChartMode = mode;
+            document.getElementById('btnChartUptime').classList.toggle('active', mode === 'uptime');
+            document.getElementById('btnChartLatency').classList.toggle('active', mode === 'latency');
+            if (chartDataCache && chartDataCache.timeline) {
+                updateOrRenderChart(chartDataCache.timeline, mode);
+            }
+        }
+
+        window.onclick = (e) => {
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchUptimeData();
+
+            // Refresh the telemetry every 30 seconds while the page is visible (the probe itself is a DB and model check)
+            setInterval(() => { if (!document.hidden) fetchUptimeData(); }, 30000);
+        });
+    </script>
+{% endblock %}

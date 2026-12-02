@@ -1,0 +1,469 @@
+{% extends 'public_base.html' %}
+{% block title %}Create account{% endblock %}
+
+{% block head %}
+<style>
+    .onboard-bg { min-height: calc(100vh - 70px); padding: 32px 16px 48px; background: linear-gradient(180deg, var(--primary-soft) 0%, #ffffff 60%); }
+    .onboard { max-width: 600px; margin: 0 auto; }
+    .onboard-card { background: #ffffff; border: 1px solid var(--border); border-radius: 20px; padding: 28px 30px 24px; box-shadow: var(--shadow-md); overflow: hidden; }
+
+    /* progress */
+    .ob-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 0.85rem; }
+    .ob-step-name { color: var(--primary-strong); font-weight: 650; }
+    .ob-step-count { color: var(--text-muted); }
+    .ob-segments { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 28px; }
+    .code-input { font-size: 1.6rem; letter-spacing: 0.5em; text-align: center; font-weight: 700; max-width: 260px; display: block; margin: 0 auto 12px; }
+    .ob-link-btn { background: none; border: none; padding: 0; color: var(--primary-strong); font-weight: 650; text-decoration: underline; cursor: pointer; }
+    .ob-link-btn:hover { background: none; }
+    .ob-link-btn:disabled { color: var(--text-muted); text-decoration: none; cursor: default; }
+    .ob-seg { height: 7px; border-radius: 9px; background: var(--border); overflow: hidden; }
+    .ob-seg span { display: block; height: 100%; width: 0; background: var(--primary); border-radius: 9px; transition: width .45s ease; }
+    .ob-seg.filled span { width: 100%; }
+
+    /* question header */
+    .ob-icon { width: 60px; height: 60px; border-radius: 18px; background: var(--primary-soft); color: var(--primary-strong); display: grid; place-items: center; font-size: 30px; margin-bottom: 16px; }
+    .ob-title { font-size: 1.55rem; font-weight: 700; line-height: 1.2; margin-bottom: 6px; }
+    .ob-sub { color: var(--text-muted); margin-bottom: 20px; }
+
+    /* steps */
+    .ob-step { display: none; }
+    .ob-step.active { display: block; animation: obIn .35s ease; }
+    .ob-step.active.from-left { animation-name: obBack; }
+    @keyframes obIn { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+    @keyframes obBack { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) { .ob-step.active { animation: none; } .ob-seg span { transition: none; } }
+
+    /* answer tiles */
+    .ob-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 22px; }
+    .ob-tile {
+        display: flex; align-items: center; gap: 12px;
+        padding: 13px 14px; border: 1px solid var(--border-strong); border-radius: 12px;
+        background: #ffffff; color: var(--text-main); font-weight: 550; text-align: left; justify-content: flex-start;
+        white-space: normal;
+    }
+    .ob-tile:hover { background: var(--primary-soft); border-color: var(--primary); }
+    .ob-tile:active { transform: scale(.98); }
+    .ob-tile .ob-ic { width: 36px; height: 36px; border-radius: 10px; background: var(--primary-soft); color: var(--primary-strong); display: grid; place-items: center; font-size: 19px; flex-shrink: 0; }
+    .ob-tile .ob-check { margin-left: auto; color: var(--primary-strong); opacity: 0; font-size: 1.1rem; }
+    .ob-tile.sel { border: 2px solid var(--primary); background: var(--primary-soft); padding: 12px 13px; color: var(--primary-strong); }
+    .ob-tile.sel .ob-ic { background: var(--primary); color: #ffffff; }
+    .ob-tile.sel .ob-check { opacity: 1; }
+    .ob-tile.wide { grid-column: 1 / -1; }
+
+    /* bottom actions */
+    .ob-actions { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-top: 18px; border-top: 1px solid var(--border); }
+    .ob-skip { background: none; border: none; color: var(--primary-strong); font-weight: 600; padding: 8px 4px; }
+    .ob-skip:hover { background: none; text-decoration: underline; }
+    .ob-btn-row { display: flex; gap: 8px; margin-left: auto; }
+    .ob-btn-row .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .ob-privacy { text-align: center; color: var(--text-muted); font-size: 0.78rem; margin-top: 16px; }
+
+    /* finish */
+    .ob-finish { text-align: center; padding: 18px 0 4px; }
+    .ob-finish .ob-icon { margin: 0 auto 16px; background: var(--primary); color: #ffffff; }
+    .ob-spinner { width: 22px; height: 22px; border: 3px solid var(--border); border-top-color: var(--primary); border-radius: 50%; margin: 16px auto 0; animation: obSpin 1s linear infinite; }
+    @keyframes obSpin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 520px) {
+        .onboard-card { padding: 22px 18px 18px; border-radius: 16px; }
+        .ob-title { font-size: 1.3rem; }
+        .ob-tiles { grid-template-columns: 1fr; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="onboard-bg">
+<div class="onboard">
+    <div class="onboard-card">
+        <div class="ob-top" id="obTop">
+            <span class="ob-step-name" id="obStepName" aria-live="polite">Your details</span>
+            <span class="ob-step-count" id="obStepCount">Step 1 of 5</span>
+        </div>
+        <div class="ob-segments" aria-hidden="true">
+            <div class="ob-seg" id="obSeg1"><span></span></div>
+            <div class="ob-seg" id="obSeg2"><span></span></div>
+            <div class="ob-seg" id="obSeg3"><span></span></div>
+            <div class="ob-seg" id="obSeg4"><span></span></div>
+            <div class="ob-seg" id="obSeg5"><span></span></div>
+        </div>
+
+        <!-- Step 1: account details -->
+        <section class="ob-step active" data-step="1">
+            <div class="ob-icon"><i class="ti ti-user-plus" aria-hidden="true"></i></div>
+            <h2 class="ob-title">Let's get you set up</h2>
+            <p class="ob-sub">Create your client account. Counselor accounts are set up by an administrator.</p>
+            <div class="error-message" id="errorMsg" role="alert"></div>
+            <form id="registerForm" novalidate>
+                <div class="form-group">
+                    <label for="name">Full name</label>
+                    <input type="text" id="name" required placeholder="Jane Tan" autocomplete="name">
+                </div>
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" required placeholder="name@example.com" autocomplete="email">
+                </div>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 12px;">
+                    <div class="form-group">
+                        <label for="phone">Phone <span class="muted" style="font-weight: 500;">(optional)</span></label>
+                        <input type="tel" id="phone" placeholder="+60 12-345 6789" autocomplete="tel">
+                    </div>
+                    <div class="form-group">
+                        <label for="emergencyContact">Emergency contact <span class="muted" style="font-weight: 500;">(optional)</span></label>
+                        <input type="text" id="emergencyContact" placeholder="John Tan, +60 12-987 6543">
+                    </div>
+                </div>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 12px;">
+                    <div class="form-group">
+                        <label for="password">Password</label>
+                        <input type="password" id="password" required minlength="8" placeholder="At least 8 characters" autocomplete="new-password">
+                    </div>
+                    <div class="form-group">
+                        <label for="confirmPassword">Confirm password</label>
+                        <input type="password" id="confirmPassword" required minlength="8" placeholder="Type it again" autocomplete="new-password">
+                    </div>
+                </div>
+                <button type="submit" hidden></button>
+            </form>
+            <p class="muted" style="font-size: 0.86rem; margin-bottom: 18px;">Already have an account? <a href="/login" style="font-weight: 650;">Log in</a></p>
+        </section>
+
+        <!-- Step 2: verify email -->
+        <section class="ob-step" data-step="2">
+            <div class="ob-icon"><i class="ti ti-mail-check" aria-hidden="true"></i></div>
+            <h2 class="ob-title">Check your email</h2>
+            <p class="ob-sub">We sent a 6-digit code to <strong id="verifyEmailText">your email</strong>. Enter it below to activate your account. The code expires in 15 minutes.</p>
+            <div class="error-message" id="verifyError" role="alert"></div>
+            <div class="success-message" id="verifyInfo" role="status" style="display: none;"></div>
+            <form id="verifyForm" novalidate>
+                <label for="verifyCode" class="sr-only" style="position: absolute; left: -9999px;">Verification code</label>
+                <input type="text" id="verifyCode" class="code-input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
+                <button type="submit" hidden></button>
+            </form>
+            <p class="muted" style="font-size: 0.86rem; text-align: center; margin-bottom: 18px;">Didn't get it? Check your spam folder or <button type="button" class="ob-link-btn" id="resendBtn" onclick="resendCode()">send a new code</button>.</p>
+        </section>
+
+        <!-- Step 3: age group -->
+        <section class="ob-step" data-step="3">
+            <div class="ob-icon"><i class="ti ti-cake" aria-hidden="true"></i></div>
+            <h2 class="ob-title">How old are you, <span class="ob-fname">there</span>?</h2>
+            <p class="ob-sub">This helps the AI read your journal entries in the right context.</p>
+            <div class="ob-tiles" role="group" aria-label="Age group">
+                <button type="button" class="ob-tile" data-value="18–24"><span class="ob-ic"><i class="ti ti-school" aria-hidden="true"></i></span>18–24<i class="ti ti-circle-check ob-check" aria-hidden="true"></i></button>
+                <button type="button" class="ob-tile" data-value="25–29"><span class="ob-ic"><i class="ti ti-briefcase" aria-hidden="true"></i></span>25–29<i class="ti ti-circle-check ob-check" aria-hidden="true"></i></button>
+                <button type="button" class="ob-tile" data-value="30–39"><span class="ob-ic"><i class="ti ti-home" aria-hidden="true"></i></span>30–39<i class="ti ti-circle-check ob-check" aria-hidden="true"></i></button>
+                <button type="button" class="ob-tile" data-value="40–49"><span class="ob-ic"><i class="ti ti-users" aria-hidden="true"></i></span>40–49<i class="ti ti-circle-check ob-check" aria-hidden="true"></i></button>
+                <button type="button" class="ob-tile" data-value="50–59"><span class="ob-ic"><i class="ti ti-heart" aria-hidden="true"></i></span>50–59<i class="ti ti-circle-check ob-check" aria-hidden="true"></i></button>
+                <button type="button" class="ob-tile" data-value="60–69"><span class="ob-ic"><i class="ti ti-plant" aria-hidden="true"></i></span>60–69<i class="ti ti-circle-check ob-check" aria-hidden="true"></i></button>
+                <button type="button" class="ob-tile" data-value="70–79"><span class="ob-ic"><i class="ti ti-armchair" aria-hidden="true"></i></span>70–79<i class="ti ti-circle-check ob-check" aria-hidden="true"></i></button>
+                <button type="button" class="ob-tile" data-value="80 or older"><span class="ob-ic"><i class="ti ti-sun" aria-hidden="true"></i></span>80 or older<i class="ti ti-circle-check ob-check" aria-hidden="true"></i></button>
+            </div>
+        </section>
+
+        <!-- Step 4: gender -->
+        <section class="ob-step" data-step="4">
+            <div class="ob-icon"><i class="ti ti-gender-bigender" aria-hidden="true"></i></div>
+            <h2 class="ob-title">How do you describe your gender?</h2>
+            <p class="ob-sub">Pick whatever fits best. There's no wrong answer.</p>
+            <div class="ob-tiles" role="group" aria-label="Gender">
+                <button type="button" class="ob-tile" data-value="Female"><span class="ob-ic"><i class="ti ti-gender-female" aria-hidden="true"></i></span>Female<i class="ti ti-circle-check ob-check" aria-hidden="true"></i></button>
+                <button type="button" class="ob-tile" data-value="Male"><span class="ob-ic"><i class="ti ti-gender-male" aria-hidden="true"></i></span>Male<i class="ti ti-circle-check ob-check" aria-hidden="true"></i></button>
+                <button type="button" class="ob-tile" data-value="Other"><span class="ob-ic"><i class="ti ti-gender-agender" aria-hidden="true"></i></span>Other<i class="ti ti-circle-check ob-check" aria-hidden="true"></i></button>
+                <button type="button" class="ob-tile" data-value="Prefer not to say"><span class="ob-ic"><i class="ti ti-lock" aria-hidden="true"></i></span>Prefer not to say<i class="ti ti-circle-check ob-check" aria-hidden="true"></i></button>
+            </div>
+        </section>
+
+        <!-- Step 5: employment -->
+        <section class="ob-step" data-step="5">
+            <div class="ob-icon"><i class="ti ti-briefcase-2" aria-hidden="true"></i></div>
+            <h2 class="ob-title">What do you do day to day?</h2>
+            <p class="ob-sub">Your work situation can shape how you feel. Last question!</p>
+            <div class="ob-tiles" role="group" aria-label="Employment status">
+                <button type="button" class="ob-tile" data-value="Employed by an employer"><span class="ob-ic"><i class="ti ti-building" aria-hidden="true"></i></span>Employed<i class="ti ti-circle-check ob-check" aria-hidden="true"></i></button>
+                <button type="button" class="ob-tile" data-value="Self-employed"><span class="ob-ic"><i class="ti ti-rocket" aria-hidden="true"></i></span>Self-employed<i class="ti ti-circle-check ob-check" aria-hidden="true"></i></button>
+                <button type="button" class="ob-tile" data-value="Student"><span class="ob-ic"><i class="ti ti-school" aria-hidden="true"></i></span>Student<i class="ti ti-circle-check ob-check" aria-hidden="true"></i></button>
+                <button type="button" class="ob-tile" data-value="Homemaker"><span class="ob-ic"><i class="ti ti-home-heart" aria-hidden="true"></i></span>Homemaker<i class="ti ti-circle-check ob-check" aria-hidden="true"></i></button>
+                <button type="button" class="ob-tile" data-value="Unemployed and looking for a job"><span class="ob-ic"><i class="ti ti-search" aria-hidden="true"></i></span>Looking for work<i class="ti ti-circle-check ob-check" aria-hidden="true"></i></button>
+                <button type="button" class="ob-tile" data-value="Retired"><span class="ob-ic"><i class="ti ti-beach" aria-hidden="true"></i></span>Retired<i class="ti ti-circle-check ob-check" aria-hidden="true"></i></button>
+                <button type="button" class="ob-tile wide" data-value="None of these/other"><span class="ob-ic"><i class="ti ti-dots" aria-hidden="true"></i></span>None of these / other<i class="ti ti-circle-check ob-check" aria-hidden="true"></i></button>
+            </div>
+        </section>
+
+        <!-- Finished -->
+        <section class="ob-step" data-step="6">
+            <div class="ob-finish">
+                <div class="ob-icon"><i class="ti ti-check" aria-hidden="true"></i></div>
+                <h2 class="ob-title">You're all set, <span class="ob-fname">there</span>!</h2>
+                <p class="ob-sub" style="margin-bottom: 0;">Taking you to your dashboard…</p>
+                <div class="ob-spinner" aria-hidden="true"></div>
+            </div>
+        </section>
+
+        <div class="ob-actions" id="obActions">
+            <button type="button" class="ob-skip" id="obSkip" onclick="skipStep()">Skip this</button>
+            <div class="ob-btn-row">
+                <button type="button" class="btn btn-secondary" id="obBack" onclick="goTo(currentStep - 1, true)"><i class="ti ti-arrow-left" aria-hidden="true"></i>Back</button>
+                <button type="button" class="btn" id="obNext" onclick="nextStep()">Create account<i class="ti ti-arrow-right" aria-hidden="true"></i></button>
+            </div>
+        </div>
+    </div>
+    <p class="ob-privacy" id="obPrivacy"><i class="ti ti-shield-lock" aria-hidden="true"></i> Your answers are encrypted and only used to calibrate your care.</p>
+</div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const STEP_NAMES = { 1: 'Your details', 2: 'Verify email', 3: 'Age group', 4: 'Gender', 5: 'Employment status' };
+    const TOTAL_STEPS = 5;
+    const DONE_STEP = 6;
+    const SKIP = 'Prefer not to say';
+    const answers = {};          // step number -> value
+    let currentStep = 1;
+    let accountCreated = false;  // after /register
+    let signedIn = false;        // after the email is verified and the client is signed in
+    let accountEmail = '';
+    let accountPassword = '';    // kept only until the automatic sign-in after verification
+    let redirectTo = '/client_dashboard';
+    let busy = false;
+
+    function goTo(step, backwards = false) {
+        // Account details and verification can't be revisited once done
+        if (step < 1 || (step === 1 && accountCreated) || (step === 2 && signedIn)) return;
+        currentStep = step;
+        document.querySelectorAll('.ob-step').forEach(section => {
+            const on = Number(section.dataset.step) === step;
+            section.classList.toggle('active', on);
+            section.classList.toggle('from-left', on && backwards);
+        });
+        const finished = step === DONE_STEP;
+        for (let i = 1; i <= TOTAL_STEPS; i++) {
+            document.getElementById('obSeg' + i).classList.toggle('filled', i < step || finished);
+        }
+        document.getElementById('obTop').style.visibility = finished ? 'hidden' : 'visible';
+        document.getElementById('obActions').style.display = finished ? 'none' : 'flex';
+        document.getElementById('obPrivacy').style.display = (step >= 3 && !finished) ? 'block' : 'none';
+        if (!finished) {
+            document.getElementById('obStepName').textContent = STEP_NAMES[step];
+            document.getElementById('obStepCount').textContent = `Step ${step} of ${TOTAL_STEPS}`;
+        }
+        document.getElementById('obBack').style.visibility = (step <= 3) ? 'hidden' : 'visible';
+        document.getElementById('obSkip').style.visibility = step <= 2 ? 'hidden' : 'visible';
+        const next = document.getElementById('obNext');
+        next.innerHTML = step === 1 ? 'Create account<i class="ti ti-arrow-right" aria-hidden="true"></i>'
+                       : step === 2 ? 'Verify email<i class="ti ti-check" aria-hidden="true"></i>'
+                       : step === TOTAL_STEPS ? 'Finish<i class="ti ti-check" aria-hidden="true"></i>'
+                       : 'Next<i class="ti ti-arrow-right" aria-hidden="true"></i>';
+        next.disabled = step >= 3 && !answers[step];
+        const heading = document.querySelector(`.ob-step[data-step="${step}"] .ob-title`);
+        if (heading && step > 2) heading.setAttribute('tabindex', '-1'), heading.focus({ preventScroll: true });
+        if (step === 2) setTimeout(() => document.getElementById('verifyCode').focus(), 60);
+    }
+
+    function nextStep() {
+        if (currentStep === 1) return createAccount();
+        if (currentStep === 2) return verifyCode();
+        if (currentStep === TOTAL_STEPS) return finish();
+        goTo(currentStep + 1);
+    }
+
+    function skipStep() {
+        answers[currentStep] = SKIP;
+        if (currentStep === TOTAL_STEPS) return finish();
+        goTo(currentStep + 1);
+    }
+
+    function showError(message) {
+        const el = document.getElementById('errorMsg');
+        el.textContent = message;
+        el.style.display = 'block';
+    }
+
+    function showVerifyMessage(message, isError) {
+        const err = document.getElementById('verifyError');
+        const info = document.getElementById('verifyInfo');
+        err.style.display = 'none';
+        info.style.display = 'none';
+        const el = isError ? err : info;
+        el.textContent = message;
+        el.style.display = 'block';
+    }
+
+    async function createAccount() {
+        if (busy) return;
+        const name = document.getElementById('name').value.trim();
+        const email = document.getElementById('email').value.trim();
+        const password = document.getElementById('password').value;
+        const confirmPassword = document.getElementById('confirmPassword').value;
+        document.getElementById('errorMsg').style.display = 'none';
+
+        if (!name || !email || !password) return showError('Enter your name, email and a password.');
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showError("That email doesn't look right. Check it and try again.");
+        if (password.length < 8) return showError('Your password needs at least 8 characters.');
+        if (password !== confirmPassword) return showError("The two passwords don't match. Type them again.");
+
+        busy = true;
+        const next = document.getElementById('obNext');
+        next.disabled = true;
+        next.textContent = 'Creating account…';
+        try {
+            const res = await fetch('/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    name,
+                    email,
+                    password,
+                    confirm_password: confirmPassword,
+                    phone_number: document.getElementById('phone').value.trim(),
+                    emergency_contact: document.getElementById('emergencyContact').value.trim()
+                })
+            });
+            const data = await res.json();
+            if (res.ok && data.status === 'success') {
+                accountCreated = true;
+                accountEmail = data.email || email.toLowerCase();
+                accountPassword = password;
+                const first = name.split(/\s+/)[0];
+                document.querySelectorAll('.ob-fname').forEach(el => el.textContent = first);
+                if (data.verification_required) {
+                    document.getElementById('verifyEmailText').textContent = accountEmail;
+                    if (!data.email_sent) showVerifyMessage(data.message, true);
+                    goTo(2);
+                } else {
+                    signedIn = true;
+                    redirectTo = data.redirect || redirectTo;
+                    goTo(3);
+                }
+            } else {
+                showError(data.message || "We couldn't create your account. Try again.");
+                goTo(1);
+            }
+        } catch (err) {
+            console.error(err);
+            showError("Couldn't reach the server. Check your connection and try again.");
+            goTo(1);
+        } finally {
+            busy = false;
+        }
+    }
+
+    async function verifyCode() {
+        if (busy) return;
+        const code = document.getElementById('verifyCode').value.replace(/\s/g, '');
+        if (!/^\d{6}$/.test(code)) return showVerifyMessage('Enter the 6-digit code from the email.', true);
+
+        busy = true;
+        const next = document.getElementById('obNext');
+        next.disabled = true;
+        next.textContent = 'Checking…';
+        try {
+            const res = await fetch('/api/auth/verify_email', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: accountEmail, code })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || data.status !== 'success') {
+                showVerifyMessage(data.message || 'That code could not be checked. Try again.', true);
+                return;
+            }
+            // Verified: sign in with the details just entered, then continue the set-up
+            const login = await fetch('/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: accountEmail, password: accountPassword })
+            });
+            const loginData = await login.json().catch(() => ({}));
+            if (!login.ok || loginData.status !== 'success') {
+                showVerifyMessage('Your email is verified. Please log in from the login page to continue.', true);
+                return;
+            }
+            accountPassword = '';
+            signedIn = true;
+            redirectTo = loginData.redirect || redirectTo;
+            goTo(3);
+        } catch (err) {
+            console.error(err);
+            showVerifyMessage("Couldn't reach the server. Check your connection and try again.", true);
+        } finally {
+            busy = false;
+            if (currentStep === 2) goTo(2);
+        }
+    }
+
+    async function resendCode() {
+        const btn = document.getElementById('resendBtn');
+        btn.disabled = true;
+        try {
+            const res = await fetch('/api/auth/resend_code', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: accountEmail })
+            });
+            const data = await res.json().catch(() => ({}));
+            showVerifyMessage(data.message || 'A new code is on its way.', !res.ok);
+        } catch (err) {
+            showVerifyMessage("Couldn't reach the server. Check your connection and try again.", true);
+        }
+        // One new code per minute
+        let wait = 60;
+        const label = 'send a new code';
+        const tick = setInterval(() => {
+            wait -= 1;
+            btn.textContent = wait > 0 ? `${label} (${wait}s)` : label;
+            if (wait <= 0) { clearInterval(tick); btn.disabled = false; }
+        }, 1000);
+    }
+
+    async function finish() {
+        if (busy) return;
+        busy = true;
+        goTo(DONE_STEP);
+        try {
+            await fetch('/api/client/demographics', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    age_group: answers[3] || SKIP,
+                    gender: answers[4] || SKIP,
+                    employment_status: answers[5] || SKIP,
+                    responded: true
+                })
+            });
+        } catch (err) {
+            // Not fatal: the dashboard asks again if these weren't saved
+            console.error(err);
+        }
+        setTimeout(() => { window.location.href = redirectTo; }, 1400);
+    }
+
+    // Answer tiles: select, then move on automatically
+    document.querySelectorAll('.ob-step').forEach(section => {
+        const step = Number(section.dataset.step);
+        section.querySelectorAll('.ob-tile').forEach(tile => {
+            tile.setAttribute('aria-pressed', 'false');
+            tile.addEventListener('click', () => {
+                section.querySelectorAll('.ob-tile').forEach(t => { t.classList.remove('sel'); t.setAttribute('aria-pressed', 'false'); });
+                tile.classList.add('sel');
+                tile.setAttribute('aria-pressed', 'true');
+                answers[step] = tile.dataset.value;
+                document.getElementById('obNext').disabled = false;
+                setTimeout(() => { if (currentStep === step) nextStep(); }, 450);
+            });
+        });
+    });
+
+    // Enter key: step 1 creates the account, step 2 checks the code
+    document.getElementById('registerForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        createAccount();
+    });
+    document.getElementById('verifyForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        verifyCode();
+    });
+
+    goTo(1);
+</script>
+{% endblock %}

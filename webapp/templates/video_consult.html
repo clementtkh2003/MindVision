@@ -1,0 +1,303 @@
+{% extends 'base.html' %}
+{% set active_page = 'video' %}
+{% block title %}Video consultation{% endblock %}
+{% block page_title %}Video consultation{% endblock %}
+{% block page_subtitle %}Encrypted session room · Client #{{ client_id }}{% endblock %}
+{% block head %}
+    <style>
+        .video-stage {
+            position: relative;
+            height: min(68vh, 620px);
+            min-height: 320px;
+            border-radius: 16px;
+            background: var(--primary-soft);
+            border: 1px solid var(--border);
+            display: grid;
+            place-items: center;
+            overflow: hidden;
+        }
+        #remoteVideo {
+            position: absolute; inset: 0;
+            width: 100%; height: 100%;
+            object-fit: cover;
+            background: #1f1a2b;
+            display: none;
+        }
+        .video-stage.connected #remoteVideo { display: block; }
+        .video-stage.connected .video-waiting { display: none; }
+        .video-waiting { text-align: center; color: var(--primary-strong); padding: 0 16px; }
+        .video-waiting .ring {
+            width: 88px; height: 88px; margin: 0 auto 14px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 1px solid var(--border-strong);
+            display: grid; place-items: center;
+            font-size: 2.2rem;
+        }
+        .self-view {
+            position: absolute; right: 16px; bottom: 16px;
+            width: 180px; aspect-ratio: 4 / 3;
+            border-radius: 12px;
+            background: #ffffff;
+            border: 1px solid var(--border-strong);
+            overflow: hidden;
+            z-index: 2;
+            display: grid; place-items: center;
+            color: var(--primary-strong);
+            font-size: 0.8rem;
+        }
+        .self-view video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+        .self-view .cam-off { position: absolute; inset: 0; display: none; place-items: center; background: #ffffff; }
+        .self-view.off .cam-off { display: grid; }
+        .call-tag {
+            position: absolute; left: 16px; top: 16px; z-index: 2;
+            background: #ffffff; border: 1px solid var(--border);
+            padding: 5px 12px; border-radius: 999px;
+            font-size: 0.78rem; font-weight: 600; color: var(--primary-strong);
+            display: flex; align-items: center; gap: 6px;
+        }
+        .call-tag.call-timer { left: auto; right: 16px; }
+        .call-controls { display: flex; gap: 14px; justify-content: center; margin-top: 20px; }
+        .call-btn { width: 52px; height: 52px; padding: 0; border-radius: 50%; font-size: 1.35rem; }
+        .call-btn.active-off { background: var(--danger); color: #ffffff; border-color: var(--danger); }
+        .call-btn.end { width: auto; padding: 0 22px; border-radius: 999px; background: var(--danger); color: #ffffff; font-size: 0.95rem; }
+        .call-btn.end:hover { background: #dc2626; }
+        .call-status { text-align: center; margin-top: 12px; font-size: 0.85rem; }
+        @media (max-width: 640px) { .self-view { width: 110px; } }
+    </style>
+{% endblock %}
+
+{% block content %}
+    <div class="video-stage" id="videoStage">
+        <span class="call-tag"><i class="ti ti-lock" aria-hidden="true"></i> DTLS-SRTP encrypted</span>
+        <span class="call-tag call-timer" id="callTimer" hidden><i class="ti ti-clock" aria-hidden="true"></i><span id="callTime">00:00</span></span>
+        <video id="remoteVideo" autoplay playsinline></video>
+        <div class="video-waiting">
+            <div class="ring"><i class="ti ti-video" aria-hidden="true"></i></div>
+            <div style="font-weight: 650;" id="waitingTitle">Starting your camera…</div>
+            <div class="muted" style="font-size: 0.85rem; margin-top: 4px;" id="waitingText">Allow camera and microphone access when your browser asks.</div>
+        </div>
+        <div class="self-view" id="selfView">
+            <video id="localVideo" autoplay playsinline muted></video>
+            <div class="cam-off"><span><i class="ti ti-video-off" aria-hidden="true"></i> Camera off</span></div>
+        </div>
+    </div>
+
+    <div class="call-controls">
+        <button class="btn btn-secondary call-btn" id="micBtn" type="button" aria-label="Mute microphone" title="Mute" onclick="toggleAudio()"><i class="ti ti-microphone" aria-hidden="true"></i></button>
+        <button class="btn btn-secondary call-btn" id="camBtn" type="button" aria-label="Turn off camera" title="Stop video" onclick="toggleVideo()"><i class="ti ti-video" aria-hidden="true"></i></button>
+        <button class="btn call-btn end" type="button" onclick="endCall()"><i class="ti ti-phone-off" aria-hidden="true"></i>End call</button>
+    </div>
+    <div class="call-status muted" id="callStatus">Connecting to the signaling server…</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+<script>
+    const clientId = Number("{{ client_id }}");
+    const myRole = "{{ rtc_role }}";
+    const backUrl = "{{ back_url }}";
+    // STUN resolves each peer's public address behind NAT; a TURN relay is added when configured on the server.
+    const rtcConfig = { iceServers: {{ ice_servers | tojson }} };
+
+    const stage = document.getElementById('videoStage');
+    const localVideo = document.getElementById('localVideo');
+    const remoteVideo = document.getElementById('remoteVideo');
+    const statusEl = document.getElementById('callStatus');
+    const socket = io();
+
+    let localStream = null;
+    let peerConnection = null;
+    let pendingCandidates = [];
+    let timerHandle = null;
+    let callSeconds = 0;
+    let ended = false;
+
+    function setStatus(text) { statusEl.textContent = text; }
+    function setWaiting(title, text) {
+        document.getElementById('waitingTitle').textContent = title;
+        document.getElementById('waitingText').textContent = text;
+    }
+
+    // 1. Local media capture
+    async function initLocalStream() {
+        try {
+            localStream = await navigator.mediaDevices.getUserMedia({
+                video: { width: { ideal: 1280 }, height: { ideal: 720 } },
+                audio: { echoCancellation: true, noiseSuppression: true }
+            });
+        } catch (err) {
+            // Fall back to audio only when no camera is available.
+            try {
+                localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+                document.getElementById('selfView').classList.add('off');
+            } catch (err2) {
+                setWaiting('Camera and microphone blocked', 'Allow access in your browser settings, then reload this page.');
+                setStatus('Media permission denied: ' + err2.name);
+                return false;
+            }
+        }
+        localVideo.srcObject = localStream;
+        return true;
+    }
+
+    // 2. Peer connection with ICE servers
+    function createPeerConnection() {
+        peerConnection = new RTCPeerConnection(rtcConfig);
+        localStream.getTracks().forEach(track => peerConnection.addTrack(track, localStream));
+
+        peerConnection.onicecandidate = event => {
+            if (event.candidate) {
+                socket.emit('rtc_ice_candidate', { client_id: clientId, candidate: event.candidate.toJSON() });
+            }
+        };
+        peerConnection.ontrack = event => {
+            if (remoteVideo.srcObject !== event.streams[0]) {
+                remoteVideo.srcObject = event.streams[0];
+            }
+        };
+        peerConnection.onconnectionstatechange = () => {
+            const state = peerConnection.connectionState;
+            if (state === 'connected') {
+                stage.classList.add('connected');
+                setStatus('Connected · media encrypted end to end with DTLS-SRTP');
+                startTimer();
+            } else if (state === 'failed') {
+                setStatus('Connection failed. The network may need a TURN relay.');
+            } else if (state === 'disconnected') {
+                setStatus('Connection interrupted, trying to recover…');
+            }
+        };
+        return peerConnection;
+    }
+
+    function resetPeer() {
+        if (peerConnection) { peerConnection.close(); peerConnection = null; }
+        pendingCandidates = [];
+        remoteVideo.srcObject = null;
+        stage.classList.remove('connected');
+        stopTimer();
+    }
+
+    async function flushCandidates() {
+        for (const c of pendingCandidates) {
+            try { await peerConnection.addIceCandidate(c); } catch (e) { console.warn(e); }
+        }
+        pendingCandidates = [];
+    }
+
+    // 3. SDP offer / answer signaling
+    async function makeOffer() {
+        resetPeer();
+        createPeerConnection();
+        const offer = await peerConnection.createOffer();
+        await peerConnection.setLocalDescription(offer);
+        socket.emit('rtc_offer', { client_id: clientId, sdp: { type: offer.type, sdp: offer.sdp } });
+        setStatus('Calling…');
+    }
+
+    socket.on('rtc_joined', data => {
+        setStatus(data.peer_present ? 'Other participant found, connecting…' : 'Waiting for the other participant to join…');
+        if (!data.peer_present) {
+            setWaiting('Waiting for the other participant to join…',
+                myRole === 'Counselor' ? 'Your client has been notified that the session is ready.'
+                                       : 'Your counselor has been notified that you are waiting.');
+        }
+    });
+
+    socket.on('rtc_peer_joined', () => { makeOffer(); });
+
+    socket.on('rtc_offer', async data => {
+        resetPeer();
+        createPeerConnection();
+        await peerConnection.setRemoteDescription(data.sdp);
+        await flushCandidates();
+        const answer = await peerConnection.createAnswer();
+        await peerConnection.setLocalDescription(answer);
+        socket.emit('rtc_answer', { client_id: clientId, sdp: { type: answer.type, sdp: answer.sdp } });
+        setStatus('Answering…');
+    });
+
+    socket.on('rtc_answer', async data => {
+        if (!peerConnection) return;
+        await peerConnection.setRemoteDescription(data.sdp);
+        await flushCandidates();
+    });
+
+    socket.on('rtc_ice_candidate', async data => {
+        if (peerConnection && peerConnection.remoteDescription) {
+            try { await peerConnection.addIceCandidate(data.candidate); } catch (e) { console.warn(e); }
+        } else {
+            pendingCandidates.push(data.candidate);
+        }
+    });
+
+    socket.on('rtc_peer_left', () => {
+        resetPeer();
+        setWaiting('The other participant left', 'You can wait here for them to rejoin, or end the call.');
+        setStatus('Waiting for the other participant to join…');
+    });
+
+    socket.on('rtc_error', data => {
+        setStatus(data.msg);
+        setWaiting('Unable to join this session', data.msg);
+    });
+
+    // 4. In-call controls
+    function toggleAudio() {
+        const track = localStream && localStream.getAudioTracks()[0];
+        if (!track) return;
+        track.enabled = !track.enabled;
+        const btn = document.getElementById('micBtn');
+        btn.classList.toggle('active-off', !track.enabled);
+        btn.innerHTML = `<i class="ti ti-microphone${track.enabled ? '' : '-off'}" aria-hidden="true"></i>`;
+        btn.setAttribute('aria-label', track.enabled ? 'Mute microphone' : 'Unmute microphone');
+    }
+
+    function toggleVideo() {
+        const track = localStream && localStream.getVideoTracks()[0];
+        if (!track) return;
+        track.enabled = !track.enabled;
+        const btn = document.getElementById('camBtn');
+        btn.classList.toggle('active-off', !track.enabled);
+        btn.innerHTML = `<i class="ti ti-video${track.enabled ? '' : '-off'}" aria-hidden="true"></i>`;
+        btn.setAttribute('aria-label', track.enabled ? 'Turn off camera' : 'Turn on camera');
+        document.getElementById('selfView').classList.toggle('off', !track.enabled);
+    }
+
+    function startTimer() {
+        if (timerHandle) return;
+        document.getElementById('callTimer').hidden = false;
+        timerHandle = setInterval(() => {
+            callSeconds++;
+            const m = String(Math.floor(callSeconds / 60)).padStart(2, '0');
+            const s = String(callSeconds % 60).padStart(2, '0');
+            document.getElementById('callTime').textContent = `${m}:${s}`;
+        }, 1000);
+    }
+    function stopTimer() { clearInterval(timerHandle); timerHandle = null; }
+
+    function endCall() {
+        ended = true;
+        socket.emit('rtc_leave', { client_id: clientId });
+        resetPeer();
+        if (localStream) localStream.getTracks().forEach(t => t.stop());
+        window.location.href = backUrl;
+    }
+    window.addEventListener('beforeunload', () => {
+        if (!ended) socket.emit('rtc_leave', { client_id: clientId });
+    });
+
+    (async () => {
+        if (!navigator.mediaDevices || !window.RTCPeerConnection) {
+            setWaiting('Video calls are not supported here', 'Open this page over HTTPS or localhost in a current browser.');
+            setStatus('WebRTC unavailable in this browser context.');
+            return;
+        }
+        if (!(await initLocalStream())) return;
+        const join = () => socket.emit('rtc_join', { client_id: clientId });
+        if (socket.connected) join();
+        socket.on('connect', join);
+    })();
+</script>
+{% endblock %}

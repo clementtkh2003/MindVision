@@ -1,0 +1,455 @@
+{% extends 'base.html' %}
+{% set active_page = 'dashboard' %}
+{% block title %}Admin overview{% endblock %}
+{% block page_title %}System overview{% endblock %}
+{% block page_subtitle %}Users, activity and platform health at a glance{% endblock %}
+{% block page_actions %}
+    <a href="/admin/uptime" class="btn btn-secondary btn-sm"><i class="ti ti-activity-heartbeat" aria-hidden="true"></i><span class="hide-sm">System health</span></a>
+{% endblock %}
+
+{% block content %}
+        <div class="kpi-grid">
+            <div class="kpi">
+                <span class="kpi-icon"><i class="ti ti-users" aria-hidden="true"></i></span>
+                <div><div class="kpi-label">Total users</div><div class="kpi-value" id="statUsersCount">--</div></div>
+            </div>
+            <div class="kpi">
+                <span class="kpi-icon"><i class="ti ti-stethoscope" aria-hidden="true"></i></span>
+                <div><div class="kpi-label">Counselors</div><div class="kpi-value" id="statCounselorsCount">--</div></div>
+            </div>
+            <div class="kpi">
+                <span class="kpi-icon" style="background: #fef2f2; color: #b91c1c;"><i class="ti ti-alert-triangle" aria-hidden="true"></i></span>
+                <div><div class="kpi-label">Moderate or severe clients</div><div class="kpi-value" id="statHighRiskCount">--</div></div>
+            </div>
+            <a href="/admin/uptime" class="kpi" style="text-decoration: none; color: inherit;">
+                <span class="kpi-icon" style="background: #ecfdf5; color: #047857;"><i class="ti ti-activity" aria-hidden="true"></i></span>
+                <div><div class="kpi-label">Health probe success (30 days)</div><div class="kpi-value" id="statUptime">--</div><div style="font-size: 0.74rem; color: var(--primary-strong); font-weight: 650;">View health →</div></div>
+            </a>
+        </div>
+
+        <!-- 1. System Logs -->
+        <section class="card" style="margin-bottom: 24px;">
+            <div class="section-title-bar">
+                <div>
+                    <h3 style="margin-bottom: 2px;"><i class="ti ti-terminal-2" aria-hidden="true" style="color: var(--primary);"></i> Activity logs</h3>
+                    <p style="color: var(--text-muted); font-size: 0.85rem; margin: 0;">Audit trail, AI inference timings and security events.</p>
+                </div>
+                <div style="display: flex; gap: 0.5rem;">
+                    <button class="btn btn-secondary btn-sm" onclick="purgeLogs()" style="color: var(--danger);"><i class="ti ti-trash" aria-hidden="true"></i>Purge old health logs</button>
+                    <button class="btn btn-secondary btn-sm" id="toggleLogsBtn" onclick="toggleLogs()">Expand recent logs</button>
+                </div>
+            </div>
+            
+            <div class="logs-wrapper">
+                <div class="logs-content" id="logsContainer">
+                    <div class="muted" style="padding: 1rem;">Loading system logs…</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. User Management (Includes Clients & Counselors & Deactivation) -->
+        <section class="card" style="margin-bottom: 24px;">
+            <div class="section-title-bar">
+                <div>
+                    <h3 style="margin-bottom: 2px;"><i class="ti ti-user-cog" aria-hidden="true" style="color: var(--primary);"></i> Users</h3>
+                    <p style="color: var(--text-muted); font-size: 0.85rem; margin: 0;">View, suspend and reactivate accounts across all roles.</p>
+                </div>
+                <button class="btn btn-sm" onclick="openAddCounselor()"><i class="ti ti-user-plus" aria-hidden="true"></i>Add counselor</button>
+            </div>
+
+            <!-- Role Filter Tabs -->
+            <div class="tab-group" id="userTabs">
+                <button class="tab-btn active" onclick="filterUsers('all', this)">All (<span id="countAll">0</span>)</button>
+                <button class="tab-btn" onclick="filterUsers('Client', this)">Clients (<span id="countClients">0</span>)</button>
+                <button class="tab-btn" onclick="filterUsers('Counselor', this)">Counselors (<span id="countCounselors">0</span>)</button>
+            </div>
+
+            <div class="table-wrap">
+                <table class="user-table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                            <th>Details</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="userListBody">
+                        <tr><td colspan="6" class="empty-state">Loading users…</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 3. Session Feedback & Reviews -->
+        <section class="card">
+            <div class="section-title-bar">
+                <div>
+                    <h3 style="margin-bottom: 2px;"><i class="ti ti-star" aria-hidden="true" style="color: var(--primary);"></i> Session feedback</h3>
+                    <p style="color: var(--text-muted); font-size: 0.85rem; margin: 0;">Client ratings and comments on their sessions.</p>
+                </div>
+                <span class="badge" id="feedbackCountBadge">0 reviews</span>
+            </div>
+
+            <div class="report-grid" id="feedbackContainer">
+                <p class="feedback-empty">Loading feedback…</p>
+            </div>
+        </section>
+
+        <!-- Add a counselor account (counselors cannot self-register) -->
+        <div id="addCounselorModal" class="modal">
+            <div class="modal-content" style="max-width: 600px;">
+                <div class="modal-header">
+                    <h3>Add counselor</h3>
+                    <button class="close-btn" type="button" aria-label="Close" onclick="closeAddCounselor()"><i class="ti ti-x" aria-hidden="true"></i></button>
+                </div>
+                <p class="muted" style="font-size: 0.86rem; margin-bottom: 14px;">The counselor signs in with this email and starting password, and can change the password from their profile.</p>
+                <form id="addCounselorForm" autocomplete="off">
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label for="acName">Full name *</label>
+                            <input type="text" id="acName" maxlength="255" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="acEmail">Email *</label>
+                            <input type="email" id="acEmail" maxlength="254" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="acPassword">Starting password *</label>
+                            <div style="display: flex; gap: 6px;">
+                                <input type="text" id="acPassword" minlength="8" required spellcheck="false" autocomplete="new-password" style="flex: 1; min-width: 0;">
+                                <button type="button" class="btn btn-secondary btn-sm" onclick="generateCounselorPassword()" title="Create a random 12-character password">Generate</button>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="acPhone">Phone</label>
+                            <input type="tel" id="acPhone" maxlength="50">
+                        </div>
+                        <div class="form-group">
+                            <label for="acSpecialization">Specialisation *</label>
+                            <input type="text" id="acSpecialization" maxlength="255" required placeholder="e.g. CBT, anxiety, depression">
+                        </div>
+                        <div class="form-group">
+                            <label for="acYears">Years of experience</label>
+                            <input type="number" id="acYears" min="0" max="60" step="1">
+                        </div>
+                        <div class="form-group">
+                            <label for="acQualification">Qualification</label>
+                            <input type="text" id="acQualification" maxlength="255" placeholder="e.g. MSc Clinical Psychology">
+                        </div>
+                        <div class="form-group">
+                            <label for="acLicense">Licence number</label>
+                            <input type="text" id="acLicense" maxlength="100">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="acBio">Short bio</label>
+                        <textarea id="acBio" maxlength="2000" rows="3" placeholder="Shown to clients when they choose a counselor"></textarea>
+                    </div>
+                    <p class="muted" style="font-size: 0.78rem; margin: -4px 0 12px;">Specialisation and experience are used to rank counselors when clients look for one.</p>
+                    <div class="error-message" id="acError" role="alert"></div>
+                    <button type="submit" class="btn" id="acSubmit" style="width: 100%;"><i class="ti ti-user-plus" aria-hidden="true"></i>Create counselor account</button>
+                </form>
+            </div>
+        </div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+        let allUsersData = [];
+        let isLogsExpanded = false;
+
+        // ---- Add counselor ----
+        function openAddCounselor() {
+            document.getElementById('addCounselorForm').reset();
+            document.getElementById('acError').style.display = 'none';
+            document.getElementById('addCounselorModal').style.display = 'flex';
+            document.getElementById('acName').focus();
+        }
+
+        function closeAddCounselor() {
+            document.getElementById('addCounselorModal').style.display = 'none';
+        }
+
+        // Random 12-character starting password (no look-alike characters such as 0/O or 1/l)
+        function generateCounselorPassword() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%';
+            const values = crypto.getRandomValues(new Uint32Array(12));
+            document.getElementById('acPassword').value = Array.from(values, v => chars[v % chars.length]).join('');
+        }
+
+        document.getElementById('addCounselorForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const errorBox = document.getElementById('acError');
+            const showError = (msg) => { errorBox.textContent = msg; errorBox.style.display = 'block'; };
+            errorBox.style.display = 'none';
+            const value = (id) => document.getElementById(id).value.trim();
+            const password = document.getElementById('acPassword').value;
+            if (password.length < 8) return showError('The starting password must be at least 8 characters.');
+
+            const payload = {
+                name: value('acName'), email: value('acEmail'), password,
+                phone_number: value('acPhone'), specialization: value('acSpecialization'),
+                years_experience: value('acYears'), qualification: value('acQualification'),
+                license_number: value('acLicense'), bio: value('acBio')
+            };
+            const btn = document.getElementById('acSubmit');
+            btn.disabled = true;
+            try {
+                const res = await fetch('/api/admin/counselors', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || data.status !== 'success') {
+                    return showError(data.message || 'The counselor account could not be created.');
+                }
+                closeAddCounselor();
+                alert(`${data.message}\n\nShare the email and starting password with the counselor privately. They can change the password from their profile.`);
+                loadUsers();
+            } catch (err) {
+                showError("Couldn't reach the server. Check your connection and try again.");
+            } finally {
+                btn.disabled = false;
+            }
+        });
+
+        document.getElementById('addCounselorModal').addEventListener('click', (e) => {
+            if (e.target.id === 'addCounselorModal') closeAddCounselor();
+        });
+
+        async function loadSystemLogs() {
+            try {
+                const res = await fetch('/api/admin/logs');
+                const data = await res.json();
+                const container = document.getElementById('logsContainer');
+
+                if (data.logs && data.logs.length > 0) {
+                    container.innerHTML = data.logs.map(log => {
+                        const lvl = log.level ? log.level.toUpperCase() : 'INFO';
+                        const isAlert = (lvl === 'WARN' || lvl === 'WARNING' || lvl === 'ERROR' || lvl === 'CRITICAL');
+                        const rowClass = isAlert ? 'log-row error' : 'log-row';
+                        const tagClass = lvl === 'ERROR' ? 'log-tag error' : (lvl.startsWith('WARN') ? 'log-tag warn' : 'log-tag info');
+                        
+                        return `
+                            <div class="${rowClass}">
+                                <span class="log-time">${log.timestamp ? '[' + escapeHtml(log.timestamp) + ']' : ''}</span>
+                                <span class="${tagClass}">[${lvl}]</span>
+                                <span class="log-msg">${escapeHtml(log.message)}</span>
+                            </div>
+                        `;
+                    }).join('');
+                } else {
+                    container.innerHTML = '<div style="padding: 1rem; color: var(--text-muted);">No recent logs recorded.</div>';
+                }
+            } catch (e) {
+                console.error('Error fetching logs:', e);
+                document.getElementById('logsContainer').innerHTML = '<div style="padding: 1rem; color: var(--danger);">Failed to load system logs.</div>';
+            }
+        }
+
+        function toggleLogs() {
+            const container = document.getElementById('logsContainer');
+            const btn = document.getElementById('toggleLogsBtn');
+            isLogsExpanded = !isLogsExpanded;
+
+            if (isLogsExpanded) {
+                container.classList.add('expanded');
+                btn.textContent = 'Collapse logs';
+            } else {
+                container.classList.remove('expanded');
+                btn.textContent = 'Expand recent logs';
+            }
+        }
+
+        async function purgeLogs() {
+            if (!confirm('Purge historical health logs older than 7 days?')) return;
+            const res = await fetch('/api/admin/purge_logs', { method: 'POST' });
+            const data = await res.json();
+            alert(data.message || 'Health logs purged.');
+            loadSystemLogs();
+        }
+
+        async function loadUsers() {
+            try {
+                const res = await fetch('/api/admin/users');
+                const data = await res.json();
+                allUsersData = data.users || [];
+
+                const totalUsers = allUsersData.length;
+                const counselors = allUsersData.filter(u => u.role === 'Counselor');
+                const clients = allUsersData.filter(u => u.role === 'Client');
+                const highRiskClients = clients.filter(u => u.risk_level === 'Severe' || u.risk_level === 'Moderate');
+
+                document.getElementById('statUsersCount').textContent = totalUsers;
+                document.getElementById('statCounselorsCount').textContent = counselors.length;
+                document.getElementById('statHighRiskCount').textContent = highRiskClients.length;
+
+                document.getElementById('countAll').textContent = totalUsers;
+                document.getElementById('countClients').textContent = clients.length;
+                document.getElementById('countCounselors').textContent = counselors.length;
+
+                renderUserTable(allUsersData);
+            } catch (e) {
+                console.error('Error fetching users:', e);
+                document.getElementById('userListBody').innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--danger); padding: 1.5rem;">Failed to load users.</td></tr>';
+            }
+        }
+
+        function renderUserTable(users) {
+            const tbody = document.getElementById('userListBody');
+            if (!users || users.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 1.5rem; color: var(--text-muted);">No users found in this category.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = users.map(user => {
+                const roleLower = (user.role || 'client').toLowerCase();
+                let roleBadgeClass = `badge role-${roleLower}`;
+                let detailsCol = '';
+                let actionCol = '';
+
+                if (user.role === 'Client') {
+                    const risk = user.risk_level || 'Minimal';
+                    detailsCol = `<span class="badge ${risk.toLowerCase()}">Risk: ${risk}</span>`;
+                    actionCol = `<a href="/client/${user.client_id}" class="btn btn-secondary btn-sm"><i class="ti ti-user-search" aria-hidden="true"></i>View</a>`;
+                } else if (user.role === 'Counselor') {
+                    const spec = user.specialization || 'General Counseling';
+                    const avail = user.availability || 'Available';
+                    detailsCol = `<span style="font-size: 0.85rem; color: var(--text-main); font-weight: 500;">${spec}</span> <span class="badge available" style="font-size: 0.75rem; margin-left: 0.4rem;">${avail}</span>`;
+                    actionCol = `<span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 500;">Active Clinician</span>`;
+                } else {
+                    detailsCol = `<span style="font-size: 0.85rem; color: var(--text-muted);">System Admin</span>`;
+                    actionCol = `<span style="font-size: 0.8rem; color: var(--text-muted);">Admin</span>`;
+                }
+
+                const statusBadge = user.status === 'Active' ? 'badge minimal' : 'badge severe';
+
+                // Account governance action (Suspend/Activate)
+                let statusAction = '';
+                if (user.role !== 'Admin') {
+                    if (user.status === 'Active') {
+                        statusAction = `<button class="btn btn-secondary btn-sm" style="color: var(--danger);" onclick="setUserStatus(${user.user_id}, 'Suspended')">Suspend</button>`;
+                    } else {
+                        statusAction = `<button class="btn btn-secondary btn-sm" style="color: #047857;" onclick="setUserStatus(${user.user_id}, 'Active')">Reactivate</button>`;
+                    }
+                }
+
+                return `
+                    <tr>
+                        <td style="font-weight: 600;">${escapeHtml(user.name)}</td>
+                        <td class="muted" style="font-size: 0.86rem;">${escapeHtml(user.email)}</td>
+                        <td><span class="${roleBadgeClass}">${user.role}</span></td>
+                        <td><span class="${statusBadge}">${user.status || 'Active'}</span></td>
+                        <td>${detailsCol}</td>
+                        <td>
+                            <div style="display: flex; gap: 0.4rem; align-items: center;">
+                                ${actionCol}
+                                ${statusAction}
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        async function setUserStatus(userId, status) {
+            if (!confirm(`Are you sure you want to set this user's account status to ${status}?`)) return;
+            const res = await fetch(`/api/admin/user/${userId}/status`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status })
+            });
+            if (!res.ok) {
+                const data = await res.json().catch(() => ({}));
+                alert(data.message || 'Could not change this account status.');
+            }
+            loadUsers();
+        }
+
+        function filterUsers(role, tabElement) {
+            document.querySelectorAll('#userTabs .tab-btn').forEach(btn => btn.classList.remove('active'));
+            tabElement.classList.add('active');
+
+            if (role === 'all') {
+                renderUserTable(allUsersData);
+            } else {
+                const filtered = allUsersData.filter(u => u.role === role);
+                renderUserTable(filtered);
+            }
+        }
+
+        async function loadFeedback() {
+            try {
+                const res = await fetch('/api/reports/feedback');
+                const data = await res.json();
+                const container = document.getElementById('feedbackContainer');
+                const countBadge = document.getElementById('feedbackCountBadge');
+
+                if (data.reports && data.reports.length > 0) {
+                    countBadge.textContent = `${data.reports.length} review${data.reports.length > 1 ? 's' : ''}`;
+                    container.innerHTML = data.reports.map(report => {
+                        const rating = Number(report.feedback_rating) || 0;
+                        const stars = rating ? '★'.repeat(rating) + '☆'.repeat(Math.max(0, 5 - rating)) : 'No rating';
+                        return `
+                            <div class="card glass report-card">
+                                <div style="display: flex; justify-content: space-between; align-items: baseline;">
+                                    <strong>${escapeHtml(report.client_name)}</strong>
+                                    <span class="stars">${stars}</span>
+                                </div>
+                                <div style="font-size: 0.8rem; color: var(--text-muted); display: flex; justify-content: space-between; margin-top: 0.2rem;">
+                                    <span>Counselor: <strong>${escapeHtml(report.counselor_name || 'Unknown')}</strong></span>
+                                    <span>Date: ${escapeHtml(report.appoint_date || 'Not scheduled')}</span>
+                                </div>
+                                <div style="margin-top: 0.5rem; background: var(--primary-soft); padding: 0.75rem 1rem; border-radius: 0.5rem; white-space: pre-line; font-size: 0.9rem; color: var(--text-main); font-style: italic; border-left: 3px solid var(--primary);">"${escapeHtml(report.feedback_comment || 'No written comment provided.')}"</div>
+                                <div style="display: flex; justify-content: flex-end; margin-top: 0.5rem;">
+                                    <button class="btn btn-secondary btn-sm" style="color: var(--danger);" onclick="deleteFeedback(${report.feedback_id})">Delete Review</button>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                } else {
+                    countBadge.textContent = '0 reviews';
+                    container.innerHTML = '<p class="feedback-empty">No previous feedback submissions found.</p>';
+                }
+            } catch (e) {
+                console.error('Error fetching feedback:', e);
+                document.getElementById('feedbackContainer').innerHTML = '<p class="feedback-empty" style="color: var(--danger);">Failed to load feedback records.</p>';
+            }
+        }
+
+        async function deleteFeedback(feedbackId) {
+            if (!confirm('Are you sure you want to delete this feedback review?')) return;
+            await fetch(`/api/feedback/delete/${feedbackId}`, { method: 'POST' });
+            loadFeedback();
+        }
+
+        window.onclick = (e) => {
+        };
+
+        // Share of stored health probes (last 30 days) that found every component operational
+        async function loadUptimeTile() {
+            const el = document.getElementById('statUptime');
+            try {
+                const res = await fetch('/api/admin/uptime_stats');
+                const data = await res.json();
+                const summary = data.summary || {};
+                el.textContent = summary.overall_uptime || 'Not measured';
+                if (summary.uptime_basis) el.title = summary.uptime_basis;
+            } catch (e) {
+                el.textContent = 'Unavailable';
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadSystemLogs();
+            loadUsers();
+            loadFeedback();
+            loadUptimeTile();
+        });
+    </script>
+{% endblock %}

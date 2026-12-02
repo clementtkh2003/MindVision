@@ -1,0 +1,85 @@
+{
+  "rules": "see the docstring of severity_calibration.py",
+  "held_out": [
+    {
+      "offsets": {
+        "Minimal": 0.8,
+        "Mild": -0.4,
+        "Moderate": 1.0,
+        "Severe": -1.0
+      },
+      "macro_f1": [
+        0.3869,
+        0.4612
+      ],
+      "case_share_expert_moderate_or_severe": [
+        0.5783,
+        0.6272
+      ],
+      "case_share_expert_severe": [
+        0.6168,
+        0.6108
+      ],
+      "n": 2264,
+      "n_moderate_or_severe": 1309,
+      "n_severe": 167,
+      "checks": {
+        "macro_f1_higher": true,
+        "case_share_within_1_point": true,
+        "severe_case_share_not_lower": false
+      }
+    },
+    {
+      "offsets": {
+        "Minimal": 0.8,
+        "Mild": -1.1,
+        "Moderate": 1.2,
+        "Severe": -0.7
+      },
+      "macro_f1": [
+        0.386,
+        0.4485
+      ],
+      "case_share_expert_moderate_or_severe": [
+        0.6121,
+        0.6682
+      ],
+      "case_share_expert_severe": [
+        0.6648,
+        0.6477
+      ],
+      "n": 2263,
+      "n_moderate_or_severe": 1284,
+      "n_severe": 176,
+      "checks": {
+        "macro_f1_higher": true,
+        "case_share_within_1_point": true,
+        "severe_case_share_not_lower": false
+      }
+    }
+  ],
+  "final_offsets": {
+    "Minimal": 1.1,
+    "Mild": 0.0,
+    "Moderate": 1.3,
+    "Severe": -0.7
+  },
+  "whole_validation_in_sample": {
+    "macro_f1": [
+      0.3867,
+      0.475
+    ],
+    "case_share_expert_moderate_or_severe": [
+      0.5951,
+      0.6244
+    ],
+    "case_share_expert_severe": [
+      0.6414,
+      0.5918
+    ],
+    "n": 4527,
+    "n_moderate_or_severe": 2593,
+    "n_severe": 343
+  },
+  "keep": false
+}

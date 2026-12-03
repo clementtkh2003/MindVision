@@ -1,16 +1,21 @@
 """
 Decides whether the severity-rebalanced candidate (run 6) may replace the deployed model (run 4).
 
-WHAT CHANGED (one variable): the training data. build_severity_data.py adds the DepSign training posts rated
-"moderate" that the 2,500-post cap in profiling_data.py left out (after the same cleaning and de-duplication),
-except any text already in the old training, validation or test files. The validation and test files are the
-same files as run 4's, and the training recipe (3 epochs, batch 16, Adam 3e-5, class weights, 128 tokens) is
-unchanged. Reason: Moderate is about half of the validation and test severity rows but a quarter of training,
-and the severity head over-calls Severe (validation F1 0.27) - see severity_calibration_check.json.
+WHAT CHANGED (one variable): the severity training data (build_severity_data.py, dataset/processed_profiler_v2_sev):
+  - the DepSign training posts rated "moderate" that the 2,500-post cap in profiling_data.py left out (386 after the
+    same cleaning and de-duplication, skipping any text already in run 4's files), and
+  - two thirds of the DepSign development posts in run 4's validation file (stratified by level, seed 42).
+The other third and the DepSeverity validation posts stay as validation; the test file is run 4's, unchanged; the type
+rows and the training recipe (3 epochs, batch 16, Adam 3e-5, class weights, 128 tokens) are unchanged. Reason: Moderate
+is about half of the validation and test severity rows but a quarter of training, and the head over-calls Severe
+(validation F1 0.27; see severity_calibration_check.json). (First version of this rule, commit 7625467, added only the
+386 capped posts; revised before any training because so few posts were left after de-duplication.)
 
 RULES, written on 3 Dec 2026 before the candidate was trained:
-  Data       the validation split only (dataset/processed_profiler_v2/val.csv), read the app's way (overlapping windows
-             of the model's max_len, type probabilities averaged, severity from the most severe window).
+  Data       the new validation file only (dataset/processed_profiler_v2_sev/val.csv: rows of run 4's validation file
+             that neither model trained on), read the app's way (overlapping windows of the model's max_len, type
+             probabilities averaged, severity from the most severe window). Run 4's probabilities are its cached
+             validation_probabilities.npz rows for the same posts (column old_row).
   Paired bootstrap over posts, 2,000 resamples, seed 42, 95% CI of candidate minus run 4.
   Keep the candidate only if ALL hold:
     1. severity macro-F1                  the CI lies entirely above 0
@@ -61,10 +66,14 @@ def head_cases(sev, dep):
 
 def main():
     cand_dir = os.path.abspath(sys.argv[1])
-    val = pd.read_csv(os.path.join(OUT, 'val.csv'))
-    texts = val.text.astype(str).tolist()
-    ta, sa, sec_a = probabilities(DEPLOYED, texts)
-    tb, sb, sec_b = probabilities(cand_dir, texts)
+    val = pd.read_csv(os.path.join(os.path.dirname(OUT), 'processed_profiler_v2_sev', 'val.csv'))
+    old_val = pd.read_csv(os.path.join(OUT, 'val.csv'))
+    # Run 4: its cached app-path probabilities for the same posts (the old validation file, same order)
+    ta_all, sa_all, sec_a = probabilities(DEPLOYED, old_val.text.astype(str).tolist())
+    assert (old_val.text.values[val.old_row.values] == val.text.values).all(), 'old_row does not match'
+    ta, sa = ta_all[val.old_row.values], sa_all[val.old_row.values]
+    # Candidate: computed on the new validation file (cached in its own folder)
+    tb, sb, sec_b = probabilities(cand_dir, val.text.astype(str).tolist())
 
     tr, sr = val.type.values >= 0, val.severity.values >= 0
     yt, ys = val.type.values[tr], val.severity.values[sr]

@@ -121,6 +121,7 @@ def main():
     ap.add_argument('--lr', type=float, default=3e-5)
     ap.add_argument('--limit', type=int, default=0, help='use only this many rows per split (smoke test)')
     ap.add_argument('--out', default=DEFAULT_OUT)
+    ap.add_argument('--data', default=DATA_DIR, help='folder with train.csv, val.csv and test.csv')
     ap.add_argument('--skip-test', action='store_true', help='do not score the test split (candidate models)')
     ap.add_argument('--ckpt-every', type=int, default=200, help='steps between checkpoints')
     ap.add_argument('--resume', action='store_true', help='continue from the last checkpoint in --out')
@@ -137,7 +138,8 @@ def main():
         with open(log_path, 'a', encoding='utf-8') as f:
             f.write(line + '\n')
 
-    splits = {n: pd.read_csv(os.path.join(DATA_DIR, f'{n}.csv')) for n in ('train', 'val', 'test')}
+    splits = {n: pd.read_csv(os.path.join(args.data, f'{n}.csv')) for n in ('train', 'val', 'test')}
+    log(f'data: {os.path.abspath(args.data)}')
     if args.limit:
         splits = {n: d.head(args.limit) for n, d in splits.items()}
     log(f'rows: ' + ', '.join(f'{n} {len(d)}' for n, d in splits.items()) + f'; epochs {args.epochs}, batch {args.batch}, max_len {args.max_len}')

@@ -11,28 +11,28 @@
     },
     "with_flag": {
       "recall": 0.9522,
-      "precision": 0.6105,
-      "false_alarm_rate": 0.8599
+      "precision": 0.6092,
+      "false_alarm_rate": 0.8647
     }
   },
   "opens_triage_any_type": {
     "without_flag": {
-      "recall": 0.884,
-      "precision": 0.6443,
-      "false_alarm_rate": 0.6908
+      "recall": 0.8737,
+      "precision": 0.6481,
+      "false_alarm_rate": 0.6715
     },
     "with_flag": {
-      "recall": 0.9625,
-      "precision": 0.6026,
-      "false_alarm_rate": 0.8986
+      "recall": 0.9693,
+      "precision": 0.6068,
+      "false_alarm_rate": 0.8889
     }
   },
   "detected_by_label_with_flag": {
-    "Supportive": 0.8704,
-    "Ideation": 0.9298,
-    "Behavior": 0.974,
+    "Supportive": 0.8519,
+    "Ideation": 0.924,
+    "Behavior": 0.987,
     "Attempt": 1.0,
-    "Indicator": 0.8485
+    "Indicator": 0.8788
   },
   "detected_by_label_without_flag": {
     "Supportive": 0.5185,

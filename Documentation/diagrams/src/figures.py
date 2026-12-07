@@ -90,13 +90,13 @@ FIGS.append(build('fig5_6_dataset_pipeline', 450, [
     box(10, 286, 290, 72, 'DepSeverity (Naseem et al., 2022)', ['Minimal / Mild / Moderate / Severe'], 'blue', 13),
     box(10, 366, 290, 72, 'DepSign (LT-EDI 2022)', ['Not depressed / Moderate / Severe'], 'blue', 13),
     box(340, 30, 265, 140, 'Cleaning', ['HTML entities, links and forum names', 'removed; contractions written out,', 'punctuation removed (same code as', 'the app); texts under 5 words dropped;', 'duplicates and conflicting labels removed'], 'grey', 12.5),
-    box(340, 195, 265, 205, 'Labels', ['Type rows: 13 types, about 3,000', 'texts per type (Stress fewer);', 'Sarkar Stress / Normal posts that', 'DepSeverity rates moderate or', 'severe are trained as Depression', '(577); mild ones are left out (281)', 'Severity rows: 4 levels', '(DepSign "moderate" capped)'], 'grey', 12.5, flow=False),
-    box(645, 30, 263, 140, 'Stratified split', ['80% / 10% / 10% by label', '(DepSign keeps its official', 'dev and test sets); no text in', 'both training and evaluation'], 'lavender', 13),
-    box(645, 210, 263, 160, 'Final data', ['Training: 34,536 rows', 'Validation: 8,093 rows', 'Test: 7,004 rows', 'Each row has a type OR', 'a severity label'], 'green', 13.5, flow=False),
+    box(340, 195, 265, 225, 'Labels', ['Type rows: 13 types, about 3,000', 'texts per type (Stress fewer);', 'Sarkar Stress / Normal posts that', 'DepSeverity rates moderate or', 'severe are trained as Depression', '(577); mild ones are left out (281)', 'Severity rows: 4 levels (DepSign', '"moderate" capped at 2,500, plus', '386 of the rest for the sixth run)'], 'grey', 12.5, flow=False),
+    box(645, 30, 263, 160, 'Stratified split', ['80% / 10% / 10% by label', '(DepSign keeps its official test', 'set; 2/3 of its dev set is used', 'for training); no text in both', 'training and evaluation'], 'lavender', 13),
+    box(645, 230, 263, 160, 'Final data', ['Training: 37,788 rows', 'Validation: 5,227 rows', 'Test: 7,004 rows', 'Each row has a type OR', 'a severity label'], 'green', 13.5, flow=False),
 ], [
     arrow(300, 66, 338, 80), arrow(300, 158, 338, 130), arrow(300, 247, 338, 150),
     arrow(300, 322, 338, 300), arrow(300, 402, 338, 340),
-    arrow(472, 170, 472, 193), arrow(605, 297, 643, 140), arrow(776, 170, 776, 208),
+    arrow(472, 170, 472, 193), arrow(605, 307, 643, 150), arrow(776, 190, 776, 228),
 ], [note(10, 6, 400, 'Sources (all in the project dataset folder)', 13, bold=True)]))
 
 # ---------------- Figure 5.7: text to model input (backend/text_cleaning.py, risk_analyzer.py, train_profiling_model.py) ----------------

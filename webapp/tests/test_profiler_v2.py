@@ -264,6 +264,33 @@ try:
     check('stated suicidal thoughts stay Severe, not Moderate', sr['tier'] == 'Severe', sr)
     check('no probabilities (model missing): no flag and no error', build_profile(plain)['overall']['tier'] == 'Minimal')
 
+    # GAD-7 items 1, 2 and 6 in plain wording (all three were missed in the report's mixed depression/anxiety journal)
+    from clinical_standards import ANXIETY_ITEMS, match_items, sentences
+    def gad_item(key, text):
+        return key in match_items(sentences(text), [i for i in ANXIETY_ITEMS if i[0] == key])
+    check('GAD-7 item 1: "on edge" after another feeling ("restless and on edge") is found',
+          gad_item('nervous', 'I feel restless and on edge.') and gad_item('nervous', "I'm tired and anxious."))
+    check('GAD-7 item 1: a denied or absent feeling is not counted',
+          not gad_item('nervous', "I don't feel tired and anxious.") and not gad_item('nervous', 'I feel calm and not anxious.'))
+    worry = ["I can't stop or control the worrying.", "I cannot control my worries.", "My worrying is out of control."]
+    check('GAD-7 item 2: "can\'t stop or control the worrying" and similar are found',
+          all(gad_item('uncontrolled_worry', t) for t in worry), [t for t in worry if not gad_item('uncontrolled_worry', t)])
+    check('GAD-7 item 2: worry the client can control is not counted',
+          not any(gad_item('uncontrolled_worry', t) for t in ["I can stop worrying when I go for a walk.",
+                                                              "My worrying is under control now."]))
+    irritable = ["I get irritable over small things.", "I've been feeling irritable lately.", "I get annoyed by every little thing."]
+    check('GAD-7 item 6: first-person irritability without "so"/"very" is found',
+          all(gad_item('irritable', t) for t in irritable), [t for t in irritable if not gad_item('irritable', t)])
+    not_irritable = ["I'm not irritable.", "I don't get irritable anymore.", "My boss is irritable today.",
+                     "I never get annoyed by small things."]
+    check('GAD-7 item 6: denied or someone else\'s irritability is not counted',
+          not any(gad_item('irritable', t) for t in not_irritable), [t for t in not_irritable if gad_item('irritable', t)])
+    ax = next((x for x in build_profile("I can't stop or control the worrying. I get irritable over small things.")['profiles']
+               if x['type'] == 'Anxiety'), None)
+    check('the two items together grade Anxiety Mild with both quoted',
+          ax and ax['tier'] == 'Mild' and {'Not able to stop or control worrying', 'Easily annoyed or irritable'}
+          <= {e['item'] for e in ax['evidence']}, ax)
+
     from werkzeug.security import generate_password_hash
     with db().cursor() as c:
         c.execute("""INSERT INTO User (user_full_name, user_email, user_password, user_role, user_account_status, user_email_verified)

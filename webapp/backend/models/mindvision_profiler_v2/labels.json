@@ -1,6 +1,6 @@
 {
   "model": "MindVision profiling model v2",
-  "version": "2.0",
+  "version": "2.1",
   "base_model": "distilbert-base-uncased",
   "type_labels": [
     "Normal",
@@ -24,42 +24,37 @@
     "Severe"
   ],
   "max_len": 128,
-  "trained_at": "2026-11-27T14:11:53",
-  "training_minutes": 172.8,
+  "trained_at": "2026-12-03T15:36:38",
+  "training_minutes": 193.7,
   "epochs": 3,
-  "best_epoch": 3,
+  "best_epoch": 2,
   "rows": {
-    "train": 34536,
-    "val": 8093,
+    "train": 37788,
+    "val": 5227,
     "test": 7004
   },
   "validation_history": [
     {
-      "type_accuracy": 0.7291082445316882,
-      "type_macro_f1": 0.7177958362855145,
-      "severity_accuracy": 0.5571018334437817,
-      "severity_macro_f1": 0.40814048601382935,
+      "type_accuracy": 0.7389231632080763,
+      "type_macro_f1": 0.7248930776659457,
+      "severity_accuracy": 0.6026490066225165,
+      "severity_macro_f1": 0.4619808887100148,
       "epoch": 1
     },
     {
-      "type_accuracy": 0.7523836231071228,
-      "type_macro_f1": 0.7378793798466229,
-      "severity_accuracy": 0.39739341727413297,
-      "severity_macro_f1": 0.31092938810357534,
+      "type_accuracy": 0.766404935501963,
+      "type_macro_f1": 0.7525559805714906,
+      "severity_accuracy": 0.654425045153522,
+      "severity_macro_f1": 0.5340018790160794,
       "epoch": 2
     },
     {
-      "type_accuracy": 0.7675266404935502,
-      "type_macro_f1": 0.752088156540861,
-      "severity_accuracy": 0.5255135851557323,
-      "severity_macro_f1": 0.40881268697221107,
+      "type_accuracy": 0.7742568704430735,
+      "type_macro_f1": 0.7600058258834402,
+      "severity_accuracy": 0.6225165562913907,
+      "severity_macro_f1": 0.5181717743879497,
       "epoch": 3
     }
   ],
-  "test": {
-    "type_accuracy": 0.7674678591391839,
-    "type_macro_f1": 0.7522772684178963,
-    "severity_accuracy": 0.5224751897256276,
-    "severity_macro_f1": 0.39926507008391054
-  }
+  "test": null
 }

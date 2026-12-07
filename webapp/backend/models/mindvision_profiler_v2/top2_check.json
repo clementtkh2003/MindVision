@@ -1,0 +1,163 @@
+{
+  "model_version": "2.1",
+  "test_type_rows": 3578,
+  "top1_accuracy": 0.768,
+  "top2_accuracy": 0.858,
+  "posts_with_2plus_types_shown": {
+    "n": 1001,
+    "share": 0.2798
+  },
+  "posts_with_3plus_types_shown": {
+    "n": 200,
+    "share": 0.0559
+  },
+  "second_type_probability_median": 0.0317,
+  "first_type_probability_median": 0.9171,
+  "true_type_second": {
+    "n": 322,
+    "share": 0.09
+  },
+  "true_type_second_and_shown": {
+    "n": 242,
+    "share_of_true_type_second": 0.7516
+  },
+  "most_common_shown_pairs": [
+    {
+      "pair": [
+        "Depression",
+        "Suicidal risk"
+      ],
+      "posts": 341
+    },
+    {
+      "pair": [
+        "Bipolar",
+        "Psychosis"
+      ],
+      "posts": 64
+    },
+    {
+      "pair": [
+        "Depression",
+        "Stress"
+      ],
+      "posts": 45
+    },
+    {
+      "pair": [
+        "Depression",
+        "Personality disorder"
+      ],
+      "posts": 32
+    },
+    {
+      "pair": [
+        "Eating disorder",
+        "Normal"
+      ],
+      "posts": 26
+    },
+    {
+      "pair": [
+        "ADHD",
+        "Autism"
+      ],
+      "posts": 23
+    },
+    {
+      "pair": [
+        "ADHD",
+        "Bipolar"
+      ],
+      "posts": 22
+    },
+    {
+      "pair": [
+        "Anxiety",
+        "Stress"
+      ],
+      "posts": 20
+    }
+  ],
+  "true_type_second_most_common": [
+    {
+      "true_type": "Depression",
+      "first_type": "Suicidal risk",
+      "posts": 63
+    },
+    {
+      "true_type": "Suicidal risk",
+      "first_type": "Depression",
+      "posts": 32
+    },
+    {
+      "true_type": "Bipolar",
+      "first_type": "Psychosis",
+      "posts": 13
+    },
+    {
+      "true_type": "Depression",
+      "first_type": "Stress",
+      "posts": 11
+    },
+    {
+      "true_type": "Normal",
+      "first_type": "Eating disorder",
+      "posts": 9
+    },
+    {
+      "true_type": "Psychosis",
+      "first_type": "Bipolar",
+      "posts": 8
+    },
+    {
+      "true_type": "Autism",
+      "first_type": "Normal",
+      "posts": 7
+    },
+    {
+      "true_type": "PTSD",
+      "first_type": "Psychosis",
+      "posts": 6
+    }
+  ],
+  "example_journal": {
+    "text": "For the past month I have felt down nearly every day and I've lost interest in the things I used to enjoy. I feel tired all the time and I can't concentrate at work. I also worry constantly about everything and I can't stop or control the worrying. I feel restless and on edge, and I get irritable over small things.",
+    "overall_tier": "Moderate",
+    "primary_type": "Depression",
+    "shown_types": [
+      {
+        "type": "Depression",
+        "probability": 0.4551,
+        "tier": "Moderate",
+        "standard_level": "Moderate (text severity model)",
+        "evidence_items": [
+          "Depressed mood",
+          "Loss of interest or pleasure",
+          "Low energy or tiredness",
+          "Poor concentration"
+        ]
+      },
+      {
+        "type": "Anxiety",
+        "probability": 0.2376,
+        "tier": "Moderate",
+        "standard_level": "Moderate: symptoms affect daily life or several symptoms present",
+        "evidence_items": [
+          "Feeling nervous, anxious or on edge",
+          "Not able to stop or control worrying",
+          "Worrying too much about different things",
+          "So restless it is hard to sit still",
+          "Easily annoyed or irritable"
+        ]
+      },
+      {
+        "type": "Stress",
+        "probability": 0.1765,
+        "tier": "Minimal",
+        "standard_level": "Below the symptom threshold",
+        "evidence_items": []
+      }
+    ]
+  }
+}

@@ -43,3 +43,6 @@ Documentation/Presentation/
 
 # Encrypted client records kept for recovery (data, not code)
 webapp/recovery/
+
+# Dated copies of a deployed model (same files as the model folder they were copied from)
+webapp/backend/models/*_backup_*/

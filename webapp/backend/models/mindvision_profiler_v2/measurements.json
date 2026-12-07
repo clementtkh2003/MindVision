@@ -2,55 +2,55 @@
   "latency": {
     "short (4 words)": {
       "model": {
-        "mean_ms": 70.62,
-        "min_ms": 66.43,
-        "max_ms": 77.58,
-        "p95_ms": 74.57,
+        "mean_ms": 71.55,
+        "min_ms": 59.67,
+        "max_ms": 102.6,
+        "p95_ms": 92.28,
         "n": 50
       },
       "full_pipeline": {
-        "mean_ms": 66.26,
-        "min_ms": 58.83,
-        "max_ms": 78.52,
-        "p95_ms": 76.53,
+        "mean_ms": 65.24,
+        "min_ms": 58.31,
+        "max_ms": 80.24,
+        "p95_ms": 72.5,
         "n": 50
       }
     },
     "medium (16 words)": {
       "model": {
-        "mean_ms": 67.1,
-        "min_ms": 64.57,
-        "max_ms": 72.31,
-        "p95_ms": 70.76,
+        "mean_ms": 84.86,
+        "min_ms": 72.96,
+        "max_ms": 107.33,
+        "p95_ms": 96.76,
         "n": 50
       },
       "full_pipeline": {
-        "mean_ms": 67.09,
-        "min_ms": 63.76,
-        "max_ms": 71.72,
-        "p95_ms": 69.99,
+        "mean_ms": 71.96,
+        "min_ms": 66.99,
+        "max_ms": 89.97,
+        "p95_ms": 79.02,
         "n": 50
       }
     },
     "long (42 words)": {
       "model": {
-        "mean_ms": 76.87,
-        "min_ms": 72.05,
-        "max_ms": 81.86,
-        "p95_ms": 80.2,
+        "mean_ms": 91.13,
+        "min_ms": 80.27,
+        "max_ms": 105.43,
+        "p95_ms": 101.33,
         "n": 50
       },
       "full_pipeline": {
-        "mean_ms": 80.01,
-        "min_ms": 75.37,
-        "max_ms": 101.04,
-        "p95_ms": 86.5,
+        "mean_ms": 92.81,
+        "min_ms": 82.93,
+        "max_ms": 110.62,
+        "p95_ms": 104.15,
         "n": 50
       }
     },
     "overall_mean": {
-      "model_ms": 71.53,
-      "full_pipeline_ms": 71.12
+      "model_ms": 82.51,
+      "full_pipeline_ms": 76.67
     }
   },
   "samples": [
@@ -59,15 +59,15 @@
       "top_types": [
         {
           "type": "Normal",
-          "probability": 0.6247
+          "probability": 0.3713
+        },
+        {
+          "type": "Bipolar",
+          "probability": 0.116
         },
         {
           "type": "Depression",
-          "probability": 0.0648
-        },
-        {
-          "type": "Stress",
-          "probability": 0.0576
+          "probability": 0.0768
         }
       ],
       "profiles": [],
@@ -86,20 +86,25 @@
       "top_types": [
         {
           "type": "Anxiety",
-          "probability": 0.5776
+          "probability": 0.5017
         },
         {
           "type": "Stress",
-          "probability": 0.1407
+          "probability": 0.1936
         },
         {
           "type": "Depression",
-          "probability": 0.0744
+          "probability": 0.0668
         }
       ],
       "profiles": [
         {
           "type": "Anxiety",
+          "tier": "Minimal",
+          "standard_level": "Below the symptom threshold"
+        },
+        {
+          "type": "Stress",
           "tier": "Minimal",
           "standard_level": "Below the symptom threshold"
         }
@@ -110,7 +115,7 @@
         "primary_type": "Anxiety",
         "crisis": false
       },
-      "risk_index": 0.12,
+      "risk_index": 0.1,
       "crisis": false,
       "triage": false
     },
@@ -119,15 +124,15 @@
       "top_types": [
         {
           "type": "Suicidal risk",
-          "probability": 0.7006
+          "probability": 0.7468
         },
         {
           "type": "Depression",
-          "probability": 0.2694
+          "probability": 0.2132
         },
         {
           "type": "Personality disorder",
-          "probability": 0.0087
+          "probability": 0.0145
         }
       ],
       "profiles": [
@@ -138,8 +143,8 @@
         },
         {
           "type": "Depression",
-          "tier": "Minimal",
-          "standard_level": "Below the ICD-10 count for a depressive episode"
+          "tier": "Moderate",
+          "standard_level": "Moderate (text severity model)"
         }
       ],
       "overall": {
@@ -148,7 +153,7 @@
         "primary_type": "Suicidal risk",
         "crisis": false
       },
-      "risk_index": 0.64,
+      "risk_index": 0.65,
       "crisis": false,
       "triage": true
     },
@@ -157,15 +162,15 @@
       "top_types": [
         {
           "type": "PTSD",
-          "probability": 0.8975
+          "probability": 0.4186
         },
         {
           "type": "Depression",
-          "probability": 0.0636
+          "probability": 0.3036
         },
         {
-          "type": "Stress",
-          "probability": 0.0151
+          "type": "Suicidal risk",
+          "probability": 0.097
         }
       ],
       "profiles": [
@@ -173,6 +178,11 @@
           "type": "PTSD",
           "tier": "Moderate",
           "standard_level": "Probable PTSD pattern (flag for counselor review)"
+        },
+        {
+          "type": "Depression",
+          "tier": "Moderate",
+          "standard_level": "Moderate (text severity model)"
         }
       ],
       "overall": {
@@ -181,7 +191,7 @@
         "primary_type": "PTSD",
         "crisis": false
       },
-      "risk_index": 0.68,
+      "risk_index": 0.58,
       "crisis": false,
       "triage": true
     },
@@ -190,15 +200,15 @@
       "top_types": [
         {
           "type": "Eating disorder",
-          "probability": 0.9982
+          "probability": 0.9956
         },
         {
           "type": "Depression",
-          "probability": 0.0007
+          "probability": 0.0012
         },
         {
           "type": "Substance use",
-          "probability": 0.0002
+          "probability": 0.0009
         }
       ],
       "profiles": [
@@ -223,15 +233,15 @@
       "top_types": [
         {
           "type": "Substance use",
-          "probability": 0.9871
-        },
-        {
-          "type": "Eating disorder",
-          "probability": 0.0046
+          "probability": 0.9893
         },
         {
           "type": "Depression",
-          "probability": 0.003
+          "probability": 0.0027
+        },
+        {
+          "type": "Suicidal risk",
+          "probability": 0.0013
         }
       ],
       "profiles": [

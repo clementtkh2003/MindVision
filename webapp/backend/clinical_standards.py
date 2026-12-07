@@ -224,9 +224,11 @@ DEPRESSION_COMMON = [
 ANXIETY_ITEMS = [
     ('nervous', 'Feeling nervous, anxious or on edge', 'GAD-7 item 1', P(
         r"\b(?:so|really|very|constantly|always|extremely|feel|feeling|felt)\s+(?:anxious|nervous|on edge|tense|uneasy|jittery)\b",
+        r"\b(?:feel|feeling|felt|i'm|im|i am|been)\s+[a-z]+\s+and\s+(?:anxious|nervous|on edge|tense|uneasy|jittery)\b",  # "I feel restless and on edge"
         r"\banxiety\s+(?:is|has been|was)\s+(?:so\s+|really\s+)?(?:bad|terrible|awful|through the roof|killing me|out of control)\b")),
     ('uncontrolled_worry', 'Not able to stop or control worrying', 'GAD-7 item 2', P(
-        r"\b(?:can'?t|cannot|couldn'?t)\s+stop\s+(?:the\s+|my\s+)?(?:worrying|worries|overthinking|thinking about it)\b|\b(?:constant|nonstop|non-stop|endless)\s+(?:worry|worrying|overthinking)\b|\boverthink(?:ing)?\s+everything\b")),
+        r"\b(?:can'?t|cannot|couldn'?t|unable to)\s+(?:stop|control)(?:\s+(?:or|and|nor)\s+(?:stop|control))?\s+(?:the\s+|my\s+|this\s+|all\s+(?:the\s+|my\s+|this\s+)?)?(?:worrying|worries|worry|overthinking|thinking about it)\b|\b(?:constant|nonstop|non-stop|endless)\s+(?:worry|worrying|overthinking)\b|\boverthink(?:ing)?\s+everything\b",
+        r"\b(?:worrying|worries|worry|overthinking)\s+(?:is|are|feels?|has been|have been)\s+(?:so\s+|completely\s+|totally\s+)?(?:out of control|uncontrollable)\b|\buncontrollable\s+(?:worry|worrying|worries|overthinking)\b")),
     ('worry_many', 'Worrying too much about different things', 'GAD-7 item 3', P(
         r"\bworr(?:y|ied|ying)\s+(?:so much\s+|too much\s+|constantly\s+|all the time\s+)?(?:about|over)\s+(?:everything|every little thing|so many things|anything and everything)\b|\b(?:always|constantly)\s+worr(?:y|ied|ying)\b",
         r"\bworr(?:y|ied|ying)\s+(?:constantly|all the time|nonstop|non-stop)\b")),
@@ -235,7 +237,10 @@ ANXIETY_ITEMS = [
     ('restless', 'So restless it is hard to sit still', 'GAD-7 item 5', P(
         r"\brestless(?:ness)?\b|\b(?:can'?t|cannot)\s+sit\s+still\b|\bpacing\s+(?:around|the room)\b")),
     ('irritable', 'Easily annoyed or irritable', 'GAD-7 item 6', P(
-        r"\b(?:so|really|very|easily|always)\s+(?:irritable|annoyed|snappy)\b|\bsnap(?:ping|ped)?\s+at\s+(?:everyone|people|my)\b")),
+        r"\b(?:so|really|very|easily|always)\s+(?:irritable|annoyed|snappy)\b|\bsnap(?:ping|ped)?\s+at\s+(?:everyone|people|my)\b",
+        # first person without an intensifier: "I get irritable over small things", "I've been feeling irritable"
+        r"\b(?:i|i'm|im|i've|ive)\s+(?:(?:am|was|have been|had been|been|keep)\s+)?(?:(?:get|got|gets|getting|feel|felt|feeling|become|became|becoming)\s+)?(?:more\s+|quite\s+|constantly\s+|extremely\s+|super\s+)?(?:irritable|snappy|short[- ]tempered)\b",
+        r"\b(?:annoyed|irritated)\s+(?:by|at|over|about|with)\s+(?:everything|everyone|every little thing|(?:the\s+)?(?:small|little|smallest|tiniest)\s+things)\b")),
     ('dread', 'Afraid that something awful might happen', 'GAD-7 item 7; DASS-21 item 20', P(
         r"\b(?:sense|feeling)\s+of\s+(?:dread|doom)\b|\bsomething\s+(?:bad|terrible|awful)\s+(?:is going to|will)\s+happen\b|\bscared\s+without\s+(?:any\s+)?(?:good\s+)?reason\b")),
     ('panic', 'Panic attacks', 'DSM-5-TR panic attack; DASS-21 item 15', P(

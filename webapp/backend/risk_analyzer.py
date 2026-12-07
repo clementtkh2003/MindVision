@@ -27,7 +27,7 @@ from clinical_standards import build_profile  # noqa: E402
 from text_cleaning import clean_text, straighten_quotes  # noqa: E402
 
 MODEL_DIR_NAME = "mindvision_profiler_v2"
-# Window length in tokens: the model's own --max-len, read from its labels.json (256 for the deployed
+# Window length in tokens: the model's own --max-len, read from its labels.json (128 for the deployed
 # model). MAX_SEQ_LENGTH is used only for a model whose labels.json does not give it.
 MAX_SEQ_LENGTH = 128
 # Consecutive windows share this many tokens.

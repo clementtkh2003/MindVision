@@ -13,7 +13,7 @@ Written 7 Dec 2026, before any training. Nothing below has been run yet except t
 |---|---|---|---|---|---|
 | 1 | Depression | Sarkar Depression (15,404 posts), DepSeverity (4 levels), DepSign (3 levels) | Low 2020 r/depression (about 20,000 posts) | ICD-10 count rule + DEPTWEET, PHQ-9 bands | Yes: DepSeverity and DepSign |
 | 2 | Anxiety | Sarkar Anxiety (3,888), Patricia health anxiety | Low 2020 r/anxiety (~19,000), r/healthanxiety (~4,000), r/socialanxiety (~11,000) | GAD-7, DASS-21 anxiety | No such data exists; wording rules |
-| 3 | Stress | Sarkar Stress (2,669) | Dreaddit (Turcan & McKeown, 2019): 3,553 Reddit passages that annotators labelled stress / not stress | DASS-21 stress | No; wording rules |
+| 3 | Stress | Sarkar Stress (2,669) | Dreaddit (Turcan & McKeown, 2019): 3,553 Reddit passages that annotators labelled stress / not stress. **Correction after download:** 3,079 of them were already in run 6's data (Sarkar's Stress posts are Dreaddit's stressed passages, and DepSeverity rated the same passages), so Dreaddit adds only about 370 new stressed passages. Its use is that each passage now has both a stress label and a depression level. Run 7 has 2,325 stress positives for training. | DASS-21 stress | No; wording rules |
 | 4 | Suicidal risk | Sarkar Suicidal (10,653) | Low 2020 r/SuicideWatch (~19,000) | C-SSRS + UMD signs, crisis language, review flag | No. Gaur (C-SSRS, 500 users) stays the independent check |
 | 5 | Substance use | Low r/addiction (4,099), r/alcoholism (3,087) | Low 2018 files (small) | DSM-5-TR criteria count | No; wording rules |
 | 6 | Schizophrenia (psychosis) | Low r/schizophrenia (4,281) | Low 2018 file (small) | DSM-5 psychosis dimensions | No; wording rules |
@@ -113,9 +113,9 @@ Possibly for some issues. It is not guaranteed, and it will only be known once m
   - Run 6's test F1 is weakest for Depression (0.52), Stress (0.53) and Suicidal risk (0.65).
   - These posts overlap, and Sarkar gives each one only one label. Separate models do not fix that by themselves.
   - What may help:
-    - Dreaddit's annotator-labelled stress passages, which more than double the stress data;
     - about 20,000 more posts each for depression and suicidal risk;
     - letting a post count for two issues.
+  - Stress gets little new data: Dreaddit was mostly already in the data (see the correction in Section 1), so stress stays the issue with the fewest posts.
 - **Little room where run 6 is already good:** Anxiety (0.83), PTSD (0.83), Substance use (0.86). Some room for Bipolar (0.76) and Schizophrenia (0.76), but little new data for them.
 - **Severity:**
   - Depression severity may improve, because that model learns severity from depression posts only.

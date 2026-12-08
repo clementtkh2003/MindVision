@@ -1,0 +1,55 @@
+{
+  "status": "done",
+  "model": "MindVision issue model: Depression",
+  "version": "3.0",
+  "issue": "Depression",
+  "base_model": "distilbert-base-uncased",
+  "outputs": {
+    "presence": [
+      "no",
+      "yes"
+    ],
+    "severity": [
+      "Minimal",
+      "Mild",
+      "Moderate",
+      "Severe"
+    ]
+  },
+  "max_len": 128,
+  "trained_at": "2026-12-07T22:17:19",
+  "training_minutes": 158.6,
+  "epochs": 3,
+  "best_epoch": 3,
+  "rows": {
+    "train": 32491,
+    "val": 6176
+  },
+  "validation_history": [
+    {
+      "presence_f1": 0.7784070796460177,
+      "presence_auc": 0.9014978349125266,
+      "presence_accuracy": 0.7963234097933951,
+      "severity_macro_f1": 0.4833299483832628,
+      "score": 1.2617370280292806,
+      "epoch": 1
+    },
+    {
+      "presence_f1": 0.7929892891918209,
+      "presence_auc": 0.909104589967595,
+      "presence_accuracy": 0.8270701155034976,
+      "severity_macro_f1": 0.5174928007775188,
+      "score": 1.3104820899693397,
+      "epoch": 2
+    },
+    {
+      "presence_f1": 0.7936507936507936,
+      "presence_auc": 0.9066314393726421,
+      "presence_accuracy": 0.828696925329429,
+      "severity_macro_f1": 0.5197369778796991,
+      "score": 1.3133877715304927,
+      "epoch": 3
+    }
+  ],
+  "data": "dataset\\processed_issue_models_v3\\depression"
+}

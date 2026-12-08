@@ -1,0 +1,15 @@
+[2026-12-08 00:10:07] Stress: data D:\Project Development\MindVision\dataset\processed_issue_models_v3\stress; rows train 6978, val 497; epochs 3, batch 16, max_len 128, severity output False
+[2026-12-08 00:10:08] presence weights [0.75, 1.5]
+[2026-12-08 00:15:12] epoch 1 step 200/437: presence loss 0.5671, 10.8 rows/s
+[2026-12-08 00:20:12] epoch 1 step 400/437: presence loss 0.4979, 10.7 rows/s
+[2026-12-08 00:21:28] epoch 1 validation: {"presence_f1": 0.7528, "presence_auc": 0.9097, "presence_accuracy": 0.8229, "score": 0.7528, "epoch": 1}
+[2026-12-08 00:21:29] epoch 1 is the best so far; saving
+[2026-12-08 00:26:31] epoch 2 step 200/437: presence loss 0.3130, 10.4 rows/s
+[2026-12-08 00:31:32] epoch 2 step 400/437: presence loss 0.3066, 10.5 rows/s
+[2026-12-08 00:32:40] epoch 2 validation: {"presence_f1": 0.7683, "presence_auc": 0.9187, "presence_accuracy": 0.841, "score": 0.7683, "epoch": 2}
+[2026-12-08 00:32:40] epoch 2 is the best so far; saving
+[2026-12-08 00:37:23] epoch 3 step 200/437: presence loss 0.1619, 10.6 rows/s
+[2026-12-08 00:42:05] epoch 3 step 400/437: presence loss 0.1617, 10.7 rows/s
+[2026-12-08 00:43:12] epoch 3 validation: {"presence_f1": 0.7718, "presence_auc": 0.9263, "presence_accuracy": 0.837, "score": 0.7718, "epoch": 3}
+[2026-12-08 00:43:12] epoch 3 is the best so far; saving
+[2026-12-08 00:43:13] done (test split not scored)

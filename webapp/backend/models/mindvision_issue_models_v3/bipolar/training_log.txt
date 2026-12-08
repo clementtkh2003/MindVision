@@ -1,0 +1,17 @@
+[2026-12-08 07:52:15] Bipolar: data D:\Project Development\MindVision\dataset\processed_issue_models_v3\bipolar; rows train 11114, val 1394; epochs 3, batch 16, max_len 128, severity output False
+[2026-12-08 07:52:17] presence weights [0.75, 1.5]
+[2026-12-08 07:57:00] epoch 1 step 200/695: presence loss 0.4819, 11.6 rows/s
+[2026-12-08 08:01:32] epoch 1 step 400/695: presence loss 0.4256, 11.7 rows/s
+[2026-12-08 08:06:04] epoch 1 step 600/695: presence loss 0.3984, 11.7 rows/s
+[2026-12-08 08:08:58] epoch 1 validation: {"presence_f1": 0.8222, "presence_auc": 0.9344, "presence_accuracy": 0.8831, "score": 0.8222, "epoch": 1}
+[2026-12-08 08:08:59] epoch 1 is the best so far; saving
+[2026-12-08 08:13:31] epoch 2 step 200/695: presence loss 0.2589, 11.3 rows/s
+[2026-12-08 08:18:04] epoch 2 step 400/695: presence loss 0.2621, 11.4 rows/s
+[2026-12-08 08:22:35] epoch 2 step 600/695: presence loss 0.2576, 11.4 rows/s
+[2026-12-08 08:25:27] epoch 2 validation: {"presence_f1": 0.822, "presence_auc": 0.9376, "presence_accuracy": 0.8816, "score": 0.822, "epoch": 2}
+[2026-12-08 08:29:58] epoch 3 step 200/695: presence loss 0.1609, 11.3 rows/s
+[2026-12-08 08:34:29] epoch 3 step 400/695: presence loss 0.1492, 11.3 rows/s
+[2026-12-08 08:38:59] epoch 3 step 600/695: presence loss 0.1469, 11.4 rows/s
+[2026-12-08 08:41:51] epoch 3 validation: {"presence_f1": 0.8237, "presence_auc": 0.9409, "presence_accuracy": 0.8824, "score": 0.8237, "epoch": 3}
+[2026-12-08 08:41:52] epoch 3 is the best so far; saving
+[2026-12-08 08:41:53] done (test split not scored)

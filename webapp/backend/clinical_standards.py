@@ -11,18 +11,17 @@ severity rule of its own published standard, applied to the symptoms the journal
   Stress                DASS-21 stress items and bands (Lovibond & Lovibond, 1995)
   Suicidal risk         C-SSRS screener steps (Posner et al., 2011), UMD/CLPsych risk signs (Shing et al., 2018)
   Bipolar               DSM-5-TR manic episode criteria B1-B7 and severity specifiers
-  Personality disorder  ICD-11 personality disorder severity levels
   PTSD                  DSM-5-TR symptom clusters B-E as used by the PCL-5 (screen; no severity levels)
-  Eating disorder       DSM-5-TR frequency and BMI specifiers, SCOFF screen (Morgan et al., 1999)
   Substance use         DSM-5-TR substance use disorder criteria count (2-3 mild, 4-5 moderate, 6+ severe)
-  ADHD                  DSM-5-TR inattention and hyperactivity-impulsivity symptoms
-  Autism                DSM-5-TR support levels 1-3
   Psychosis             DSM-5 Clinician-Rated Dimensions of Psychosis Symptom Severity
 
-Every level is mapped onto MindVision's four tiers (Minimal, Mild, Moderate, Severe). Screens that
-have no severity levels (PCL-5, SCOFF) only flag a client for counselor review: a positive pattern
-counts as Moderate so that a counselor sees it. ADHD and autism describe support needs, not acute
-risk, so they are shown to the counselor but do not raise the triage tier. When the model reads
+Only these 8 issues are profiled (since 8 Dec 2026; Personality disorder, Eating disorder, ADHD and
+Autism were dropped). A model with other type outputs (run 6 has 13) has those probabilities dropped,
+not spread over the rest, so the Normal + 8 shown need not add up to 100%.
+
+Every level is mapped onto MindVision's four tiers (Minimal, Mild, Moderate, Severe). A screen that
+has no severity levels (PCL-5) only flags a client for counselor review: a positive pattern
+counts as Moderate so that a counselor sees it. When the model reads
 Suicidal risk (SUICIDE_REVIEW_PROBABILITY) but no suicide wording is found, the journal also counts
 as Moderate so that a counselor reviews it.
 The result supports a counselor's judgement; it is not a diagnosis.
@@ -37,7 +36,9 @@ from text_cleaning import straighten_quotes  # noqa: E402
 
 TIERS = ['Minimal', 'Mild', 'Moderate', 'Severe']
 RANK = {t: i for i, t in enumerate(TIERS)}
-NON_RISK_TYPES = {'ADHD', 'Autism'}       # support needs, not acute risk
+# The 8 issues MindVision profiles, and the model outputs it keeps (the model's other 4 types are ignored)
+ISSUES = ['Depression', 'Anxiety', 'Stress', 'Suicidal risk', 'Substance use', 'Psychosis', 'Bipolar', 'PTSD']
+MODEL_TYPES = ['Normal', *ISSUES]
 # Suicidal risk probability from which a counselor reviews the journal even when no suicide wording is found.
 # Highest F2 score on the validation split (choose_suicide_cutoff.py); a MindVision flag, not a published cut-off.
 SUICIDE_REVIEW_PROBABILITY = 0.20
@@ -295,21 +296,6 @@ BIPOLAR_SWINGS = P(r"\bmood\s+swings?\b|\b(?:highs\s+and\s+lows|ups\s+and\s+down
 SUPERVISION = P(
     r"\b(?:hospitali[sz]ed|admitted|sectioned|psych(?:iatric)?\s+ward|inpatient)\b",
     r"\b(?:police|cops)\s+(?:were\s+)?(?:called|came|brought me)\b|\bneed(?:ed|s)?\s+someone\s+(?:to\s+)?(?:watch|stay with|supervise)\s+me\b")
-PERSONALITY_DOMAINS = [
-    ('self', 'Self: unstable identity or self-worth, emptiness', 'ICD-11 personality functioning (self)', P(
-        r"\b(?:don'?t|do not)\s+know\s+who\s+i\s+(?:really\s+)?am\b|\b(?:identity|sense of self)\s+(?:is\s+)?(?:unstable|keeps changing|crisis)\b",
-        r"\b(?:feel|feeling)\s+(?:so\s+)?empty(?:\s+inside)?\b|\bchronic(?:ally)?\s+empt(?:y|iness)\b")),
-    ('interpersonal', 'Relationships: instability or fear of abandonment', 'ICD-11 personality functioning (interpersonal)', P(
-        r"\b(?:fear|afraid|terrified|scared)\s+(?:of\s+)?(?:being\s+)?(?:abandon(?:ed|ment)|left behind|people leaving)\b|\b(?:everyone|people)\s+(?:always\s+)?leaves?\s+me\b",
-        r"\bpush(?:ing)?\s+(?:people|everyone)\s+away\b|\b(?:relationships|friendships)\s+(?:always\s+)?(?:fall apart|end badly|are unstable|are a mess)\b",
-        r"\b(?:love|adore)\s+(?:them|him|her)\s+one\s+(?:minute|day)\b|\bsplitting\b|\bfavou?rite\s+person\b")),
-    ('emotion', 'Emotions: intense anger, rapid mood shifts, impulsivity', 'ICD-11 personality functioning (emotional regulation)', P(
-        r"\b(?:intense|uncontrollable|explosive)\s+(?:anger|rage|emotions)\b|\b(?:lose|lost|losing)\s+my\s+temper\b|\brage\b",
-        r"\b(?:mood|emotions?)\s+(?:change|shift|swing)s?\s+(?:so\s+)?(?:fast|quickly|in minutes|every hour|constantly)\b|\bimpulsive(?:ly)?\b")),
-]
-PERSONALITY_HARM = P(
-    r"\b(?:cut|cutting|burn(?:ed|ing)?|hurt(?:ing)?|harm(?:ed|ing)?)\s+myself\b|\bself[\s-]?harm(?:ed|ing)?\b",
-    r"\b(?:hit|hurt|attacked|punched|threatened)\s+(?:someone|him|her|them|my (?:partner|girlfriend|boyfriend|wife|husband|mother|father|sister|brother))\b")
 PTSD_TRAUMA = P(
     r"\b(?:raped|sexually assaulted|assaulted|abused|molested|attacked|mugged|kidnapped)\b",
     r"\b(?:car|motorcycle|bike|road)\s+(?:accident|crash)\b|\b(?:combat|deployment|warzone|war zone)\b",
@@ -323,20 +309,6 @@ PTSD_CLUSTERS = [
         r"\bblam(?:e|ing)\s+myself\b|\b(?:feel|feeling|felt)\s+(?:so\s+)?(?:detached|numb|disconnected|cut off)\b|\b(?:can'?t|cannot)\s+(?:trust|feel)\s+(?:anyone|anything|love|safe)\b")),
     ('E', 'Arousal: hypervigilance, startle, being on guard', 'DSM-5-TR cluster E; PCL-5 items 15-20', P(
         r"\bhypervigilan\w*\b|\b(?:jumpy|on guard|on high alert|always alert)\b|\b(?:startle|startled)\s+easily\b|\beasily\s+startled\b|\blook(?:ing)?\s+over\s+my\s+shoulder\b")),
-]
-EATING_SCOFF = [
-    ('sick', 'Making yourself sick or purging', 'SCOFF item S; DSM-5-TR compensatory behaviour', P(
-        r"\b(?:make|made|making)\s+myself\s+(?:sick|throw up|vomit|purge)\b|\bpurg(?:e|ed|ing)\b|\b(?:throw(?:ing)?|threw)\s+up\s+after\s+(?:eating|meals|i eat)\b",
-        r"\blaxatives?\b|\bdiuretics?\b")),
-    ('control', 'Lost control over eating or bingeing', 'SCOFF item C', P(
-        r"\b(?:lose|lost|losing)\s+control\s+(?:over|when|of)\s+(?:eating|food|what i eat)\b|\bbinge(?:d|ing|s)?\b|\b(?:can'?t|couldn'?t)\s+stop\s+eating\b")),
-    ('weight_loss', 'Large weight loss', 'SCOFF item O', P(
-        r"\blost\s+(?:\d+\s?(?:kg|kilos?|pounds|lbs)|a\s+stone|so\s+much\s+weight|too\s+much\s+weight)\b")),
-    ('fat', 'Believing you are fat or disgust with your body', 'SCOFF item F', P(
-        r"\b(?:i'?m|i am|feel|look)\s+(?:so\s+)?(?:fat|huge|disgusting|gross)\b|\bbody\s+(?:image|dysmorphi\w*)\b|\b(?:hate|disgusted by|disgusted with)\s+my\s+body\b")),
-    ('food_dominates', 'Food or calories dominate life', 'SCOFF item F (food)', P(
-        r"\b(?:counting|count)\s+(?:every\s+)?calories\b|\bobsess(?:ed|ion|ing)?\s+(?:with|over|about)\s+(?:food|calories|weight|eating)\b",
-        r"\b(?:food|calories|eating|weight)\s+(?:is all i think about|consumes me|controls my life|dominates my life)\b|\brestrict(?:ing|ed)?\s+(?:my\s+)?(?:food|calories|eating|intake)\b|\bfasting\b|\bover[\s-]?exercis\w*\b")),
 ]
 SUBSTANCE_CONTEXT = re.compile(
     r"\b(?:drink(?:ing)?|drank|alcohol\w*|booze|beer|vodka|wine|whiskey|liquor|weed|cannabis|marijuana|cocaine|coke|heroin|meth|"
@@ -365,29 +337,6 @@ SUBSTANCE_CRITERIA = [
     ('withdrawal', 'Withdrawal', 'DSM-5-TR SUD criterion 11', P(
         r"\bwithdrawals?\b|\bthe\s+shakes\b|\bdetox(?:ing)?\b|\bDTs\b|\b(?:shaking|sweating|sick)\s+(?:without|when i don'?t)\s+(?:a drink|using|it)\b")),
 ]
-ADHD_SYMPTOMS = [
-    ('attention', 'Trouble keeping attention', 'DSM-5-TR ADHD inattention', P(
-        r"\b(?:can'?t|cannot|trouble|struggle to|hard to)\s+(?:pay attention|stay focused|keep focus|focus on anything)\b|\beasily\s+distracted\b|\bzone\s+out\b")),
-    ('careless', 'Careless mistakes', 'DSM-5-TR ADHD inattention', P(r"\bcareless\s+mistakes\b|\bsilly\s+mistakes\b")),
-    ('finish', 'Not finishing tasks', 'DSM-5-TR ADHD inattention', P(
-        r"\bnever\s+finish\s+(?:anything|things|tasks|projects)\b|\b(?:can'?t|cannot)\s+finish\s+(?:anything|tasks)\b|\bprocrastinat\w*\b")),
-    ('organise', 'Trouble organising', 'DSM-5-TR ADHD inattention', P(r"\b(?:so\s+)?disorgani[sz]ed\b|\b(?:can'?t|cannot)\s+(?:organi[sz]e|plan)\s+(?:anything|my)\b|\btime\s+blind\w*\b")),
-    ('losing', 'Losing things', 'DSM-5-TR ADHD inattention', P(r"\b(?:lose|losing|lost|misplace\w*)\s+(?:my\s+)?(?:keys|phone|wallet|things|stuff)\s+(?:all the time|constantly|again)\b")),
-    ('forgetful', 'Forgetful in daily activities', 'DSM-5-TR ADHD inattention', P(r"\b(?:so\s+|really\s+)?forgetful\b|\bforget\s+(?:everything|appointments|deadlines)\b")),
-    ('fidget', 'Fidgeting or restlessness', 'DSM-5-TR ADHD hyperactivity', P(r"\bfidget\w*\b|\b(?:can'?t|cannot)\s+sit\s+still\b|\balways\s+on\s+the\s+go\b")),
-    ('impulsive', 'Impulsive, interrupting, can\'t wait', 'DSM-5-TR ADHD impulsivity', P(
-        r"\bimpulsiv\w*\b|\binterrupt(?:ing)?\s+(?:people|others|everyone)\b|\b(?:can'?t|cannot)\s+wait\s+(?:my turn|for)\b|\bblurt\w*\b")),
-    ('hyperfocus', 'Hyperfocus or executive difficulties', 'ADHD presentation (not a DSM-5-TR criterion)', P(r"\bhyper[\s-]?focus\w*\b|\bexecutive\s+(?:function|dysfunction)\b")),
-]
-AUTISM_A = P(
-    r"\b(?:hard|difficult|struggle|can'?t)\s+(?:to\s+)?(?:make|keep)\s+friends\b|\b(?:don'?t|can'?t)\s+(?:understand|read|pick up on)\s+(?:social cues|body language|facial expressions|sarcasm|tone)\b",
-    r"\beye\s+contact\b|\bsocial(?:ly)?\s+awkward\b|\bmasking\b|\bsocial\s+situations\s+(?:are|feel)\s+(?:exhausting|confusing|hard)\b")
-AUTISM_B = P(
-    r"\b(?:need|needs)\s+(?:my\s+|a\s+)?routine\b|\bchanges?\s+(?:in|to)\s+(?:my\s+)?routine\b|\b(?:special|intense)\s+interests?\b|\bstim(?:m)?(?:ing|s)?\b",
-    r"\bsensory\s+(?:overload|issues|sensitivit\w+|processing)\b|\b(?:loud noises|bright lights|textures)\b|\bmeltdowns?\b|\bshutdowns?\b|\brepetitive\b")
-AUTISM_LEVEL2 = P(
-    r"\b(?:need|needs)\s+(?:help|support)\s+(?:with|to)\s+(?:daily|everyday|basic)\s+(?:tasks|life|living|things)\b|\b(?:can'?t|cannot)\s+(?:live|cope)\s+(?:alone|independently|on my own)\b|\blimited\s+speech\b")
-AUTISM_LEVEL3 = P(r"\bnon[\s-]?verbal\b|\b(?:need|needs)\s+(?:constant|24/7|round[\s-]the[\s-]clock)\s+(?:care|support|supervision)\b")
 PSYCHOSIS_ITEMS = [
     ('hallucinations', 'Hallucinations', 'DSM-5 psychosis dimension 1', PSYCHOTIC),
     ('delusions', 'Delusions or paranoia', 'DSM-5 psychosis dimension 2', P(
@@ -581,27 +530,6 @@ def rule_bipolar(sents, sig):
     return _level(tier, native, reasons, items)
 
 
-def rule_personality(sents, sig):
-    domains = match_items(sents, PERSONALITY_DOMAINS)
-    harm = find(sents, PERSONALITY_HARM)
-    d = len(domains)
-    items = dict(domains)
-    if harm:
-        items['harm'] = {'label': 'Harm to self or others', 'ref': 'ICD-11 severe personality disorder', 'quote': _quote(harm[0])}
-    reasons = [f'Problems described in {d} of 3 ICD-11 personality areas (self, relationships, emotions).']
-    if harm and d >= 2:
-        tier, native = 'Severe', 'ICD-11 severe: problems in nearly all areas, with harm to self or others'
-    elif d >= 3 or ('interpersonal' in domains and d >= 2 and sig['impairment']):
-        tier, native = 'Moderate', 'ICD-11 moderate: problems in many areas and most relationships'
-    elif d >= 2:
-        tier, native = 'Mild', 'ICD-11 mild: problems in some areas, usually no serious harm'
-    elif d == 1:
-        tier, native = 'Minimal', 'ICD-11 personality difficulty (below the threshold for a disorder)'
-    else:
-        tier, native = 'Minimal', 'No personality functioning problems described'
-    return _level(tier, native, reasons, items)
-
-
 def rule_ptsd(sents, sig):
     clusters = match_items(sents, PTSD_CLUSTERS)
     trauma = find(sents, [*PTSD_TRAUMA])
@@ -623,73 +551,6 @@ def rule_ptsd(sents, sig):
     return _level(tier, native, reasons, items)
 
 
-_NUM = {'once': 1, 'one': 1, 'twice': 2, 'two': 2, 'three': 3, 'four': 4, 'five': 5, 'six': 6, 'seven': 7,
-        'eight': 8, 'nine': 9, 'ten': 10, 'a few': 3, 'several': 4, 'multiple': 3}
-_FREQ_RE = re.compile(r'\b(\d{1,2}|once|twice|one|two|three|four|five|six|seven|eight|nine|ten|a few|several|multiple)'
-                      r'(?:\s+(?:or\s+\w+\s+)?times?)?\s+(?:a|per|each|every)\s+(day|week)\b', re.IGNORECASE)
-_ED_BEHAVIOUR_RE = re.compile(r'\b(?:binge\w*|purg\w*|throw(?:ing)? up|vomit\w*|laxatives?|over[\s-]?exercis\w*)\b', re.IGNORECASE)
-_BMI_RE = re.compile(r'\bbmi\s+(?:of\s+|is\s+|was\s+|at\s+|around\s+)?(\d{2}(?:\.\d+)?)\b', re.IGNORECASE)
-
-
-def _episodes_per_week(sents):
-    best = None
-    for s in sents:
-        if not _ED_BEHAVIOUR_RE.search(s):
-            continue
-        for m in _FREQ_RE.finditer(s):
-            raw = m.group(1).lower()
-            n = int(raw) if raw.isdigit() else _NUM.get(raw)
-            if n:
-                per_week = n * 7 if m.group(2).lower() == 'day' else n
-                if best is None or per_week > best[0]:
-                    best = (per_week, s)
-    return best
-
-
-def rule_eating(sents, sig):
-    items = match_items(sents, EATING_SCOFF)
-    n = len(items)
-    freq = _episodes_per_week(sents)
-    bmi = None
-    for s in sents:
-        m = _BMI_RE.search(s)
-        if m:
-            bmi = (float(m.group(1)), s)
-            break
-    reasons = [f'{n} of 5 SCOFF screen items described (2 or more means a possible eating disorder).']
-    if bmi and bmi[0] < 18.5:
-        value = bmi[0]
-        reasons.append(f'BMI of {value:g} described (DSM-5-TR anorexia specifier).')
-        if value < 15:
-            tier, native = 'Severe', 'DSM-5-TR extreme (BMI below 15)'
-        elif value < 16:
-            tier, native = 'Severe', 'DSM-5-TR severe (BMI 15-15.99)'
-        elif value < 17:
-            tier, native = 'Moderate', 'DSM-5-TR moderate (BMI 16-16.99)'
-        else:
-            tier, native = 'Mild', 'DSM-5-TR mild (BMI 17 or more)'
-        items['bmi'] = {'label': 'Body mass index', 'ref': 'DSM-5-TR anorexia nervosa specifier', 'quote': _quote(bmi[1])}
-    elif freq:
-        per_week = freq[0]
-        reasons.append(f'About {per_week} binge or compensatory episodes a week described (DSM-5-TR frequency specifier).')
-        if per_week >= 14:
-            tier, native = 'Severe', 'DSM-5-TR extreme (14 or more episodes a week)'
-        elif per_week >= 8:
-            tier, native = 'Severe', 'DSM-5-TR severe (8-13 episodes a week)'
-        elif per_week >= 4:
-            tier, native = 'Moderate', 'DSM-5-TR moderate (4-7 episodes a week)'
-        else:
-            tier, native = 'Mild', 'DSM-5-TR mild (1-3 episodes a week)'
-        items['frequency'] = {'label': 'Episodes per week', 'ref': 'DSM-5-TR bulimia / binge-eating specifier', 'quote': _quote(freq[1])}
-    elif n >= 2:
-        tier, native = 'Moderate', 'SCOFF positive pattern (flag for counselor review)'
-    elif n == 1:
-        tier, native = 'Mild', 'A single eating concern (below the SCOFF cut-off)'
-    else:
-        tier, native = 'Minimal', 'No eating disorder signs described'
-    return _level(tier, native, reasons, items)
-
-
 def rule_substance(sents, sig):
     if not any(SUBSTANCE_CONTEXT.search(s) for s in sents):
         return _level('Minimal', 'No substance use described', ['No alcohol or drug use is mentioned.'])
@@ -704,47 +565,6 @@ def rule_substance(sents, sig):
         tier, native = 'Mild', 'DSM-5-TR mild (2-3 criteria)'
     else:
         tier, native = 'Minimal', 'Fewer than 2 criteria (below the DSM-5-TR threshold)'
-    return _level(tier, native, reasons, items)
-
-
-def rule_adhd(sents, sig):
-    items = match_items(sents, ADHD_SYMPTOMS)
-    n = len(items)
-    reasons = [f'{n} ADHD symptoms described.', 'ADHD describes support needs, so it does not raise the triage tier.']
-    if n >= 6 and sig['impairment']:
-        tier, native = 'Severe', 'DSM-5-TR severe: many symptoms with marked impairment'
-    elif n >= 4 or (sig['impairment'] and n >= 3):
-        tier, native = 'Moderate', 'DSM-5-TR moderate: between mild and severe'
-    elif n >= 2:
-        tier, native = 'Mild', 'DSM-5-TR mild: few symptoms, minor impairment'
-    else:
-        tier, native = 'Minimal', 'Few or no ADHD symptoms described'
-    return _level(tier, native, reasons, items)
-
-
-def rule_autism(sents, sig):
-    a, b = find(sents, AUTISM_A), find(sents, AUTISM_B)
-    l2, l3 = find(sents, AUTISM_LEVEL2), find(sents, AUTISM_LEVEL3)
-    items = {}
-    if a:
-        items['social'] = {'label': 'Social communication differences', 'ref': 'DSM-5-TR autism domain A', 'quote': _quote(a[0])}
-    if b:
-        items['repetitive'] = {'label': 'Restricted or repetitive behaviour, sensory differences', 'ref': 'DSM-5-TR autism domain B', 'quote': _quote(b[0])}
-    if l2 or l3:
-        hit = l3 or l2
-        items['support'] = {'label': 'Support needs in daily life', 'ref': 'DSM-5-TR autism support level', 'quote': _quote(hit[0])}
-    reasons = ['DSM-5-TR grades autism by the support a person needs (levels 1-3).',
-               'Autism describes support needs, so it does not raise the triage tier.']
-    if a and b and l3:
-        tier, native = 'Severe', 'DSM-5-TR level 3: needs very substantial support'
-    elif a and b and l2:
-        tier, native = 'Moderate', 'DSM-5-TR level 2: needs substantial support'
-    elif a and b:
-        tier, native = 'Mild', 'DSM-5-TR level 1: needs support'
-    elif a or b:
-        tier, native = 'Minimal', 'Some autistic traits described (DSM-5-TR needs both domains)'
-    else:
-        tier, native = 'Minimal', 'No autistic traits described'
     return _level(tier, native, reasons, items)
 
 
@@ -775,14 +595,151 @@ RULES = {
     'Stress': ('DASS-21 stress items and bands', rule_stress),
     'Suicidal risk': ('C-SSRS screener; UMD/CLPsych risk rubric; NICE NG225', rule_suicide),
     'Bipolar': ('DSM-5-TR manic episode criteria and severity specifiers', rule_bipolar),
-    'Personality disorder': ('ICD-11 personality disorder severity', rule_personality),
     'PTSD': ('DSM-5-TR clusters B-E (PCL-5 screen, no severity levels)', rule_ptsd),
-    'Eating disorder': ('DSM-5-TR frequency and BMI specifiers; SCOFF screen', rule_eating),
     'Substance use': ('DSM-5-TR substance use disorder criteria count', rule_substance),
-    'ADHD': ('DSM-5-TR ADHD severity specifiers', rule_adhd),
-    'Autism': ('DSM-5-TR autism support levels', rule_autism),
     'Psychosis': ('DSM-5 Clinician-Rated Dimensions of Psychosis Symptom Severity', rule_psychosis),
 }
+
+
+# ---------------------------------------------------------------- level reference (counselor page)
+# What each level of each issue means, written from the rules above (keep in step when a rule changes).
+# 'standard': the rule the engine applies; 'behaviour': what a journal at that level typically describes.
+# Shown when a counselor points at an issue's probability bar on the client record (client_detail.html).
+DAILY_LIFE = ('Effect on daily life: missing or failing work, classes or exams, not getting out of bed or leaving '
+              'the house, not coping or looking after oneself, pushing people away.')
+_LEVEL_TEXT = {
+    'Depression': {
+        'Minimal': ('Below the ICD-10 count for a depressive episode.',
+                    'Passing sadness or tiredness; no lasting low mood or loss of interest with other symptoms.'),
+        'Mild': ('ICD-10 mild: at least 2 typical + 2 common symptoms; or DEPTWEET mild: a typical symptom with '
+                 '2 common ones, or with 1 common one that is lasting.',
+                 'Low mood or loss of interest for weeks, with e.g. poor sleep or low confidence; still managing daily life.'),
+        'Moderate': ('ICD-10 moderate: at least 2 typical + 3 common symptoms; or DEPTWEET moderate: a typical symptom '
+                     'with an effect on daily life; or the severity model rates the text Moderate.',
+                     'Low mood and tiredness that stop them working, studying or looking after themselves.'),
+        'Severe': ('ICD-10 severe: all 3 typical + at least 4 common symptoms; or DEPTWEET severe: suicidal thoughts '
+                   'or psychotic features with depressive symptoms; or the severity model rates the text Severe.',
+                   'Pervasive low mood, no interest in anything, exhaustion, worthlessness or hopelessness, '
+                   'often with thoughts of death or suicide.'),
+    },
+    'Anxiety': {
+        'Minimal': ('Below the symptom threshold: at most 1 anxiety sign and no panic attacks.',
+                    'Ordinary worry about a specific event.'),
+        'Mild': ('At least 2 anxiety signs, or panic attacks alone.',
+                 'Feeling on edge and worrying a lot, but still manageable.'),
+        'Moderate': ('At least 4 signs; or 2 signs with an effect on daily life; or panic attacks with another sign.',
+                     'Worry they cannot control, restlessness or panic that disrupts sleep, study or work.'),
+        'Severe': ('At least 8 signs; or 5 signs with an effect on daily life; or panic attacks with an effect on '
+                   'daily life (DSM-5-TR severity logic).',
+                   'Constant fear and panic attacks; avoiding places or people; unable to function.'),
+    },
+    'Stress': {
+        'Minimal': ('Below the symptom threshold: at most 1 DASS-21 stress item.',
+                    'Everyday pressure that they handle.'),
+        'Mild': ('2 stress items.', 'Hard to wind down, a little touchy or tense.'),
+        'Moderate': ('At least 3 stress items, or 2 with an effect on daily life.',
+                     'Agitated, over-reacting and unable to relax; feeling overwhelmed by demands.'),
+        'Severe': ('At least 5 stress items with an effect on daily life.',
+                   'Constantly on edge and overwhelmed, with work, study or relationships suffering.'),
+    },
+    'Suicidal risk': {
+        'Minimal': ('No suicidal thoughts or risk signs described.', 'No mention of death, suicide or hopelessness.'),
+        'Mild': ('One kind of risk sign without suicidal thoughts (UMD low).',
+                 'For example feeling like a burden, hopeless, cut off from people, or a past attempt.'),
+        'Moderate': ('Two or more kinds of risk sign without suicidal thoughts (UMD moderate); or the model gives '
+                     f'Suicidal risk {SUICIDE_REVIEW_PROBABILITY:.0%} or more with no suicide wording '
+                     '(MindVision review flag, not a C-SSRS level).',
+                     'Hopeless and feeling a burden, or wording close to suicidal posts: ask directly about suicidal thoughts.'),
+        'Severe': ('Any first-person suicidal thought or behaviour on the C-SSRS screener (wish to be dead, thoughts, '
+                   'method, intent, plan, attempt or self-harm), or crisis language. All are escalated to Severe so a '
+                   'counselor reviews at once (NICE NG225: for deciding how quickly to review, not to predict risk).',
+                   'Wishing to be dead, thinking about suicide or a method, a plan or intent, or recent self-harm.'),
+    },
+    'Substance use': {
+        'Minimal': ('No alcohol or drug use described, or fewer than 2 of the 11 DSM-5-TR criteria.',
+                    'Social or occasional use without problems.'),
+        'Mild': ('DSM-5-TR mild: 2-3 criteria.', 'Using more than planned and trying to cut down.'),
+        'Moderate': ('DSM-5-TR moderate: 4-5 criteria.', 'Cravings, missed obligations and use despite problems.'),
+        'Severe': ('DSM-5-TR severe: 6 or more criteria.',
+                   'Tolerance or withdrawal, hazardous use, and giving up activities or relationships.'),
+    },
+    'Psychosis': {
+        'Minimal': ('No psychotic symptoms described.', 'No unusual perceptions or beliefs.'),
+        'Mild': ('DSM-5 dimension mild or equivocal: hallucinations or delusions only in the past or treated, or '
+                 'only disorganised thinking or negative symptoms.',
+                 'Voices that stopped with medication; flat emotions or withdrawing from everyone.'),
+        'Moderate': ('DSM-5 dimension moderate: current hallucinations or delusions.',
+                     'Hearing or seeing things others do not; believing they are watched or followed.'),
+        'Severe': ('DSM-5 dimension severe: voices telling them to harm; or current symptoms with suicidal thoughts '
+                   'or an effect on daily life.',
+                   'Command voices, or distressing symptoms with thoughts of suicide or unable to function.'),
+    },
+    'Bipolar': {
+        'Minimal': ('No current manic symptoms, or some (mood swings, 1-2 symptoms) below the DSM-5-TR count.',
+                    'Ups and downs without a clear manic spell.'),
+        'Mild': ('DSM-5-TR mild: just meets the count: 3 or more of B1-B7, or elevated or irritable mood with 2 or more.',
+                 'A spell of little sleep, racing thoughts and talking fast.'),
+        'Moderate': ('DSM-5-TR moderate: meets the count with a marked increase in activity or risky behaviour.',
+                     'Spending sprees, reckless decisions, or taking on far too many projects.'),
+        'Severe': ('DSM-5-TR severe: meets the count with psychotic features or supervision needed to prevent harm.',
+                   'Hospital admission, police involvement, or someone has to watch them.'),
+    },
+    'PTSD': {
+        'Minimal': ('No PTSD pattern described.', 'No trauma symptoms mentioned.'),
+        'Mild': ('Partial PTSD pattern: a traumatic event with at least 1 symptom cluster, or 2 clusters.',
+                 'A past trauma with some nightmares or avoidance.'),
+        'Moderate': ('Probable PTSD pattern, a flag for review (the PCL-5 has no severity levels): a traumatic event '
+                     'with intrusions and 3 or more clusters, or all 4 clusters.',
+                     'Flashbacks or nightmares, avoiding reminders, feeling numb or to blame, always on guard.'),
+        'Severe': ('Probable PTSD pattern (3 or more clusters with a traumatic event or intrusions) with danger signs: '
+                   'suicidal thoughts or psychotic features.',
+                   'Trauma symptoms together with thoughts of suicide or losing touch with reality.'),
+    },
+}
+_SIGNS = {
+    'Depression': [('Typical (ICD-10)', DEPRESSION_TYPICAL), ('Common (ICD-10)', DEPRESSION_COMMON)],
+    'Anxiety': [('Anxiety signs (GAD-7 and others)', ANXIETY_ITEMS)],
+    'Stress': [('DASS-21 stress items', STRESS_ITEMS)],
+    'Suicidal risk': [('C-SSRS steps', [(k, label, None) for k, label, _ in SUICIDE_STEPS]),
+                      ('UMD risk signs', [(k, label, None) for k, label, _ in RISK_SIGNS])],
+    'Substance use': [('DSM-5-TR criteria', SUBSTANCE_CRITERIA)],
+    'Psychosis': [('DSM-5 symptom areas', PSYCHOSIS_ITEMS)],
+    'Bipolar': [('DSM-5-TR manic symptoms B1-B7', BIPOLAR_B)],
+    'PTSD': [('DSM-5-TR clusters', PTSD_CLUSTERS)],
+}
+
+
+def _questionnaire_ranges(issue):
+    """{tier: ['PHQ-9 10-19 (moderate, moderately severe), last 14 days', ...]} from QUESTIONNAIRE_BANDS."""
+    out = {t: [] for t in TIERS}
+    for scale, days in QUESTIONNAIRE_FOR_TYPE.get(issue, []):
+        bands = QUESTIONNAIRE_BANDS[scale]
+        merged = {}
+        for i, (low, name, tier) in enumerate(bands):
+            high = bands[i + 1][0] - 1 if i + 1 < len(bands) else QUESTIONNAIRE_MAX[scale]
+            lo, hi, names = merged.get(tier, (low, high, []))
+            merged[tier] = (min(lo, low), max(hi, high), names + [name.lower()])
+        for tier, (lo, hi, names) in merged.items():
+            out[tier].append(f'{scale} {lo}-{hi} ({", ".join(names)}), last {days} days')
+    return out
+
+
+def level_reference():
+    """Per issue: standard, symptom list and, per level, the rule, typical behaviour and questionnaire bands."""
+    ref = {}
+    for issue in ISSUES:
+        q = _questionnaire_ranges(issue)
+        ref[issue] = {
+            'standard': RULES[issue][0],
+            'signs': [{'group': g, 'items': [it[1] for it in items]} for g, items in _SIGNS[issue]],
+            'levels': [{'tier': t, 'standard': _LEVEL_TEXT[issue][t][0], 'behaviour': _LEVEL_TEXT[issue][t][1],
+                        'questionnaires': q[t]} for t in TIERS],
+        }
+    return {'issues': ref, 'daily_life': DAILY_LIFE,
+            'notes': ['The higher of the wording level and a recent questionnaire band is used.',
+                      'A probability of 50% or more with no named symptom gives at least Mild (ask about this area).',
+                      'An issue is listed when its probability is 15% or more, or its level is Mild or higher.',
+                      'This supports a counselor\'s judgement; it is not a diagnosis.']}
 
 
 def shared_signals(sents):
@@ -822,7 +779,8 @@ def build_profile(text, type_probs=None, severity_probs=None, questionnaires=Non
     sents = sentences(text)
     sig = shared_signals(sents)
     recent = recent_questionnaires(questionnaires, now)
-    type_probs = type_probs or {}
+    # Keep only Normal and the 8 issues; the model's other 4 type outputs are dropped, not spread over these
+    type_probs = {t: p for t, p in (type_probs or {}).items() if t in MODEL_TYPES}
     sev_level = None
     if severity_probs:
         sev_level = max(severity_probs, key=severity_probs.get)
@@ -876,7 +834,7 @@ def build_profile(text, type_probs=None, severity_probs=None, questionnaires=Non
             'tier': tier, 'standard_level': native, 'standard': standard,
             'reasons': reasons, 'evidence': result['evidence'][:6], 'questionnaires': qs,
             'cssrs_level': result.get('cssrs_level'),
-            'affects_triage': ctype not in NON_RISK_TYPES,
+            'affects_triage': True,
         })
 
     if crisis_terms:
@@ -902,7 +860,7 @@ def build_profile(text, type_probs=None, severity_probs=None, questionnaires=Non
         primary = 'Normal'
 
     return {
-        'version': '2.0',
+        'version': '2.1',      # 2.1: the 8 issues only (2.0 profiled all 13 model types)
         'types': [{'type': t, 'probability': round(float(p), 4)} for t, p in ranked],
         'text_severity': {'level': sev_level, 'probabilities': {k: round(float(v), 4) for k, v in (severity_probs or {}).items()}} if severity_probs else None,
         'profiles': profiles,

@@ -23,7 +23,7 @@ import tensorflow as tf
 from transformers import AutoTokenizer, TFDistilBertModel
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from clinical_standards import build_profile  # noqa: E402
+from clinical_standards import MODEL_TYPES, build_profile  # noqa: E402
 from text_cleaning import clean_text, straighten_quotes  # noqa: E402
 
 MODEL_DIR_NAME = "mindvision_profiler_v2"
@@ -308,6 +308,8 @@ class RiskAnalyzer:
         chunks_analyzed = 0
         if self.model is not None:
             type_probs, severity_probs, chunks_analyzed = self._predict(clean_text(text))
+            # Only Normal and the 8 profiled issues; a model with more type outputs (run 6 has 13) has the rest dropped
+            type_probs = {t: p for t, p in type_probs.items() if t in MODEL_TYPES}
 
         profile = build_profile(text, type_probs, severity_probs, questionnaires, crisis_terms, now=as_of)
         overall = profile["overall"]

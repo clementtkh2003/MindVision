@@ -16,6 +16,11 @@ from modules.common import (
     CLOSED_TRIAGE_STATUSES, log_triage_event
 )
 from backend.crypto_service import encrypt_text, decrypt_text, is_encrypted
+from backend.clinical_standards import level_reference
+
+# What each level of each of the 8 issues means (standard, typical behaviour, questionnaire bands), written from
+# the standards engine's own rules; shown when a counselor points at a probability bar on the client record.
+LEVEL_REFERENCE = level_reference()
 
 triage_bp = Blueprint('triage_module', __name__)
 
@@ -877,4 +882,4 @@ def client_detail(client_id):
     can_message = check_consultation_access(client_id)
     return render_template('client_detail.html', client=client_dict, can_accept=can_accept,
                            can_manage_records=can_manage_records, can_act=can_act,
-                           can_validate=can_validate, can_message=can_message)
+                           can_validate=can_validate, can_message=can_message, level_reference=LEVEL_REFERENCE)

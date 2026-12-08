@@ -1,0 +1,482 @@
+{
+  "model": "D:\\Project Development\\MindVision\\webapp\\backend\\models\\mindvision_profiler_v2",
+  "data": "D:\\Project Development\\MindVision\\dataset\\processed_profiler_v2_8issues",
+  "type_labels": [
+    "Normal",
+    "Depression",
+    "Anxiety",
+    "Stress",
+    "Suicidal risk",
+    "Substance use",
+    "Psychosis",
+    "Bipolar",
+    "PTSD"
+  ],
+  "type_outputs_read": "9 of 13 model outputs",
+  "test_type": {
+    "n": 2394,
+    "accuracy": 0.7757,
+    "macro_f1": 0.7594,
+    "per_class": {
+      "Normal": {
+        "precision": 0.8694,
+        "recall": 0.8772,
+        "f1-score": 0.8733,
+        "support": 334.0
+      },
+      "Depression": {
+        "precision": 0.5657,
+        "recall": 0.5657,
+        "f1-score": 0.5657,
+        "support": 251.0
+      },
+      "Anxiety": {
+        "precision": 0.8158,
+        "recall": 0.8821,
+        "f1-score": 0.8477,
+        "support": 246.0
+      },
+      "Stress": {
+        "precision": 0.4962,
+        "recall": 0.7021,
+        "f1-score": 0.5815,
+        "support": 94.0
+      },
+      "Suicidal risk": {
+        "precision": 0.6472,
+        "recall": 0.7057,
+        "f1-score": 0.6752,
+        "support": 299.0
+      },
+      "Substance use": {
+        "precision": 0.9003,
+        "recall": 0.8733,
+        "f1-score": 0.8866,
+        "support": 300.0
+      },
+      "Psychosis": {
+        "precision": 0.8169,
+        "recall": 0.7733,
+        "f1-score": 0.7945,
+        "support": 300.0
+      },
+      "Bipolar": {
+        "precision": 0.859,
+        "recall": 0.7222,
+        "f1-score": 0.7847,
+        "support": 270.0
+      },
+      "PTSD": {
+        "precision": 0.8566,
+        "recall": 0.7967,
+        "f1-score": 0.8256,
+        "support": 300.0
+      }
+    },
+    "confusion": [
+      [
+        293,
+        5,
+        11,
+        10,
+        8,
+        2,
+        1,
+        1,
+        3
+      ],
+      [
+        7,
+        142,
+        6,
+        16,
+        66,
+        4,
+        4,
+        3,
+        3
+      ],
+      [
+        8,
+        2,
+        217,
+        5,
+        1,
+        1,
+        4,
+        3,
+        5
+      ],
+      [
+        4,
+        10,
+        8,
+        66,
+        2,
+        1,
+        0,
+        1,
+        2
+      ],
+      [
+        7,
+        46,
+        3,
+        11,
+        211,
+        8,
+        5,
+        2,
+        6
+      ],
+      [
+        1,
+        4,
+        4,
+        10,
+        6,
+        262,
+        3,
+        4,
+        6
+      ],
+      [
+        2,
+        20,
+        6,
+        6,
+        12,
+        3,
+        232,
+        11,
+        8
+      ],
+      [
+        8,
+        10,
+        6,
+        6,
+        10,
+        7,
+        21,
+        195,
+        7
+      ],
+      [
+        7,
+        12,
+        5,
+        3,
+        10,
+        3,
+        14,
+        7,
+        239
+      ]
+    ],
+    "top2_accuracy": 0.8855,
+    "accuracy_by_source": {
+      "Low:addiction": 0.8591,
+      "Low:alcoholism": 0.8874,
+      "Low:bipolarreddit": 0.7961,
+      "Low:fitness": 0.8971,
+      "Low:meditation": 0.8929,
+      "Low:parenting": 0.8393,
+      "Low:ptsd": 0.7967,
+      "Low:schizophrenia": 0.7733,
+      "Low:teaching": 0.9048,
+      "Patricia:healthanxiety": 0.925,
+      "Sarkar": 0.7129,
+      "Sarkar+DepSeverity": 0.75
+    }
+  },
+  "test_severity": {
+    "n": 3426,
+    "accuracy": 0.6459,
+    "macro_f1": 0.5002,
+    "per_class": {
+      "Minimal": {
+        "precision": 0.5295,
+        "recall": 0.5432,
+        "f1-score": 0.5363,
+        "support": 1007.0
+      },
+      "Mild": {
+        "precision": 0.2667,
+        "recall": 0.4138,
+        "f1-score": 0.3243,
+        "support": 29.0
+      },
+      "Moderate": {
+        "precision": 0.7489,
+        "recall": 0.7177,
+        "f1-score": 0.733,
+        "support": 2161.0
+      },
+      "Severe": {
+        "precision": 0.3718,
+        "recall": 0.4498,
+        "f1-score": 0.4071,
+        "support": 229.0
+      }
+    },
+    "confusion": [
+      [
+        547,
+        17,
+        402,
+        41
+      ],
+      [
+        9,
+        12,
+        6,
+        2
+      ],
+      [
+        464,
+        15,
+        1551,
+        131
+      ],
+      [
+        13,
+        1,
+        112,
+        103
+      ]
+    ]
+  },
+  "depsign_new": {
+    "n": 3204,
+    "accuracy": 0.6401,
+    "macro_f1": 0.5378,
+    "per_class": {
+      "not depressed": {
+        "precision": 0.4509,
+        "recall": 0.4722,
+        "f1-score": 0.4613,
+        "support": 826.0
+      },
+      "moderate": {
+        "precision": 0.753,
+        "recall": 0.7247,
+        "f1-score": 0.7386,
+        "support": 2150.0
+      },
+      "severe": {
+        "precision": 0.3815,
+        "recall": 0.4518,
+        "f1-score": 0.4137,
+        "support": 228.0
+      }
+    },
+    "confusion": [
+      [
+        390,
+        399,
+        37
+      ],
+      [
+        462,
+        1558,
+        130
+      ],
+      [
+        13,
+        112,
+        103
+      ]
+    ]
+  },
+  "depsign_old_raw_text_found": 3204,
+  "depsign_old": {
+    "n": 3204,
+    "accuracy": 0.4757,
+    "macro_f1": 0.3002,
+    "per_class": {
+      "not depressed": {
+        "precision": 0.553,
+        "recall": 0.0884,
+        "f1-score": 0.1524,
+        "support": 826.0
+      },
+      "moderate": {
+        "precision": 0.6517,
+        "recall": 0.6484,
+        "f1-score": 0.65,
+        "support": 2150.0
+      },
+      "severe": {
+        "precision": 0.0611,
+        "recall": 0.25,
+        "f1-score": 0.0982,
+        "support": 228.0
+      }
+    },
+    "confusion": [
+      [
+        73,
+        574,
+        179
+      ],
+      [
+        59,
+        1394,
+        697
+      ],
+      [
+        0,
+        171,
+        57
+      ]
+    ]
+  },
+  "external_rows": {
+    "total": 42518,
+    "after_removing_training_overlap_and_duplicates": 41142
+  },
+  "external_6class": {
+    "Anger": {
+      "n": 400,
+      "top_predictions": {
+        "Depression": 0.325,
+        "Suicidal risk": 0.248,
+        "Normal": 0.205,
+        "Stress": 0.17
+      }
+    },
+    "Anxiety": {
+      "n": 400,
+      "top_predictions": {
+        "Normal": 0.348,
+        "Stress": 0.245,
+        "Anxiety": 0.215,
+        "Depression": 0.13
+      },
+      "expected": "Anxiety",
+      "recall": 0.215
+    },
+    "Depression": {
+      "n": 400,
+      "top_predictions": {
+        "Depression": 0.552,
+        "Suicidal risk": 0.315,
+        "Stress": 0.042,
+        "Bipolar": 0.03
+      },
+      "expected": "Depression",
+      "recall": 0.5525
+    },
+    "Neutral": {
+      "n": 400,
+      "top_predictions": {
+        "Normal": 0.845,
+        "Stress": 0.05,
+        "Depression": 0.032,
+        "Suicidal risk": 0.032
+      },
+      "expected": "Normal",
+      "recall": 0.845
+    },
+    "Positive": {
+      "n": 400,
+      "top_predictions": {
+        "Normal": 0.395,
+        "Stress": 0.205,
+        "Depression": 0.205,
+        "Suicidal risk": 0.132
+      },
+      "expected": "Normal",
+      "recall": 0.395
+    },
+    "Sadness": {
+      "n": 400,
+      "top_predictions": {
+        "Depression": 0.808,
+        "Normal": 0.078,
+        "Stress": 0.048,
+        "Suicidal risk": 0.035
+      }
+    }
+  },
+  "cssrs_rules": {
+    "n": 500,
+    "accuracy": 0.386,
+    "macro_f1": 0.3566,
+    "per_class": {
+      "Supportive": {
+        "precision": 0.3224,
+        "recall": 0.4537,
+        "f1-score": 0.3769,
+        "support": 108.0
+      },
+      "Indicator": {
+        "precision": 0.2857,
+        "recall": 0.1616,
+        "f1-score": 0.2065,
+        "support": 99.0
+      },
+      "Ideation": {
+        "precision": 0.4241,
+        "recall": 0.5556,
+        "f1-score": 0.481,
+        "support": 171.0
+      },
+      "Behavior": {
+        "precision": 0.4706,
+        "recall": 0.2078,
+        "f1-score": 0.2883,
+        "support": 77.0
+      },
+      "Attempt": {
+        "precision": 0.5,
+        "recall": 0.3778,
+        "f1-score": 0.4304,
+        "support": 45.0
+      }
+    },
+    "confusion": [
+      [
+        49,
+        12,
+        40,
+        6,
+        1
+      ],
+      [
+        38,
+        16,
+        38,
+        4,
+        3
+      ],
+      [
+        43,
+        19,
+        95,
+        7,
+        7
+      ],
+      [
+        18,
+        6,
+        31,
+        16,
+        6
+      ],
+      [
+        4,
+        3,
+        20,
+        1,
+        17
+      ]
+    ],
+    "flag_suicidal_users": {
+      "recall": 0.6826,
+      "precision": 0.6849
+    }
+  },
+  "minutes": 8.3
+}

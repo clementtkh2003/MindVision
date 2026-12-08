@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Level reference popup designs - MindVision</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root { --primary:#B19CD9; --primary-strong:#8a6fbd; --primary-soft:#f5f1fc; --border:#ebe4f7; --border-strong:#d9cdef;
+          --text-main:#333; --text-muted:#666; --text-faint:#8a8a99; --surface:#fff;
+          --level-minimal-bg:#ecfdf5; --level-minimal:#047857; --level-mild-bg:#eff6ff; --level-mild:#1d4ed8;
+          --level-moderate-bg:#fffbeb; --level-moderate:#b45309; --level-severe-bg:#fef2f2; --level-severe:#b91c1c; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', system-ui, sans-serif; background: #fff; color: var(--text-main); padding: 28px 16px 80px; font-size: 15px; }
+  .wrap { max-width: 1100px; margin: 0 auto; }
+  h1 { font-size: 1.45rem; margin-bottom: 4px; }
+  .intro { color: var(--text-muted); margin-bottom: 28px; line-height: 1.55; max-width: 860px; }
+  .sample { margin-bottom: 56px; }
+  .lbl { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .tag { background: var(--primary-soft); color: var(--primary-strong); border: 1px solid var(--border); padding: 3px 11px; border-radius: 999px; font-weight: 650; font-size: 0.78rem; }
+  .lbl b { font-size: 1rem; }
+  .note { color: var(--text-muted); font-size: 0.84rem; margin: 0 0 12px; line-height: 1.5; max-width: 860px; }
+  .card { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 18px 20px; box-shadow: 0 1px 2px rgba(80,56,128,.06); position: relative; }
+  h4 { font-size: 0.9rem; margin: 2px 0 6px; display: flex; align-items: center; gap: 6px; }
+  h4 i { color: var(--primary); }
+  .hint { font-size: 0.76rem; color: var(--text-faint); font-weight: 500; margin-left: 6px; }
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px; }
+  .legend span::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; background: var(--swatch); }
+  .chart { position: relative; height: 300px; }
+  .badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 650; white-space: nowrap; }
+  .badge.minimal { background: var(--level-minimal-bg); color: var(--level-minimal); } .badge.mild { background: var(--level-mild-bg); color: var(--level-mild); }
+  .badge.moderate { background: var(--level-moderate-bg); color: var(--level-moderate); } .badge.severe { background: var(--level-severe-bg); color: var(--level-severe); }
+  .muted { color: var(--text-muted); } .faint { color: var(--text-faint); font-size: 0.74rem; }
+  .qchip { display: inline-flex; gap: 5px; align-items: center; background: #f8fafc; border: 1px solid #e5e7eb; border-radius: 7px; padding: 1px 7px; font-size: 0.7rem; color: #475569; margin: 4px 4px 0 0; }
+
+  /* shared popup shell */
+  .pop { position: absolute; z-index: 20; background: #fff; border: 1px solid var(--border-strong); border-radius: 14px;
+         box-shadow: 0 12px 32px rgba(60,40,110,.16), 0 2px 6px rgba(60,40,110,.08); pointer-events: none; opacity: 0; transition: opacity .12s; }
+  .pop.show { opacity: 1; }
+  .pop.pinned { pointer-events: auto; }
+  .pop-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 11px 14px 9px; border-bottom: 1px solid var(--border); }
+  .pop-head b { font-size: 0.95rem; }
+  .pop-head .std { font-size: 0.72rem; color: var(--text-faint); display: block; margin-top: 1px; }
+  .pop-foot { padding: 8px 14px 10px; border-top: 1px solid var(--border); font-size: 0.7rem; color: var(--text-faint); line-height: 1.45; }
+
+  /* A: level ladder */
+  .pa { width: 440px; }
+  .pa .qs { display: flex; flex-wrap: wrap; }
+  .pa .rows { padding: 6px 8px; }
+  .pa .row { display: grid; grid-template-columns: 78px 1fr; gap: 8px; padding: 5px 6px; border-radius: 10px; }
+  .pa .row.current { background: var(--primary-soft); outline: 1px solid var(--border-strong); }
+  .pa .row .std-t { font-size: 0.76rem; line-height: 1.4; }
+  .pa .row .beh { font-size: 0.74rem; color: var(--text-muted); line-height: 1.4; margin-top: 2px; }
+  .pa .row .here { font-size: 0.66rem; color: var(--primary-strong); font-weight: 700; display: block; margin-top: 3px; }
+
+  /* B: side-by-side grid */
+  .pb { width: 760px; }
+  .pb .grid { display: grid; grid-template-columns: 96px repeat(4, 1fr); font-size: 0.74rem; }
+  .pb .grid > div { padding: 7px 8px; border-bottom: 1px solid #f3eefb; line-height: 1.4; }
+  .pb .grid .rh { color: var(--text-faint); font-weight: 600; font-size: 0.68rem; text-transform: uppercase; letter-spacing: .03em; }
+  .pb .grid .cur { background: var(--primary-soft); }
+  .pb .grid .ch { text-align: left; }
+  .pb .signs { padding: 8px 14px 4px; font-size: 0.72rem; color: var(--text-muted); line-height: 1.5; }
+  .pb .signs b { color: var(--text-main); font-weight: 600; }
+
+  /* C: docked panel */
+  .c-layout { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 18px; align-items: start; }
+  .panel { border: 1px solid var(--border); border-radius: 14px; background: #fff; min-height: 300px; }
+  .panel .empty { padding: 40px 20px; text-align: center; color: var(--text-faint); font-size: 0.84rem; }
+  .panel .empty i { font-size: 1.6rem; color: var(--border-strong); display: block; margin-bottom: 6px; }
+  .panel details { border-top: 1px solid var(--border); }
+  .panel summary { list-style: none; cursor: pointer; padding: 9px 14px; display: flex; align-items: center; gap: 8px; font-size: 0.8rem; }
+  .panel summary::-webkit-details-marker { display: none; }
+  .panel summary .chev { margin-left: auto; color: var(--text-faint); transition: transform .15s; }
+  .panel details[open] summary .chev { transform: rotate(90deg); }
+  .panel details.current summary { background: var(--primary-soft); }
+  .panel .body { padding: 2px 14px 10px 14px; font-size: 0.76rem; line-height: 1.45; }
+  .panel .body p + p { margin-top: 4px; }
+  .panel .signs { padding: 9px 14px; border-top: 1px solid var(--border); font-size: 0.72rem; color: var(--text-muted); line-height: 1.5; }
+  .pin { font-size: 0.7rem; color: var(--primary-strong); display: inline-flex; gap: 4px; align-items: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Level reference when pointing at a probability bar</h1>
+  <p class="intro">Three ways to show, for the issue under the mouse, what each level means: the standard the engine applies and the behaviour a journal at that level usually describes, with the questionnaire bands. The chart is the client record's existing "Probability of each type" chart, now with Normal + the 8 issues; the numbers are example data. The text in every popup is generated from <code>clinical_standards.level_reference()</code>, the same rules that grade the journals. Point at any bar (or anywhere on its row).</p>
+
+  <div class="sample">
+    <div class="lbl"><span class="tag">Design A</span><b>Level ladder popover</b></div>
+    <p class="note">A card beside the bar lists the four levels from Minimal to Severe. The level this journal reached is highlighted. Each row gives the rule in one line and the typical behaviour under it; questionnaire bands appear as small chips. Click a bar to keep the card open (click again to close).</p>
+    <div class="card" id="cardA">
+      <h4><i class="ti ti-chart-bar"></i>Probability of each type<span class="hint">point at a bar for its level guide</span></h4>
+      <div class="legend"><span style="--swatch: var(--level-severe)">Severe</span><span style="--swatch: var(--level-moderate)">Moderate</span><span style="--swatch: var(--level-mild)">Mild</span><span style="--swatch: var(--level-minimal)">Minimal</span><span style="--swatch: var(--border-strong)">Not profiled (below 15%)</span></div>
+      <div class="chart"><canvas id="chartA"></canvas></div>
+      <div class="pop pa" id="popA"></div>
+    </div>
+  </div>
+
+  <div class="sample">
+    <div class="lbl"><span class="tag">Design B</span><b>Side-by-side level grid</b></div>
+    <p class="note">A wide panel opens under the hovered row with the four levels as columns, so the counselor can compare what separates Moderate from Severe at a glance. Rows: the standard's rule, typical behaviour, questionnaire bands. The symptom list the engine looks for is at the bottom. The journal's level column is tinted.</p>
+    <div class="card" id="cardB">
+      <h4><i class="ti ti-chart-bar"></i>Probability of each type<span class="hint">point at a bar for its level guide</span></h4>
+      <div class="legend"><span style="--swatch: var(--level-severe)">Severe</span><span style="--swatch: var(--level-moderate)">Moderate</span><span style="--swatch: var(--level-mild)">Mild</span><span style="--swatch: var(--level-minimal)">Minimal</span><span style="--swatch: var(--border-strong)">Not profiled (below 15%)</span></div>
+      <div class="chart"><canvas id="chartB"></canvas></div>
+      <div class="pop pb" id="popB"></div>
+    </div>
+  </div>
+
+  <div class="sample">
+    <div class="lbl"><span class="tag">Design C</span><b>Docked reference panel</b></div>
+    <p class="note">The chart keeps its width and a reference panel sits beside it. Pointing at a bar fills the panel; the journal's level opens first and the other levels are one click away. Clicking a bar pins the panel so the counselor can scroll and read while comparing with the cards below. Nothing covers the chart. It also works on a touch screen (tap a bar).</p>
+    <div class="card">
+      <div class="c-layout">
+        <div>
+          <h4><i class="ti ti-chart-bar"></i>Probability of each type<span class="hint">point at or click a bar</span></h4>
+          <div class="legend"><span style="--swatch: var(--level-severe)">Severe</span><span style="--swatch: var(--level-moderate)">Moderate</span><span style="--swatch: var(--level-mild)">Mild</span><span style="--swatch: var(--level-minimal)">Minimal</span><span style="--swatch: var(--border-strong)">Not profiled (below 15%)</span></div>
+          <div class="chart"><canvas id="chartC"></canvas></div>
+        </div>
+        <div class="panel" id="panelC"><div class="empty"><i class="ti ti-hand-finger"></i>Point at a bar to see what each level of that issue means.</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const REF = {"issues": {"Depression": {"standard": "ICD-10 depressive episode (Malaysia CPG); DEPTWEET levels; PHQ-9 and DASS-21 bands", "signs": [{"group": "Typical (ICD-10)", "items": ["Depressed mood", "Loss of interest or pleasure", "Low energy or tiredness"]}, {"group": "Common (ICD-10)", "items": ["Poor concentration", "Low self-esteem or confidence", "Guilt or worthlessness", "Bleak or pessimistic view of the future", "Disturbed sleep", "Appetite change", "Ideas or acts of self-harm or suicide"]}], "levels": [{"tier": "Minimal", "standard": "Below the ICD-10 count for a depressive episode.", "behaviour": "Passing sadness or tiredness; no lasting low mood or loss of interest with other symptoms.", "questionnaires": ["PHQ-9 0-4 (minimal), last 14 days", "DASS-21 depression 0-9 (normal), last 7 days"]}, {"tier": "Mild", "standard": "ICD-10 mild: at least 2 typical + 2 common symptoms; or DEPTWEET mild: a typical symptom with 2 common ones, or with 1 common one that is lasting.", "behaviour": "Low mood or loss of interest for weeks, with e.g. poor sleep or low confidence; still managing daily life.", "questionnaires": ["PHQ-9 5-9 (mild), last 14 days", "DASS-21 depression 10-13 (mild), last 7 days"]}, {"tier": "Moderate", "standard": "ICD-10 moderate: at least 2 typical + 3 common symptoms; or DEPTWEET moderate: a typical symptom with an effect on daily life; or the severity model rates the text Moderate.", "behaviour": "Low mood and tiredness that stop them working, studying or looking after themselves.", "questionnaires": ["PHQ-9 10-19 (moderate, moderately severe), last 14 days", "DASS-21 depression 14-20 (moderate), last 7 days"]}, {"tier": "Severe", "standard": "ICD-10 severe: all 3 typical + at least 4 common symptoms; or DEPTWEET severe: suicidal thoughts or psychotic features with depressive symptoms; or the severity model rates the text Severe.", "behaviour": "Pervasive low mood, no interest in anything, exhaustion, worthlessness or hopelessness, often with thoughts of death or suicide.", "questionnaires": ["PHQ-9 20-27 (severe), last 14 days", "DASS-21 depression 21-42 (severe, extremely severe), last 7 days"]}]}, "Anxiety": {"standard": "GAD-7 items and bands; DASS-21 anxiety bands; DSM-5-TR severity logic", "signs": [{"group": "Anxiety signs (GAD-7 and others)", "items": ["Feeling nervous, anxious or on edge", "Not able to stop or control worrying", "Worrying too much about different things", "Trouble relaxing", "So restless it is hard to sit still", "Easily annoyed or irritable", "Afraid that something awful might happen", "Panic attacks", "Racing heart, breathing difficulty or trembling", "Avoiding situations out of fear"]}], "levels": [{"tier": "Minimal", "standard": "Below the symptom threshold: at most 1 anxiety sign and no panic attacks.", "behaviour": "Ordinary worry about a specific event.", "questionnaires": ["GAD-7 0-4 (minimal), last 14 days", "DASS-21 anxiety 0-7 (normal), last 7 days"]}, {"tier": "Mild", "standard": "At least 2 anxiety signs, or panic attacks alone.", "behaviour": "Feeling on edge and worrying a lot, but still manageable.", "questionnaires": ["GAD-7 5-9 (mild), last 14 days", "DASS-21 anxiety 8-9 (mild), last 7 days"]}, {"tier": "Moderate", "standard": "At least 4 signs; or 2 signs with an effect on daily life; or panic attacks with another sign.", "behaviour": "Worry they cannot control, restlessness or panic that disrupts sleep, study or work.", "questionnaires": ["GAD-7 10-14 (moderate), last 14 days", "DASS-21 anxiety 10-14 (moderate), last 7 days"]}, {"tier": "Severe", "standard": "At least 8 signs; or 5 signs with an effect on daily life; or panic attacks with an effect on daily life (DSM-5-TR severity logic).", "behaviour": "Constant fear and panic attacks; avoiding places or people; unable to function.", "questionnaires": ["GAD-7 15-21 (severe), last 14 days", "DASS-21 anxiety 15-42 (severe, extremely severe), last 7 days"]}]}, "Stress": {"standard": "DASS-21 stress items and bands", "signs": [{"group": "DASS-21 stress items", "items": ["Hard to wind down", "Over-reacting to situations", "Using a lot of nervous energy", "Getting agitated", "Difficult to relax", "Intolerant of anything that gets in the way", "Rather touchy", "Overwhelmed by pressure or demands"]}], "levels": [{"tier": "Minimal", "standard": "Below the symptom threshold: at most 1 DASS-21 stress item.", "behaviour": "Everyday pressure that they handle.", "questionnaires": ["DASS-21 stress 0-14 (normal), last 7 days"]}, {"tier": "Mild", "standard": "2 stress items.", "behaviour": "Hard to wind down, a little touchy or tense.", "questionnaires": ["DASS-21 stress 15-18 (mild), last 7 days"]}, {"tier": "Moderate", "standard": "At least 3 stress items, or 2 with an effect on daily life.", "behaviour": "Agitated, over-reacting and unable to relax; feeling overwhelmed by demands.", "questionnaires": ["DASS-21 stress 19-25 (moderate), last 7 days"]}, {"tier": "Severe", "standard": "At least 5 stress items with an effect on daily life.", "behaviour": "Constantly on edge and overwhelmed, with work, study or relationships suffering.", "questionnaires": ["DASS-21 stress 26-42 (severe, extremely severe), last 7 days"]}]}, "Suicidal risk": {"standard": "C-SSRS screener; UMD/CLPsych risk rubric; NICE NG225", "signs": [{"group": "C-SSRS steps", "items": ["Wish to be dead (C-SSRS 1)", "Thoughts of suicide (C-SSRS 2)", "Thinking about a method (C-SSRS 3)", "Some intent to act (C-SSRS 4)", "A plan with intent (C-SSRS 5)"]}, {"group": "UMD risk signs", "items": ["Feeling like a burden (UMD: thoughts)", "Hopelessness that things will get better (UMD: feelings)", "Cut off from other people (UMD: context)", "A previous suicide attempt (UMD: context)"]}], "levels": [{"tier": "Minimal", "standard": "No suicidal thoughts or risk signs described.", "behaviour": "No mention of death, suicide or hopelessness.", "questionnaires": []}, {"tier": "Mild", "standard": "One kind of risk sign without suicidal thoughts (UMD low).", "behaviour": "For example feeling like a burden, hopeless, cut off from people, or a past attempt.", "questionnaires": []}, {"tier": "Moderate", "standard": "Two or more kinds of risk sign without suicidal thoughts (UMD moderate); or the model gives Suicidal risk 20% or more with no suicide wording (MindVision review flag, not a C-SSRS level).", "behaviour": "Hopeless and feeling a burden, or wording close to suicidal posts: ask directly about suicidal thoughts.", "questionnaires": []}, {"tier": "Severe", "standard": "Any first-person suicidal thought or behaviour on the C-SSRS screener (wish to be dead, thoughts, method, intent, plan, attempt or self-harm), or crisis language. All are escalated to Severe so a counselor reviews at once (NICE NG225: for deciding how quickly to review, not to predict risk).", "behaviour": "Wishing to be dead, thinking about suicide or a method, a plan or intent, or recent self-harm.", "questionnaires": []}]}, "Substance use": {"standard": "DSM-5-TR substance use disorder criteria count", "signs": [{"group": "DSM-5-TR criteria", "items": ["Using more or for longer than intended", "Wanting or failing to cut down", "Much time spent getting, using or recovering", "Craving", "Failing obligations at work, school or home", "Using despite relationship problems", "Giving up important activities", "Use in physically hazardous situations", "Use despite physical or mental health problems", "Tolerance", "Withdrawal"]}], "levels": [{"tier": "Minimal", "standard": "No alcohol or drug use described, or fewer than 2 of the 11 DSM-5-TR criteria.", "behaviour": "Social or occasional use without problems.", "questionnaires": []}, {"tier": "Mild", "standard": "DSM-5-TR mild: 2-3 criteria.", "behaviour": "Using more than planned and trying to cut down.", "questionnaires": []}, {"tier": "Moderate", "standard": "DSM-5-TR moderate: 4-5 criteria.", "behaviour": "Cravings, missed obligations and use despite problems.", "questionnaires": []}, {"tier": "Severe", "standard": "DSM-5-TR severe: 6 or more criteria.", "behaviour": "Tolerance or withdrawal, hazardous use, and giving up activities or relationships.", "questionnaires": []}]}, "Psychosis": {"standard": "DSM-5 Clinician-Rated Dimensions of Psychosis Symptom Severity", "signs": [{"group": "DSM-5 symptom areas", "items": ["Hallucinations", "Delusions or paranoia", "Disorganised thinking or speech", "Negative symptoms: flat emotion, withdrawal"]}], "levels": [{"tier": "Minimal", "standard": "No psychotic symptoms described.", "behaviour": "No unusual perceptions or beliefs.", "questionnaires": []}, {"tier": "Mild", "standard": "DSM-5 dimension mild or equivocal: hallucinations or delusions only in the past or treated, or only disorganised thinking or negative symptoms.", "behaviour": "Voices that stopped with medication; flat emotions or withdrawing from everyone.", "questionnaires": []}, {"tier": "Moderate", "standard": "DSM-5 dimension moderate: current hallucinations or delusions.", "behaviour": "Hearing or seeing things others do not; believing they are watched or followed.", "questionnaires": []}, {"tier": "Severe", "standard": "DSM-5 dimension severe: voices telling them to harm; or current symptoms with suicidal thoughts or an effect on daily life.", "behaviour": "Command voices, or distressing symptoms with thoughts of suicide or unable to function.", "questionnaires": []}]}, "Bipolar": {"standard": "DSM-5-TR manic episode criteria and severity specifiers", "signs": [{"group": "DSM-5-TR manic symptoms B1-B7", "items": ["Inflated self-esteem or grandiosity", "Decreased need for sleep", "More talkative or pressured speech", "Racing thoughts or flight of ideas", "Distractibility", "Increased goal-directed activity or agitation", "Risky activities such as spending sprees or reckless decisions"]}], "levels": [{"tier": "Minimal", "standard": "No current manic symptoms, or some (mood swings, 1-2 symptoms) below the DSM-5-TR count.", "behaviour": "Ups and downs without a clear manic spell.", "questionnaires": []}, {"tier": "Mild", "standard": "DSM-5-TR mild: just meets the count: 3 or more of B1-B7, or elevated or irritable mood with 2 or more.", "behaviour": "A spell of little sleep, racing thoughts and talking fast.", "questionnaires": []}, {"tier": "Moderate", "standard": "DSM-5-TR moderate: meets the count with a marked increase in activity or risky behaviour.", "behaviour": "Spending sprees, reckless decisions, or taking on far too many projects.", "questionnaires": []}, {"tier": "Severe", "standard": "DSM-5-TR severe: meets the count with psychotic features or supervision needed to prevent harm.", "behaviour": "Hospital admission, police involvement, or someone has to watch them.", "questionnaires": []}]}, "PTSD": {"standard": "DSM-5-TR clusters B-E (PCL-5 screen, no severity levels)", "signs": [{"group": "DSM-5-TR clusters", "items": ["Intrusions: flashbacks, nightmares or intrusive memories", "Avoiding reminders of the event", "Negative thoughts and mood: self-blame, detachment, numbness", "Arousal: hypervigilance, startle, being on guard"]}], "levels": [{"tier": "Minimal", "standard": "No PTSD pattern described.", "behaviour": "No trauma symptoms mentioned.", "questionnaires": []}, {"tier": "Mild", "standard": "Partial PTSD pattern: a traumatic event with at least 1 symptom cluster, or 2 clusters.", "behaviour": "A past trauma with some nightmares or avoidance.", "questionnaires": []}, {"tier": "Moderate", "standard": "Probable PTSD pattern, a flag for review (the PCL-5 has no severity levels): a traumatic event with intrusions and 3 or more clusters, or all 4 clusters.", "behaviour": "Flashbacks or nightmares, avoiding reminders, feeling numb or to blame, always on guard.", "questionnaires": []}, {"tier": "Severe", "standard": "Probable PTSD pattern (3 or more clusters with a traumatic event or intrusions) with danger signs: suicidal thoughts or psychotic features.", "behaviour": "Trauma symptoms together with thoughts of suicide or losing touch with reality.", "questionnaires": []}]}}, "daily_life": "Effect on daily life: missing or failing work, classes or exams, not getting out of bed or leaving the house, not coping or looking after oneself, pushing people away.", "notes": ["The higher of the wording level and a recent questionnaire band is used.", "A probability of 50% or more with no named symptom gives at least Mild (ask about this area).", "An issue is listed when its probability is 15% or more, or its level is Mild or higher.", "This supports a counselor's judgement; it is not a diagnosis."]};
+// Example journal profile (illustrative numbers): probability and the level the standards gave each issue
+const TYPES = [['Depression', 0.46, 'Moderate'], ['Anxiety', 0.31, 'Mild'], ['Stress', 0.09, 'Mild'], ['Suicidal risk', 0.05, null],
+               ['Normal', 0.03, null], ['PTSD', 0.02, null], ['Bipolar', 0.02, null], ['Substance use', 0.01, null], ['Psychosis', 0.01, null]];
+const TIERS = ['Minimal', 'Mild', 'Moderate', 'Severe'];
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const colour = t => css(t ? `--level-${t.toLowerCase()}` : '--border-strong');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pct = v => `${Math.round(v * 100)}%`;
+const badge = t => `<span class="badge ${t.toLowerCase()}">${t}</span>`;
+const levelOf = name => (TYPES.find(t => t[0] === name) || [])[2] || 'Minimal';
+const probOf = name => (TYPES.find(t => t[0] === name) || [])[1];
+
+function head(name) {
+  const r = REF.issues[name];
+  const lvl = TYPES.find(t => t[0] === name)[2];
+  return `<div class="pop-head"><div><b>${esc(name)}</b> <span class="muted" style="font-size:.8rem">${pct(probOf(name))}</span>
+          <span class="std">${esc(r ? r.standard : 'No issue: no levels')}</span></div>${lvl ? badge(lvl) : r ? `<span>${badge('Minimal')} <span class="faint">not profiled</span></span>` : ''}</div>`;
+}
+const normalBody = '<div style="padding:12px 14px;font-size:.78rem" class="muted">Normal is the chance that the journal shows none of the 8 issues. It has no levels.</div>';
+const foot = `<div class="pop-foot">${esc(REF.daily_life)}<br>${REF.notes.slice(0, 2).map(esc).join(' ')}</div>`;
+
+function popA(name) {
+  if (!REF.issues[name]) return head(name) + normalBody;
+  const cur = levelOf(name);
+  const rows = REF.issues[name].levels.map(l => `<div class="row ${l.tier === cur ? 'current' : ''}">
+      <div>${badge(l.tier)}${l.tier === cur ? '<span class="here">this journal</span>' : ''}</div>
+      <div><div class="std-t">${esc(l.standard)}</div><div class="beh">${esc(l.behaviour)}</div>
+      <div class="qs">${l.questionnaires.map(q => `<span class="qchip">${esc(q.replace(/, last \d+ days/, ''))}</span>`).join('')}</div></div></div>`).join('');
+  return head(name) + `<div class="rows">${rows}</div>` + foot;
+}
+function popB(name) {
+  if (!REF.issues[name]) return head(name) + normalBody;
+  const r = REF.issues[name], cur = levelOf(name);
+  const cell = (l, html) => `<div class="${l.tier === cur ? 'cur' : ''}">${html}</div>`;
+  const grid = `<div class="grid">
+      <div class="rh"></div>${r.levels.map(l => cell(l, badge(l.tier) + (l.tier === cur ? ' <span class="faint">this journal</span>' : ''))).join('')}
+      <div class="rh">Standard</div>${r.levels.map(l => cell(l, esc(l.standard))).join('')}
+      <div class="rh">Behaviour</div>${r.levels.map(l => cell(l, `<span class="muted">${esc(l.behaviour)}</span>`)).join('')}
+      ${r.levels.some(l => l.questionnaires.length) ? `<div class="rh">Questionnaire</div>${r.levels.map(l => cell(l, l.questionnaires.map(q => `<span class="qchip">${esc(q)}</span>`).join(''))).join('')}` : ''}
+    </div>`;
+  const signs = `<div class="signs">${r.signs.map(g => `<b>${esc(g.group)}:</b> ${g.items.map(esc).join('; ')}`).join('<br>')}</div>`;
+  return head(name) + grid + signs + foot;
+}
+function panelC(name, pinned) {
+  const pinNote = `<span class="pin"><i class="ti ti-${pinned ? 'pin-filled' : 'pin'}"></i>${pinned ? 'pinned, click the bar again to unpin' : 'click the bar to pin'}</span>`;
+  if (!REF.issues[name]) return head(name) + normalBody + `<div class="pop-foot">${pinNote}</div>`;
+  const r = REF.issues[name], cur = levelOf(name);
+  const lv = r.levels.map(l => `<details ${l.tier === cur ? 'open class="current"' : ''}>
+      <summary>${badge(l.tier)}<span style="font-size:.76rem">${l.tier === cur ? '<b>this journal</b>' : ''}</span><i class="ti ti-chevron-right chev"></i></summary>
+      <div class="body"><p><b>Standard:</b> ${esc(l.standard)}</p><p class="muted"><b style="color:var(--text-main)">Behaviour:</b> ${esc(l.behaviour)}</p>
+      ${l.questionnaires.map(q => `<span class="qchip"><i class="ti ti-clipboard-check"></i>${esc(q)}</span>`).join('')}</div></details>`).join('');
+  const signs = `<div class="signs">${r.signs.map(g => `<b style="color:var(--text-main)">${esc(g.group)}:</b> ${g.items.map(esc).join('; ')}`).join('<br>')}</div>`;
+  return head(name) + lv + signs + `<div class="pop-foot">${pinNote}<br>${esc(REF.daily_life)}</div>`;
+}
+
+function makeChart(canvasId, onHover, onClick) {
+  return new Chart(document.getElementById(canvasId), {
+    type: 'bar',
+    data: { labels: TYPES.map(t => t[0]),
+            datasets: [{ data: TYPES.map(t => Math.round(t[1] * 1000) / 10), backgroundColor: TYPES.map(t => colour(t[2])), borderRadius: 5 }] },
+    options: { indexAxis: 'y', maintainAspectRatio: false,
+               interaction: { mode: 'index', axis: 'y', intersect: false },
+               onClick: (e, els, chart) => { const el = chart.getElementsAtEventForMode(e, 'index', { axis: 'y', intersect: false }, false)[0]; if (el) onClick(TYPES[el.index][0]); },
+               plugins: { legend: { display: false },
+                          tooltip: { enabled: false, external: ({ chart, tooltip }) => onHover(chart, tooltip) } },
+               scales: { x: { min: 0, max: 100, ticks: { callback: v => v + '%' } }, y: { grid: { display: false } } } }
+  });
+}
+
+// A and B: floating popover inside the card, placed next to the hovered row
+function floating(popId, render, place) {
+  const pop = document.getElementById(popId);
+  let pinned = null;
+  const show = (chart, name, y) => {
+    pop.innerHTML = render(name);
+    pop.classList.add('show');
+    place(pop, chart, y);
+  };
+  return {
+    hover: (chart, tooltip) => {
+      if (pinned) return;
+      if (tooltip.opacity === 0 || !tooltip.dataPoints?.length) { pop.classList.remove('show'); return; }
+      const dp = tooltip.dataPoints[0];
+      show(chart, dp.label, dp.element.y);
+    },
+    click: (chart) => name => {
+      if (pinned === name) { pinned = null; pop.classList.remove('pinned', 'show'); return; }
+      pinned = name; pop.classList.add('pinned');
+      const i = TYPES.findIndex(t => t[0] === name);
+      show(chart(), name, chart().getDatasetMeta(0).data[i].y);
+    },
+  };
+}
+function placeBeside(pop, chart, y) {           // A: to the right of the bar ends, vertically centred on the row
+  const card = pop.parentElement, canvas = chart.canvas;
+  pop.style.left = Math.max(8, canvas.offsetLeft + chart.chartArea.left + chart.chartArea.width * 0.45) + 'px';
+  pop.style.top = (canvas.offsetTop - 34) + 'px';     // starts at the chart's top and runs down over the cards below
+}
+function placeBelow(pop, chart, y) {            // B: under the hovered row, across the chart
+  const canvas = chart.canvas;
+  pop.style.left = Math.max(8, canvas.offsetLeft + chart.chartArea.left - 40) + 'px';
+  pop.style.top = (canvas.offsetTop + y + 16) + 'px';
+}
+
+let chA, chB, chC;
+const fa = floating('popA', popA, placeBeside), fb = floating('popB', popB, placeBelow);
+chA = makeChart('chartA', fa.hover, fa.click(() => chA));
+chB = makeChart('chartB', fb.hover, fb.click(() => chB));
+
+// C: docked panel
+const panel = document.getElementById('panelC');
+let pinnedC = null;
+chC = makeChart('chartC', (chart, tooltip) => {
+  if (pinnedC || tooltip.opacity === 0 || !tooltip.dataPoints?.length) return;
+  panel.innerHTML = panelC(tooltip.dataPoints[0].label, false);
+}, name => {
+  pinnedC = pinnedC === name ? null : name;
+  panel.innerHTML = panelC(name, !!pinnedC);
+});
+</script>
+</body>
+</html>

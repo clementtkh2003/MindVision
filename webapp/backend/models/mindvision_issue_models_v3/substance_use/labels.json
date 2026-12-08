@@ -1,0 +1,47 @@
+{
+  "status": "done",
+  "model": "MindVision issue model: Substance use",
+  "version": "3.0",
+  "issue": "Substance use",
+  "base_model": "distilbert-base-uncased",
+  "outputs": {
+    "presence": [
+      "no",
+      "yes"
+    ],
+    "severity": null
+  },
+  "max_len": 128,
+  "trained_at": "2026-12-08T06:55:00",
+  "training_minutes": 87.6,
+  "epochs": 3,
+  "best_epoch": 3,
+  "rows": {
+    "train": 19511,
+    "val": 2445
+  },
+  "validation_history": [
+    {
+      "presence_f1": 0.9391727493917275,
+      "presence_auc": 0.9896466427899572,
+      "presence_accuracy": 0.9591002044989775,
+      "score": 0.9391727493917275,
+      "epoch": 1
+    },
+    {
+      "presence_f1": 0.9367541766109785,
+      "presence_auc": 0.9910925855582086,
+      "presence_accuracy": 0.9566462167689161,
+      "score": 0.9367541766109785,
+      "epoch": 2
+    },
+    {
+      "presence_f1": 0.9484662576687116,
+      "presence_auc": 0.9906249246315993,
+      "presence_accuracy": 0.9656441717791411,
+      "score": 0.9484662576687116,
+      "epoch": 3
+    }
+  ],
+  "data": "dataset\\processed_issue_models_v3\\substance_use"
+}

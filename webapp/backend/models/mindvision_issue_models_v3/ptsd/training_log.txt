@@ -1,0 +1,17 @@
+[2026-12-08 08:42:04] PTSD: data D:\Project Development\MindVision\dataset\processed_issue_models_v3\ptsd; rows train 12438, val 1554; epochs 3, batch 16, max_len 128, severity output False
+[2026-12-08 08:42:06] presence weights [0.75, 1.5]
+[2026-12-08 08:46:45] epoch 1 step 200/778: presence loss 0.3485, 11.7 rows/s
+[2026-12-08 08:51:15] epoch 1 step 400/778: presence loss 0.3179, 11.8 rows/s
+[2026-12-08 08:55:43] epoch 1 step 600/778: presence loss 0.2976, 11.8 rows/s
+[2026-12-08 09:00:32] epoch 1 validation: {"presence_f1": 0.8752, "presence_auc": 0.9715, "presence_accuracy": 0.9138, "score": 0.8752, "epoch": 1}
+[2026-12-08 09:00:32] epoch 1 is the best so far; saving
+[2026-12-08 09:05:00] epoch 2 step 200/778: presence loss 0.1734, 11.4 rows/s
+[2026-12-08 09:09:26] epoch 2 step 400/778: presence loss 0.1720, 11.5 rows/s
+[2026-12-08 09:13:51] epoch 2 step 600/778: presence loss 0.1666, 11.6 rows/s
+[2026-12-08 09:18:35] epoch 2 validation: {"presence_f1": 0.87, "presence_auc": 0.9712, "presence_accuracy": 0.9093, "score": 0.87, "epoch": 2}
+[2026-12-08 09:23:02] epoch 3 step 200/778: presence loss 0.0870, 11.5 rows/s
+[2026-12-08 09:27:29] epoch 3 step 400/778: presence loss 0.0780, 11.5 rows/s
+[2026-12-08 09:31:55] epoch 3 step 600/778: presence loss 0.0771, 11.6 rows/s
+[2026-12-08 09:36:38] epoch 3 validation: {"presence_f1": 0.8812, "presence_auc": 0.9701, "presence_accuracy": 0.9208, "score": 0.8812, "epoch": 3}
+[2026-12-08 09:36:38] epoch 3 is the best so far; saving
+[2026-12-08 09:36:39] done (test split not scored)

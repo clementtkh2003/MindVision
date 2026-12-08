@@ -12,8 +12,9 @@ CRITERION, written before running:
              is profiled at all. If two values tie, the lower one is taken.
 The test split (same detector, chosen T) is scored once afterwards and only reported.
 
-Run:  webapp/venv/Scripts/python.exe -I webapp/backend/choose_suicide_cutoff.py
-Writes models/mindvision_profiler_v2/suicide_review_cutoff.json
+Run:  webapp/venv/Scripts/python.exe -I webapp/backend/choose_suicide_cutoff.py [--model=<dir>] [--data=<dir>]
+Writes <model>/suicide_review_cutoff.json (default model: models/mindvision_profiler_v2). --data picks another split
+folder (e.g. dataset/processed_profiler_v2_8issues for an 8-issue model); its own type list is used.
 """
 import json
 import os
@@ -28,10 +29,11 @@ sys.path.insert(0, HERE)
 import numpy as np
 import pandas as pd
 
-from profiling_data import OUT, TYPE_LABELS  # noqa: E402
 from risk_analyzer import RiskAnalyzer  # noqa: E402
+from script_options import data_dir, data_type_labels, model_dir  # noqa: E402
 
-MODEL_DIR = os.path.join(HERE, 'models', 'mindvision_profiler_v2')
+MODEL_DIR, OUT = model_dir(), data_dir()
+TYPE_LABELS = data_type_labels(OUT)
 S = TYPE_LABELS.index('Suicidal risk')
 GRID = [round(0.15 + 0.05 * i, 2) for i in range(17)]
 
@@ -63,7 +65,7 @@ def main():
     df, p = probabilities(an, 'val')
     table = [score(df, p, t) for t in GRID]
     best = max(table, key=lambda r: (r['f2'], -r['cutoff']))
-    out = {'criterion': 'highest F2 on the validation split', 'validation': {'n': len(df), 'suicidal': int((df.type == S).sum()), 'table': table},
+    out = {'criterion': 'highest F2 on the validation split', 'model': MODEL_DIR, 'data': OUT, 'validation': {'n': len(df), 'suicidal': int((df.type == S).sum()), 'table': table},
            'chosen': best}
     for r in table:
         print(r, '<-- chosen' if r is best else '', flush=True)

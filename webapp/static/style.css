@@ -910,6 +910,26 @@ button:focus-visible, .btn:focus-visible, .nav-link:focus-visible, a:focus-visib
 .profile-legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px; }
 .profile-legend span::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; background: var(--swatch); }
 .profile-chart { position: relative; height: 320px; margin-bottom: 14px; }
+.profile-hint { font-size: 0.74rem; color: var(--text-faint); font-weight: 500; margin-left: 4px; }
+/* Level guide (design B): the four levels of the issue under the mouse, side by side */
+.profile-chart-wrap { position: relative; }
+.level-pop { position: absolute; z-index: 30; width: 760px; max-width: 100%; background: var(--surface); border: 1px solid var(--border-strong);
+             border-radius: var(--radius); box-shadow: var(--shadow-lg); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .12s ease; }
+.level-pop.show { opacity: 1; visibility: visible; }
+.level-pop.pinned { pointer-events: auto; }
+.level-pop-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px 8px; border-bottom: 1px solid var(--border); font-size: 0.82rem; }
+.level-pop-head b { font-size: 0.95rem; }
+.level-pop-std { display: block; font-size: 0.72rem; color: var(--text-faint); margin-top: 1px; }
+.level-pop-faint { font-size: 0.7rem; color: var(--text-faint); }
+.level-pop-plain { padding: 12px 14px; font-size: 0.8rem; color: var(--text-muted); }
+.level-grid { display: grid; grid-template-columns: 92px repeat(4, minmax(120px, 1fr)); font-size: 0.74rem; overflow-x: auto; }
+.level-grid > div { padding: 7px 8px; border-bottom: 1px solid var(--border); line-height: 1.4; }
+.level-grid .rh { color: var(--text-faint); font-weight: 600; font-size: 0.66rem; text-transform: uppercase; letter-spacing: .03em; }
+.level-grid .cur { background: var(--primary-soft); }
+.level-grid .q-chip { font-size: 0.7rem; margin: 3px 4px 0 0; padding: 1px 7px; }
+.level-signs { padding: 8px 14px 4px; font-size: 0.72rem; color: var(--text-muted); line-height: 1.5; }
+.level-signs b { color: var(--text-main); font-weight: 600; }
+.level-pop-foot { padding: 7px 14px 10px; border-top: 1px solid var(--border); font-size: 0.7rem; color: var(--text-faint); line-height: 1.45; }
 .profile-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 12px; }
 .profile-card { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; background: var(--surface); }
 .profile-card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }

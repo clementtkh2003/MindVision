@@ -1,0 +1,47 @@
+{
+  "status": "done",
+  "model": "MindVision issue model: Stress",
+  "version": "3.0",
+  "issue": "Stress",
+  "base_model": "distilbert-base-uncased",
+  "outputs": {
+    "presence": [
+      "no",
+      "yes"
+    ],
+    "severity": null
+  },
+  "max_len": 128,
+  "trained_at": "2026-12-08T00:43:13",
+  "training_minutes": 33.0,
+  "epochs": 3,
+  "best_epoch": 3,
+  "rows": {
+    "train": 6978,
+    "val": 497
+  },
+  "validation_history": [
+    {
+      "presence_f1": 0.7528089887640449,
+      "presence_auc": 0.9097267999707024,
+      "presence_accuracy": 0.8229376257545271,
+      "score": 0.7528089887640449,
+      "epoch": 1
+    },
+    {
+      "presence_f1": 0.7683284457478006,
+      "presence_auc": 0.9186625650040284,
+      "presence_accuracy": 0.8410462776659959,
+      "score": 0.7683284457478006,
+      "epoch": 2
+    },
+    {
+      "presence_f1": 0.7718309859154929,
+      "presence_auc": 0.9262799384750605,
+      "presence_accuracy": 0.8370221327967807,
+      "score": 0.7718309859154929,
+      "epoch": 3
+    }
+  ],
+  "data": "dataset\\processed_issue_models_v3\\stress"
+}

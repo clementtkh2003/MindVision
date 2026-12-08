@@ -270,6 +270,8 @@
         const counselorId = Number("{{ session.get('counselor_id', 1) }}");
         // False for a counselor reviewing an intake they have not accepted: history is read-only
         const canManageRecords = {{ 'true' if can_manage_records else 'false' }};
+        // What each level of each issue means, from the standards engine (clinical_standards.level_reference)
+        const LEVEL_REF = {{ level_reference|tojson }};
         let chartInstance = null;
 
         let currentProgressItems = {};
@@ -441,13 +443,14 @@
                 ${overall.crisis ? '<span class="profile-pill" style="color: var(--danger); font-weight: 600;"><i class="ti ti-alert-triangle" aria-hidden="true"></i> Crisis language</span>' : ''}
             </div>`;
             const chart = (p.types && p.types.length) ? `
-                <h4><i class="ti ti-chart-bar" aria-hidden="true"></i>Probability of each type</h4>
+                <h4><i class="ti ti-chart-bar" aria-hidden="true"></i>Probability of each type<span class="profile-hint">point at a bar for its level guide; click to keep it open</span></h4>
                 <div class="profile-legend">
                     <span style="--swatch: var(--level-severe)">Severe</span><span style="--swatch: var(--level-moderate)">Moderate</span>
                     <span style="--swatch: var(--level-mild)">Mild</span><span style="--swatch: var(--level-minimal)">Minimal</span>
                     <span style="--swatch: var(--border-strong)">Not profiled (below 15%)</span>
                 </div>
-                <div class="profile-chart"><canvas id="profileChart${Number(j.ca_id)}" role="img" aria-label="Probability of each mental health type"></canvas></div>`
+                <div class="profile-chart-wrap"><div class="profile-chart"><canvas id="profileChart${Number(j.ca_id)}" role="img" aria-label="Probability of each mental health type"></canvas></div>
+                <div class="level-pop" id="levelPop${Number(j.ca_id)}" role="tooltip"></div></div>`
                 : '<p class="muted" style="font-size: 0.82rem;">No model probabilities for this entry (levels come from the standards only).</p>';
             const cards = p.profiles.map(c => `
                 <div class="profile-card">
@@ -468,6 +471,42 @@
                 ${reanalysed}<div class="profile-note">${escapeHtml(p.note || '')}</div></div>`;
         }
 
+        // Design B level guide: the four levels of one issue side by side (standard, typical behaviour,
+        // questionnaire bands), with this journal's level tinted, then the signs the engine looks for.
+        function levelGuide(type, prob, tier) {
+            const pct = v => (v === null || v === undefined) ? '' : `${Math.round(v * 100)}%`;
+            const badge = t => `<span class="badge ${escapeHtml(t.toLowerCase())}">${escapeHtml(t)}</span>`;
+            const ref = LEVEL_REF.issues[type];
+            const current = tier || 'Minimal';   // a type left out of the profile was graded Minimal
+            const head = `<div class="level-pop-head"><div><b>${escapeHtml(type)}</b> <span class="muted">${pct(prob)}</span>
+                <span class="level-pop-std">${escapeHtml(ref ? ref.standard : (type === 'Normal' ? 'None of the 8 issues' : 'No longer profiled'))}</span></div>
+                ${ref ? (tier ? badge(tier) : `<span>${badge('Minimal')} <span class="level-pop-faint">not profiled</span></span>`) : ''}</div>`;
+            if (!ref) {
+                const why = type === 'Normal'
+                    ? 'Normal is the chance that the journal shows none of the 8 issues. It has no levels.'
+                    : 'MindVision profiles 8 issues; this type was part of an older profile and has no level guide.';
+                return head + `<div class="level-pop-plain">${escapeHtml(why)}</div>`;
+            }
+            const cell = (l, html) => `<div class="${l.tier === current ? 'cur' : ''}">${html}</div>`;
+            const row = (label, f) => `<div class="rh">${label}</div>` + ref.levels.map(l => cell(l, f(l))).join('');
+            const grid = `<div class="level-grid">
+                ${row('', l => badge(l.tier) + (l.tier === current ? ' <span class="level-pop-faint">this journal</span>' : ''))}
+                ${row('Standard', l => escapeHtml(l.standard))}
+                ${row('Behaviour', l => `<span class="muted">${escapeHtml(l.behaviour)}</span>`)}
+                ${ref.levels.some(l => l.questionnaires.length)
+                    ? row('Questionnaire', l => l.questionnaires.map(q => `<span class="q-chip">${escapeHtml(q)}</span>`).join('')) : ''}
+            </div>`;
+            const signs = `<div class="level-signs">${ref.signs.map(g =>
+                `<b>${escapeHtml(g.group)}:</b> ${g.items.map(escapeHtml).join('; ')}`).join('<br>')}</div>`;
+            const notes = `<div class="level-pop-foot">${escapeHtml(LEVEL_REF.daily_life)}<br>${LEVEL_REF.notes.map(escapeHtml).join(' ')}</div>`;
+            return head + grid + signs + notes;
+        }
+
+        // Escape closes a level guide that was kept open with a click
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') document.querySelectorAll('.level-pop').forEach(p => p.hideGuide && p.hideGuide());
+        });
+
         function drawProfileCharts(journals) {
             profileCharts.splice(0).forEach(c => c.destroy());
             journals.forEach(j => {
@@ -475,6 +514,19 @@
                 const canvas = p && document.getElementById(`profileChart${Number(j.ca_id)}`);
                 if (!canvas) return;
                 const tiers = Object.fromEntries((p.profiles || []).map(c => [c.type, c.tier]));
+                const probs = Object.fromEntries(p.types.map(t => [t.type, t.probability]));
+                const pop = document.getElementById(`levelPop${Number(j.ca_id)}`);
+                let pinned = null;
+                const showPop = (chart, type, y) => {
+                    pop.innerHTML = levelGuide(type, probs[type], tiers[type]);
+                    pop.classList.add('show');
+                    const wrap = pop.parentElement;
+                    pop.style.left = Math.max(0, Math.min(chart.chartArea.left - 40, wrap.clientWidth - pop.offsetWidth)) + 'px';
+                    pop.style.top = (y + 16) + 'px';
+                };
+                const hidePop = () => { pinned = null; pop.classList.remove('show', 'pinned'); };
+                pop.hideGuide = hidePop;
+                const rowAt = (chart, e) => chart.getElementsAtEventForMode(e, 'index', { axis: 'y', intersect: false }, false)[0];
                 profileCharts.push(new Chart(canvas, {
                     type: 'bar',
                     data: {
@@ -484,8 +536,24 @@
                     },
                     options: {
                         indexAxis: 'y', maintainAspectRatio: false,
+                        // The whole row of a bar responds, so short bars are easy to point at
+                        interaction: { mode: 'index', axis: 'y', intersect: false },
+                        onClick: (e, els, chart) => {
+                            const el = rowAt(chart, e);
+                            if (!el) return;
+                            const type = chart.data.labels[el.index];
+                            if (pinned === type) { hidePop(); return; }
+                            pinned = type;
+                            pop.classList.add('pinned');
+                            showPop(chart, type, el.element.y);
+                        },
                         plugins: { legend: { display: false },
-                                   tooltip: { callbacks: { label: c => `${c.raw}%` + (tiers[c.label] ? ` · ${tiers[c.label]}` : '') } } },
+                                   tooltip: { enabled: false, external: ({ chart, tooltip }) => {
+                                       if (pinned) return;
+                                       if (tooltip.opacity === 0 || !tooltip.dataPoints || !tooltip.dataPoints.length) { pop.classList.remove('show'); return; }
+                                       const dp = tooltip.dataPoints[0];
+                                       showPop(chart, dp.label, dp.element.y);
+                                   } } },
                         scales: { x: { min: 0, max: 100, ticks: { callback: v => v + '%' } }, y: { grid: { display: false } } }
                     }
                 }));

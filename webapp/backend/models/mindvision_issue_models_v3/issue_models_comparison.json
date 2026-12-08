@@ -1,0 +1,339 @@
+{
+  "posts": 5214,
+  "issues": [
+    "Depression",
+    "Anxiety",
+    "Stress",
+    "Suicidal risk",
+    "Substance use",
+    "Psychosis",
+    "Bipolar",
+    "PTSD"
+  ],
+  "per_issue": {
+    "Depression": {
+      "posts": 4617,
+      "positives": 1114,
+      "f1": {
+        "run6": 0.6534,
+        "run7": 0.6951,
+        "difference": 0.0416,
+        "difference_ci": [
+          0.0245,
+          0.0589
+        ]
+      },
+      "auc": {
+        "run6": 0.8748,
+        "run7": 0.8952
+      },
+      "cutoffs_by_half": {
+        "run6": [
+          0.18,
+          0.16
+        ],
+        "run7": [
+          0.53,
+          0.55
+        ]
+      }
+    },
+    "Anxiety": {
+      "posts": 3238,
+      "positives": 247,
+      "f1": {
+        "run6": 0.7784,
+        "run7": 0.6856,
+        "difference": -0.0928,
+        "difference_ci": [
+          -0.1333,
+          -0.0533
+        ]
+      },
+      "auc": {
+        "run6": 0.9699,
+        "run7": 0.962
+      },
+      "cutoffs_by_half": {
+        "run6": [
+          0.26,
+          0.38
+        ],
+        "run7": [
+          0.97,
+          0.88
+        ]
+      }
+    },
+    "Stress": {
+      "posts": 3534,
+      "positives": 164,
+      "f1": {
+        "run6": 0.4491,
+        "run7": 0.5234,
+        "difference": 0.0743,
+        "difference_ci": [
+          0.0077,
+          0.1379
+        ]
+      },
+      "auc": {
+        "run6": 0.8988,
+        "run7": 0.9085
+      },
+      "cutoffs_by_half": {
+        "run6": [
+          0.5,
+          0.54
+        ],
+        "run7": [
+          0.97,
+          0.91
+        ]
+      }
+    },
+    "Suicidal risk": {
+      "posts": 3255,
+      "positives": 299,
+      "f1": {
+        "run6": 0.6937,
+        "run7": 0.7165,
+        "difference": 0.0227,
+        "difference_ci": [
+          -0.0095,
+          0.0588
+        ]
+      },
+      "auc": {
+        "run6": 0.965,
+        "run7": 0.9667
+      },
+      "cutoffs_by_half": {
+        "run6": [
+          0.38,
+          0.34
+        ],
+        "run7": [
+          0.7,
+          0.74
+        ]
+      }
+    },
+    "Substance use": {
+      "posts": 3538,
+      "positives": 300,
+      "f1": {
+        "run6": 0.8633,
+        "run7": 0.7987,
+        "difference": -0.0645,
+        "difference_ci": [
+          -0.0953,
+          -0.0341
+        ]
+      },
+      "auc": {
+        "run6": 0.9852,
+        "run7": 0.9807
+      },
+      "cutoffs_by_half": {
+        "run6": [
+          0.32,
+          0.22
+        ],
+        "run7": [
+          0.71,
+          0.5
+        ]
+      }
+    },
+    "Psychosis": {
+      "posts": 3538,
+      "positives": 300,
+      "f1": {
+        "run6": 0.7725,
+        "run7": 0.6955,
+        "difference": -0.077,
+        "difference_ci": [
+          -0.1147,
+          -0.0385
+        ]
+      },
+      "auc": {
+        "run6": 0.9616,
+        "run7": 0.9558
+      },
+      "cutoffs_by_half": {
+        "run6": [
+          0.38,
+          0.33
+        ],
+        "run7": [
+          0.78,
+          0.92
+        ]
+      }
+    },
+    "Bipolar": {
+      "posts": 3538,
+      "positives": 269,
+      "f1": {
+        "run6": 0.7514,
+        "run7": 0.6262,
+        "difference": -0.1252,
+        "difference_ci": [
+          -0.1682,
+          -0.0845
+        ]
+      },
+      "auc": {
+        "run6": 0.9489,
+        "run7": 0.928
+      },
+      "cutoffs_by_half": {
+        "run6": [
+          0.25,
+          0.2
+        ],
+        "run7": [
+          0.55,
+          0.63
+        ]
+      }
+    },
+    "PTSD": {
+      "posts": 3538,
+      "positives": 300,
+      "f1": {
+        "run6": 0.831,
+        "run7": 0.741,
+        "difference": -0.09,
+        "difference_ci": [
+          -0.1258,
+          -0.0548
+        ]
+      },
+      "auc": {
+        "run6": 0.9771,
+        "run7": 0.9623
+      },
+      "cutoffs_by_half": {
+        "run6": [
+          0.24,
+          0.29
+        ],
+        "run7": [
+          0.67,
+          0.67
+        ]
+      }
+    }
+  },
+  "issue_macro_f1": {
+    "run6": 0.7241,
+    "run7": 0.6853,
+    "difference": -0.0389,
+    "difference_ci": [
+      -0.0532,
+      -0.0249
+    ]
+  },
+  "which_issue_macro_f1": {
+    "run6": 0.7417,
+    "run7": 0.6941,
+    "difference": -0.0476,
+    "difference_ci": [
+      -0.067,
+      -0.0275
+    ]
+  },
+  "which_issue_accuracy": {
+    "run6": 0.7577,
+    "run7": 0.7084,
+    "posts": 2047
+  },
+  "depression_severity_macro_f1": {
+    "run6": 0.5231,
+    "run7": 0.5028,
+    "difference": -0.0203,
+    "difference_ci": [
+      -0.0584,
+      0.0156
+    ]
+  },
+  "depression_severity_posts": 1676,
+  "suicidal_auc": {
+    "run6": 0.965,
+    "run7": 0.9667,
+    "difference": 0.0017,
+    "difference_ci": [
+      -0.005,
+      0.0076
+    ]
+  },
+  "suicidal_recall_at_f2_cutoff": {
+    "run6": 0.8796,
+    "run7": 0.8829,
+    "run6_precision": 0.5356,
+    "run7_precision": 0.55,
+    "cutoffs_by_half": {
+      "run6": [
+        0.2,
+        0.2
+      ],
+      "run7": [
+        0.59,
+        0.5
+      ]
+    }
+  },
+  "cases_expert_moderate_or_severe": {
+    "run6": 0.6007,
+    "run7": 0.7543,
+    "posts": 879
+  },
+  "cases_expert_severe": {
+    "run6": 0.5417,
+    "run7": 0.8417,
+    "posts": 120
+  },
+  "checks": {
+    "1 issue macro-F1 better": false,
+    "2 no issue clearly worse": false,
+    "3 which-issue macro-F1 not worse": false,
+    "4 depression severity not worse": true,
+    "5a suicidal AUC not worse": true,
+    "5b suicidal recall within 1 point": true,
+    "6a cases (Moderate/Severe) within 1 point": true,
+    "6b cases (Severe) not lower": true
+  },
+  "keep_run7": false,
+  "normal_posts_with_any_issue": {
+    "run6": 0.0781,
+    "run7": 0.1141,
+    "posts": 333
+  },
+  "run7_issues_per_post": {
+    "0": 2065,
+    "1": 2732,
+    "2": 364,
+    "3": 46,
+    "4": 7
+  },
+  "new_val_posts": {
+    "posts": 13743,
+    "per_issue_f1_run7": {
+      "Depression": 0.8086,
+      "Anxiety": 0.8376,
+      "Suicidal risk": 0.6984,
+      "Substance use": 0.7148,
+      "Psychosis": 0.6128,
+      "Bipolar": 0.4959,
+      "PTSD": 0.4721
+    }
+  },
+  "seconds_per_journal": {
+    "run6": 0.1859,
+    "run7": 1.4742,
+    "texts": 300
+  }
+}

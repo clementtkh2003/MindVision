@@ -1,0 +1,47 @@
+{
+  "status": "done",
+  "model": "MindVision issue model: Anxiety",
+  "version": "3.0",
+  "issue": "Anxiety",
+  "base_model": "distilbert-base-uncased",
+  "outputs": {
+    "presence": [
+      "no",
+      "yes"
+    ],
+    "severity": null
+  },
+  "max_len": 128,
+  "trained_at": "2026-12-08T00:09:48",
+  "training_minutes": 112.1,
+  "epochs": 3,
+  "best_epoch": 3,
+  "rows": {
+    "train": 24000,
+    "val": 4500
+  },
+  "validation_history": [
+    {
+      "presence_f1": 0.847962901623054,
+      "presence_auc": 0.9563951111111111,
+      "presence_accuracy": 0.898,
+      "score": 0.847962901623054,
+      "epoch": 1
+    },
+    {
+      "presence_f1": 0.853486884197057,
+      "presence_auc": 0.9616608888888889,
+      "presence_accuracy": 0.8982222222222223,
+      "score": 0.853486884197057,
+      "epoch": 2
+    },
+    {
+      "presence_f1": 0.8570480928689884,
+      "presence_auc": 0.9584216666666665,
+      "presence_accuracy": 0.9042222222222223,
+      "score": 0.8570480928689884,
+      "epoch": 3
+    }
+  ],
+  "data": "dataset\\processed_issue_models_v3\\anxiety"
+}

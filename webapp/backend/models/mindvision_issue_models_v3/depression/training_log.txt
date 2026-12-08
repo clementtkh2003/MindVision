@@ -1,0 +1,39 @@
+[2026-12-07 19:38:39] Depression: data D:\Project Development\MindVision\dataset\processed_issue_models_v3\depression; rows train 32491, val 6176; epochs 3, batch 16, max_len 128, severity output True
+[2026-12-07 19:38:44] presence weights [0.800000011920929, 1.340000033378601]; severity weights [0.5, 5.0, 0.6800000071525574, 2.3399999141693115]
+[2026-12-07 19:43:39] epoch 1 step 200/2031: presence loss 0.5987, severity loss 1.1934, 11.1 rows/s
+[2026-12-07 19:48:16] epoch 1 step 400/2031: presence loss 0.5396, severity loss 1.1732, 11.3 rows/s
+[2026-12-07 19:52:50] epoch 1 step 600/2031: presence loss 0.5059, severity loss 1.1462, 11.4 rows/s
+[2026-12-07 19:57:25] epoch 1 step 800/2031: presence loss 0.4921, severity loss 1.1293, 11.5 rows/s
+[2026-12-07 20:02:00] epoch 1 step 1000/2031: presence loss 0.4835, severity loss 1.1082, 11.5 rows/s
+[2026-12-07 20:06:52] epoch 1 step 1200/2031: presence loss 0.4726, severity loss 1.0877, 11.4 rows/s
+[2026-12-07 20:11:56] epoch 1 step 1400/2031: presence loss 0.4677, severity loss 1.0875, 11.3 rows/s
+[2026-12-07 20:17:12] epoch 1 step 1600/2031: presence loss 0.4603, severity loss 1.0772, 11.1 rows/s
+[2026-12-07 20:22:50] epoch 1 step 1800/2031: presence loss 0.4554, severity loss 1.0662, 10.9 rows/s
+[2026-12-07 20:29:17] epoch 1 step 2000/2031: presence loss 0.4520, severity loss 1.0646, 10.6 rows/s
+[2026-12-07 20:33:41] epoch 1 validation: {"presence_f1": 0.7784, "presence_auc": 0.9015, "presence_accuracy": 0.7963, "severity_macro_f1": 0.4833, "score": 1.2617, "epoch": 1}
+[2026-12-07 20:33:41] epoch 1 is the best so far; saving
+[2026-12-07 20:38:33] epoch 2 step 200/2031: presence loss 0.3512, severity loss 0.8475, 10.0 rows/s
+[2026-12-07 20:43:23] epoch 2 step 400/2031: presence loss 0.3537, severity loss 0.8659, 10.0 rows/s
+[2026-12-07 20:48:12] epoch 2 step 600/2031: presence loss 0.3578, severity loss 0.8554, 10.1 rows/s
+[2026-12-07 20:53:00] epoch 2 step 800/2031: presence loss 0.3578, severity loss 0.8583, 10.2 rows/s
+[2026-12-07 20:57:49] epoch 2 step 1000/2031: presence loss 0.3544, severity loss 0.8567, 10.2 rows/s
+[2026-12-07 21:02:38] epoch 2 step 1200/2031: presence loss 0.3540, severity loss 0.8422, 10.3 rows/s
+[2026-12-07 21:07:26] epoch 2 step 1400/2031: presence loss 0.3532, severity loss 0.8402, 10.3 rows/s
+[2026-12-07 21:12:12] epoch 2 step 1600/2031: presence loss 0.3513, severity loss 0.8387, 10.4 rows/s
+[2026-12-07 21:16:58] epoch 2 step 1800/2031: presence loss 0.3510, severity loss 0.8304, 10.4 rows/s
+[2026-12-07 21:21:44] epoch 2 step 2000/2031: presence loss 0.3498, severity loss 0.8262, 10.4 rows/s
+[2026-12-07 21:25:45] epoch 2 validation: {"presence_f1": 0.793, "presence_auc": 0.9091, "presence_accuracy": 0.8271, "severity_macro_f1": 0.5175, "score": 1.3105, "epoch": 2}
+[2026-12-07 21:25:45] epoch 2 is the best so far; saving
+[2026-12-07 21:30:32] epoch 3 step 200/2031: presence loss 0.2798, severity loss 0.5821, 10.2 rows/s
+[2026-12-07 21:35:17] epoch 3 step 400/2031: presence loss 0.2889, severity loss 0.5796, 10.2 rows/s
+[2026-12-07 21:40:02] epoch 3 step 600/2031: presence loss 0.2860, severity loss 0.5633, 10.3 rows/s
+[2026-12-07 21:44:47] epoch 3 step 800/2031: presence loss 0.2851, severity loss 0.5625, 10.3 rows/s
+[2026-12-07 21:49:33] epoch 3 step 1000/2031: presence loss 0.2852, severity loss 0.5650, 10.3 rows/s
+[2026-12-07 21:54:18] epoch 3 step 1200/2031: presence loss 0.2838, severity loss 0.5705, 10.4 rows/s
+[2026-12-07 21:59:02] epoch 3 step 1400/2031: presence loss 0.2833, severity loss 0.5669, 10.4 rows/s
+[2026-12-07 22:03:47] epoch 3 step 1600/2031: presence loss 0.2827, severity loss 0.5723, 10.4 rows/s
+[2026-12-07 22:08:32] epoch 3 step 1800/2031: presence loss 0.2837, severity loss 0.5674, 10.4 rows/s
+[2026-12-07 22:13:19] epoch 3 step 2000/2031: presence loss 0.2844, severity loss 0.5676, 10.5 rows/s
+[2026-12-07 22:17:18] epoch 3 validation: {"presence_f1": 0.7937, "presence_auc": 0.9066, "presence_accuracy": 0.8287, "severity_macro_f1": 0.5197, "score": 1.3134, "epoch": 3}
+[2026-12-07 22:17:18] epoch 3 is the best so far; saving
+[2026-12-07 22:17:20] done (test split not scored)

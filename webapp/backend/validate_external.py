@@ -18,9 +18,16 @@ RULES, written before any result was seen (do not change them after looking at s
                Normal. Single sentences, so much shorter than a journal. Severity: Spearman correlation between the
                raters' average severity and the model's risk index (exploratory).
   Intervals    95% Wilson for shares, 1,000 bootstrap resamples for macro-F1 and AUC.
+  8 issues     Added 8 Dec 2026, before any 8-issue model was scored here: only the types the app profiles are read
+               (clinical_standards.MODEL_TYPES, Normal + 8 issues; a 13-output model is read through those 9, as the app
+               does). Hasan classes whose type is no longer profiled (ADHD) are left out of the multi-class figures and
+               described under 'left_out'; CounselChat topics whose type is not profiled are only counted.
+  Candidate    --model=<dir> scores a model that is not deployed, with the suicide review cut-off chosen for it on its own
+               validation split (script_options.apply_suicide_cutoff).
 
-Run:  webapp/venv/Scripts/python.exe -I webapp/backend/validate_external.py
-Writes models/mindvision_profiler_v2/external_validation<TAG>.json and, next to the data, predictions without the text.
+Run:  webapp/venv/Scripts/python.exe -I webapp/backend/validate_external.py [TAG] [--resume] [--model=<dir>]
+Writes <model>/external_validation<TAG>.json (default model: models/mindvision_profiler_v2; --out=<file> another name
+or path). --rescore scores saved predictions of that tag again with the current rules and stops rather than predict. and, next to the data, predictions without the text.
 An optional tag keeps an earlier result: validate_external.py _after_suicide_review. --resume (with the same tag) reuses
 the predictions of sets an interrupted run finished, if they are newer than the model's heads.npz. The run without a tag is the one
 made before the suicide review rule; that rule was added because of it, so the suicidality set is not an independent
@@ -41,15 +48,19 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import classification_report, f1_score, roc_auc_score
 
+from clinical_standards import MODEL_TYPES  # noqa: E402
 from profiling_data import ROOT  # noqa: E402
 from risk_analyzer import RiskAnalyzer  # noqa: E402
+from script_options import apply_suicide_cutoff, model_dir, option  # noqa: E402
 
 BASE = os.path.join(ROOT, 'Testing Dataset', 'External validation')
-MODEL_DIR = os.path.join(HERE, 'models', 'mindvision_profiler_v2')
+MODEL_DIR = model_dir()
 MAX_CHARS = 10000
 _ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
 TAG = _ARGS[0] if _ARGS else ''
-RESUME = '--resume' in sys.argv[1:]
+RESCORE = '--rescore' in sys.argv[1:]
+RESUME = RESCORE or '--resume' in sys.argv[1:]
+OUT_JSON = os.path.join(MODEL_DIR, option('out', f'external_validation{TAG}.json'))
 REUSED = []
 HASAN = {'control': 'Normal', 'adhd': 'ADHD', 'anxiety': 'Anxiety', 'bipolar': 'Bipolar', 'depression': 'Depression',
          'cptsd': 'PTSD', 'schizophrenia': 'Psychosis'}
@@ -86,7 +97,7 @@ def boot(fn, n, reps=1000):
     return [round(float(np.percentile(v, 2.5)), 4), round(float(np.percentile(v, 97.5)), 4)]
 
 
-def predict(analyzer, name, df):
+def predict(analyzer, T, name, df):
     path = os.path.join(BASE, 'clean', f'predictions_{name}{TAG}.csv')
     if RESUME and os.path.exists(path) and os.path.getmtime(path) > os.path.getmtime(os.path.join(MODEL_DIR, 'heads.npz')):
         res = pd.read_csv(path, keep_default_na=False, dtype={'label': str})
@@ -94,16 +105,17 @@ def predict(analyzer, name, df):
             print(f'  {name}: reusing {os.path.basename(path)} from the interrupted run', flush=True)
             REUSED.append(name)
             return res, int(sum(len(joined(a, b)) > MAX_CHARS for a, b in zip(df.title, df.body)))
+    assert not RESCORE, f'--rescore: no reusable predictions for {name}{TAG}'
     out, t0, cut = [], time.time(), 0
     for i, (title, body) in enumerate(zip(df.title, df.body)):
         text = joined(title, body)
         cut += len(text) > MAX_CHARS
         r = analyzer.analyze_journal(text[:MAX_CHARS])
-        p = r['type_probabilities'] or {t: 0.0 for t in analyzer.type_labels}
+        p = r['type_probabilities'] or {t: 0.0 for t in T}
         prof = {x['type']: x['tier'] for x in r['profile']['profiles']}
         other = any(x['affects_triage'] and x['tier'] in ('Moderate', 'Severe') for x in r['profile']['profiles']
                     if not (x['type'] == 'Suicidal risk' and x['tier'] == 'Moderate' and x['standard_level'].startswith('Model flag')))
-        out.append({**{f'p_{t}': round(p[t], 5) for t in analyzer.type_labels}, 'tier': r['level'], 'index': r['score'],
+        out.append({**{f'p_{t}': round(p[t], 5) for t in T}, 'tier': r['level'], 'index': r['score'],
                     'crisis': r['crisis_flag'], 'profiled': '|'.join(prof), 'suicidal_tier': prof.get('Suicidal risk', ''), 'opens_without_flag': other,
                     'words': len(text.split())})
         if (i + 1) % 1000 == 0:
@@ -121,22 +133,26 @@ def ranked(res, T):
 def main():
     an = RiskAnalyzer(MODEL_DIR)
     assert an.model is not None, 'trained model not found'
-    T = an.type_labels
+    T = [t for t in an.type_labels if t in MODEL_TYPES]
+    cut_used = apply_suicide_cutoff(MODEL_DIR)
+    print(f'model {MODEL_DIR}, {len(T)} types read, suicide review cut-off {cut_used}', flush=True)
     load = lambda n: pd.read_csv(os.path.join(BASE, 'clean', f'{n}.csv'), keep_default_na=False, dtype={'label': str})
-    out = {'model_version': an.model_version,
+    out = {'model_version': an.model_version, 'model_dir': MODEL_DIR, 'types_read': T, 'suicide_review_cutoff': cut_used,
            'heads_sha256': hashlib.sha256(open(os.path.join(MODEL_DIR, 'heads.npz'), 'rb').read()).hexdigest()[:16],
            'overlap': json.load(open(os.path.join(BASE, 'overlap_report.json'), encoding='utf-8'))['sets']}
     started = time.time()
 
     # Smallest sets first
-    res, cut = predict(an, 'counselchat', load('counselchat'))
+    res, cut = predict(an, T, 'counselchat', load('counselchat'))
     P, top, top2 = ranked(res, T)
     cc = {'n': len(res), 'topics': {}}
     sets = [set(l.split('|')) for l in res.label]
     for topic, typ in COUNSEL.items():
         m = np.array([topic in s for s in sets])
         row = {'expected': typ, 'n': int(m.sum())}
-        if m.sum() >= 25:
+        if typ not in T:
+            row.update(not_profiled=True, read_as_counts=pd.Series(top[m]).value_counts().to_dict())
+        elif m.sum() >= 25:
             row.update(recall=share(int((top[m] == typ).sum()), int(m.sum())),
                        top2=share(sum(typ in t for t, k in zip(top2, m) if k), int(m.sum())),
                        profiled=share(sum(typ in p.split('|') for p in res.profiled[m]), int(m.sum())),
@@ -151,7 +167,7 @@ def main():
     out['counselchat'] = cc
     print('[CounselChat]', json.dumps(cc), flush=True)
 
-    res, cut = predict(an, 'sad', load('sad'))
+    res, cut = predict(an, T, 'sad', load('sad'))
     P, top, _ = ranked(res, T)
     y = (res.label == '1').values
     conf = pd.to_numeric(res.is_stressor_conf, errors='coerce').values
@@ -173,7 +189,7 @@ def main():
     out['sad'] = sad
     print('[SAD]', json.dumps(sad), flush=True)
 
-    res, cut = predict(an, 'hasan_suicidality', load('hasan_suicidality'))
+    res, cut = predict(an, T, 'hasan_suicidality', load('hasan_suicidality'))
     P, top, _ = ranked(res, T)
     y = (res.label == 'suicidal').values
     ps = P[:, T.index('Suicidal risk')]
@@ -192,10 +208,16 @@ def main():
     out['hasan_suicidality'] = su
     print('[Suicidality]', json.dumps(su), flush=True)
 
-    res, cut = predict(an, 'hasan_multiclass', load('hasan_multiclass'))
+    res, cut = predict(an, T, 'hasan_multiclass', load('hasan_multiclass'))
     P, top, top2 = ranked(res, T)
     true = res.label.map(HASAN).values
-    classes = list(HASAN.values())
+    classes = [c for c in HASAN.values() if c in T]
+    left_out = {c: {'n': int((true == c).sum()), 'read_as': pd.Series(top[true == c]).value_counts(normalize=True).round(3).head(5).to_dict(),
+                    'opens_triage': share(int(res.tier[true == c].isin(['Moderate', 'Severe']).sum()), int((true == c).sum()))}
+                for c in HASAN.values() if c not in T}
+    keep = np.isin(true, classes)
+    res, P, top, true = res[keep].reset_index(drop=True), P[keep], top[keep], true[keep]
+    top2 = [t for t, k in zip(top2, keep) if k]
     idx7 = [T.index(c) for c in classes]
     top7 = np.array(classes)[P[:, idx7].argmax(1)]
     f1 = lambda i: f1_score(true[i], top[i], labels=classes, average='macro', zero_division=0)
@@ -213,16 +235,17 @@ def main():
                             'read_as': pd.Series(top[true == c]).value_counts(normalize=True).round(3).head(5).to_dict(),
                             'tiers': res.tier[true == c].value_counts(normalize=True).round(3).to_dict()} for c in classes},
           'control_false_alarm': share(int(res.tier[ctl].isin(['Moderate', 'Severe']).sum()), int(ctl.sum())),
-          'disorder_opens_triage': share(int(res.tier[~ctl].isin(['Moderate', 'Severe']).sum()), int((~ctl).sum()))}
+          'disorder_opens_triage': share(int(res.tier[~ctl].isin(['Moderate', 'Severe']).sum()), int((~ctl).sum())),
+          'classes': classes, 'left_out': left_out}
     out['hasan_multiclass'] = mc
     print('[Multi-class]', json.dumps(mc), flush=True)
 
     out['minutes'] = round((time.time() - started) / 60, 1)
     if REUSED:
         out['reused_predictions'] = REUSED      # 'minutes' then covers only the sets predicted in this run
-    with open(os.path.join(MODEL_DIR, f'external_validation{TAG}.json'), 'w', encoding='utf-8') as f:
+    with open(OUT_JSON, 'w', encoding='utf-8') as f:
         json.dump(out, f, indent=2)
-    print(f'saved external_validation{TAG}.json,', out['minutes'], 'minutes')
+    print('saved', OUT_JSON, out['minutes'], 'minutes')
 
 
 if __name__ == '__main__':

@@ -1,7 +1,8 @@
 """
 Trains the MindVision profiling model (v2): one DistilBERT encoder with two outputs.
 
-  type head      13 probabilities: Normal + 12 mental health types (profiling_data.TYPE_LABELS)
+  type head      one probability per type: Normal + 12 mental health types (profiling_data.TYPE_LABELS),
+                 or the type_labels in the --data folder's summary.json (run 8: Normal + 8 issues)
   severity head  Minimal / Mild / Moderate / Severe, learned from expert-annotated depression
                  severity data (DepSeverity, DepSign)
 
@@ -113,6 +114,17 @@ def save(model, tokenizer, out, meta):
         json.dump(meta, f, indent=2)
 
 
+def data_type_labels(data_dir):
+    """The data folder's own type list (summary.json 'type_labels'), else the 13 types of profiling_data."""
+    path = os.path.join(data_dir, 'summary.json')
+    if os.path.exists(path):
+        with open(path, encoding='utf-8') as f:
+            labels = json.load(f).get('type_labels')
+        if labels:
+            return list(labels)
+    return list(TYPE_LABELS)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--epochs', type=int, default=3)
@@ -139,7 +151,8 @@ def main():
             f.write(line + '\n')
 
     splits = {n: pd.read_csv(os.path.join(args.data, f'{n}.csv')) for n in ('train', 'val', 'test')}
-    log(f'data: {os.path.abspath(args.data)}')
+    type_labels = data_type_labels(args.data)
+    log(f'data: {os.path.abspath(args.data)}; {len(type_labels)} types: {", ".join(type_labels)}')
     if args.limit:
         splits = {n: d.head(args.limit) for n, d in splits.items()}
     log(f'rows: ' + ', '.join(f'{n} {len(d)}' for n, d in splits.items()) + f'; epochs {args.epochs}, batch {args.batch}, max_len {args.max_len}')
@@ -147,14 +160,14 @@ def main():
     tokenizer = AutoTokenizer.from_pretrained(BASE_MODEL)
     enc = {n: encode(tokenizer, d.text.astype(str), args.max_len) for n, d in splits.items()}
     train = splits['train']
-    type_w = tf.constant(class_weights(train.type.values, len(TYPE_LABELS)))
+    type_w = tf.constant(class_weights(train.type.values, len(type_labels)))
     sev_w = tf.constant(class_weights(train.severity.values, len(SEVERITY_LABELS)))
     log(f'type weights {np.round(type_w.numpy(), 2).tolist()}; severity weights {np.round(sev_w.numpy(), 2).tolist()}')
 
     y_types, y_sevs = train.type.values.astype('int32'), train.severity.values.astype('int32')
     per_epoch = int(np.ceil(len(train) / args.batch))
 
-    model = Profiler(TFDistilBertModel.from_pretrained(BASE_MODEL), len(TYPE_LABELS), len(SEVERITY_LABELS))
+    model = Profiler(TFDistilBertModel.from_pretrained(BASE_MODEL), len(type_labels), len(SEVERITY_LABELS))
     model({k: v[:2] for k, v in enc['train'].items()})  # build the heads
     steps = args.epochs * per_epoch
     optimizer = keras.optimizers.Adam(learning_rate=keras.optimizers.schedules.PolynomialDecay(args.lr, steps, 0.0))
@@ -250,7 +263,7 @@ def main():
         'model': 'MindVision profiling model v2',
         'version': '2.0',
         'base_model': BASE_MODEL,
-        'type_labels': TYPE_LABELS,
+        'type_labels': type_labels,
         'severity_labels': SEVERITY_LABELS,
         'max_len': args.max_len,
         'trained_at': datetime.now().isoformat(timespec='seconds'),
@@ -267,9 +280,9 @@ def main():
         log('done (test split not scored)')
         return
     report = {
-        'type_report': classification_report(t_true, t_pred, labels=list(range(len(TYPE_LABELS))),
-                                             target_names=TYPE_LABELS, output_dict=True, zero_division=0),
-        'type_confusion': confusion_matrix(t_true, t_pred, labels=list(range(len(TYPE_LABELS)))).tolist(),
+        'type_report': classification_report(t_true, t_pred, labels=list(range(len(type_labels))),
+                                             target_names=type_labels, output_dict=True, zero_division=0),
+        'type_confusion': confusion_matrix(t_true, t_pred, labels=list(range(len(type_labels)))).tolist(),
         'severity_report': classification_report(s_true, s_pred, labels=list(range(len(SEVERITY_LABELS))),
                                                  target_names=SEVERITY_LABELS, output_dict=True, zero_division=0),
         'severity_confusion': confusion_matrix(s_true, s_pred, labels=list(range(len(SEVERITY_LABELS)))).tolist(),

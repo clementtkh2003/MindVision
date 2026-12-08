@@ -96,8 +96,13 @@ try:
     check('evidence quotes come from the journal', dep and all(e['quote'].rstrip('…')[:20] in DEPRESSED for e in dep['evidence']))
     check('overall tier matches the saved level', p['overall']['tier'] == jr['risk_sentiment_result'], (p['overall'], jr['risk_sentiment_result']))
     if model_loaded:
-        check('all 13 type probabilities are present and sum to 1',
-              len(p['types']) == 13 and abs(sum(t['probability'] for t in p['types']) - 1) < 0.01, len(p['types']))
+        # Normal + the 8 profiled issues only; a 13-type model's other 4 outputs are dropped, so the sum may be below 1
+        from clinical_standards import MODEL_TYPES
+        check('Normal + 8 issue probabilities are present, at most 1 in total',
+              sorted(t['type'] for t in p['types']) == sorted(MODEL_TYPES)
+              and sum(t['probability'] for t in p['types']) <= 1.0001, [t['type'] for t in p['types']])
+        check('profiles name only the 8 issues', all(x['type'] in MODEL_TYPES[1:] for x in p['profiles']),
+              [x['type'] for x in p['profiles']])
         check('Depression is among the 3 most likely types', 'Depression' in [t['type'] for t in p['types'][:3]], p['types'][:3])
     check('Moderate journal opened a Phase 1 case', jr['risk_sentiment_result'] in ('Moderate', 'Severe'))
 
@@ -291,6 +296,19 @@ try:
           ax and ax['tier'] == 'Mild' and {'Not able to stop or control worrying', 'Easily annoyed or irritable'}
           <= {e['item'] for e in ax['evidence']}, ax)
 
+    # 8 issues only (since 8 Dec 2026): a 13-type model's other outputs are dropped, not spread over the rest
+    from clinical_standards import ISSUES, MODEL_TYPES, RULES
+    check('the engine grades exactly the 8 issues', sorted(RULES) == sorted(ISSUES) and len(ISSUES) == 8, sorted(RULES))
+    thirteen = {'Normal': 0.05, 'Depression': 0.10, 'Anxiety': 0.05, 'Stress': 0.05, 'Suicidal risk': 0.05,
+                'Bipolar': 0.02, 'Personality disorder': 0.03, 'PTSD': 0.02, 'Eating disorder': 0.55,
+                'Substance use': 0.02, 'ADHD': 0.03, 'Autism': 0.01, 'Psychosis': 0.02}
+    ed = build_profile("I binge and then make myself sick three times a week. I count every calorie.", thirteen)
+    check('dropped types get no probability and no profile',
+          sorted(t['type'] for t in ed['types']) == sorted(MODEL_TYPES)
+          and all(x['type'] in ISSUES for x in ed['profiles']) and ed['overall']['primary_type'] in MODEL_TYPES,
+          (ed['types'], [x['type'] for x in ed['profiles']], ed['overall']))
+    check('kept probabilities are not rescaled', next(t['probability'] for t in ed['types'] if t['type'] == 'Depression') == 0.10)
+
     from werkzeug.security import generate_password_hash
     with db().cursor() as c:
         c.execute("""INSERT INTO User (user_full_name, user_email, user_password, user_role, user_account_status, user_email_verified)
@@ -321,6 +339,22 @@ try:
 
     page = A.get(f'/client/{cid}').get_data(as_text=True)
     check('client page has the profile chart code', 'drawProfileCharts' in page and 'Probability of each type' in page)
+
+    # Level guide shown when pointing at a probability bar (design B), written from the engine's rules
+    from clinical_standards import TIERS, level_reference
+    ref = level_reference()
+    check('level guide covers the 8 issues with 4 levels each, in order',
+          list(ref['issues']) == ISSUES and all([l['tier'] for l in v['levels']] == TIERS for v in ref['issues'].values()), list(ref['issues']))
+    check('every level has a standard and a behaviour',
+          all(l['standard'] and l['behaviour'] for v in ref['issues'].values() for l in v['levels']))
+    dep_bands = {l['tier']: l['questionnaires'] for l in ref['issues']['Depression']['levels']}
+    check('questionnaire bands come from the scoring bands (PHQ-9 20-27 Severe, 15-19 counted as Moderate)',
+          any(q.startswith('PHQ-9 20-27') for q in dep_bands['Severe']) and any(q.startswith('PHQ-9 10-19') for q in dep_bands['Moderate']),
+          dep_bands)
+    check('the suicide review cut-off in the guide is the one the engine uses',
+          f'{CUT:.0%}' in next(l['standard'] for l in ref['issues']['Suicidal risk']['levels'] if l['tier'] == 'Moderate'))
+    check('client page embeds the level guide and its popup code',
+          'const LEVEL_REF = {' in page and 'function levelGuide' in page and 'C-SSRS screener' in page and 'levelPop' in page)
 finally:
     root = pymysql.connect(host='localhost', user='root', password='')
     with root.cursor() as c:

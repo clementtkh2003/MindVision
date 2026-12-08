@@ -1,0 +1,47 @@
+{
+  "status": "done",
+  "model": "MindVision issue model: PTSD",
+  "version": "3.0",
+  "issue": "PTSD",
+  "base_model": "distilbert-base-uncased",
+  "outputs": {
+    "presence": [
+      "no",
+      "yes"
+    ],
+    "severity": null
+  },
+  "max_len": 128,
+  "trained_at": "2026-12-08T09:36:39",
+  "training_minutes": 54.5,
+  "epochs": 3,
+  "best_epoch": 3,
+  "rows": {
+    "train": 12438,
+    "val": 1554
+  },
+  "validation_history": [
+    {
+      "presence_f1": 0.8752327746741154,
+      "presence_auc": 0.9715269599439483,
+      "presence_accuracy": 0.9137709137709138,
+      "score": 0.8752327746741154,
+      "epoch": 1
+    },
+    {
+      "presence_f1": 0.8700460829493087,
+      "presence_auc": 0.971158003011285,
+      "presence_accuracy": 0.9092664092664092,
+      "score": 0.8700460829493087,
+      "epoch": 2
+    },
+    {
+      "presence_f1": 0.881159420289855,
+      "presence_auc": 0.9701293958050715,
+      "presence_accuracy": 0.9208494208494209,
+      "score": 0.881159420289855,
+      "epoch": 3
+    }
+  ],
+  "data": "dataset\\processed_issue_models_v3\\ptsd"
+}

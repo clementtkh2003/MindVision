@@ -1,0 +1,21 @@
+[14:58:31] 1 test split, run 8
+[1] test split: type accuracy 0.7861, macro-F1 0.7679, top-2 0.8872; severity accuracy 0.5946, macro-F1 0.4685
+[2] DepSign test (n=3204): new severity macro-F1 0.5033, old model macro-F1 0.3002
+[3] external dataset recall: Anxiety -> Anxiety: 0.225, Depression -> Depression: 0.5325, Neutral -> Normal: 0.8675, Positive -> Normal: 0.5025
+[4] C-SSRS rules: 5-class accuracy 0.386, macro-F1 0.3566; flagging suicidal users recall 0.6826, precision 0.6849
+saved D:\Project Development\MindVision\webapp\backend\models\mindvision_profiler_v2_run8_8issues\evaluation.json
+[15:06:58] 2 test split, run 6 (deployed) read through Normal + 8
+[1] test split: type accuracy 0.7757, macro-F1 0.7594, top-2 0.8855; severity accuracy 0.6459, macro-F1 0.5002
+[2] DepSign test (n=3204): new severity macro-F1 0.5378, old model macro-F1 0.3002
+[3] external dataset recall: Anxiety -> Anxiety: 0.215, Depression -> Depression: 0.5525, Neutral -> Normal: 0.845, Positive -> Normal: 0.395
+[4] C-SSRS rules: 5-class accuracy 0.386, macro-F1 0.3566; flagging suicidal users recall 0.6826, precision 0.6849
+saved D:/Project Development/MindVision/webapp/backend/models/mindvision_profiler_v2_run8_8issues/evaluation_run6_same_test.json
+[15:15:29] 3 suicide review cut-off on run 8's validation split
+{'cutoff': 0.2, 'precision': 0.5711, 'recall': 0.8863, 'f2': 0.7982, 'false_alarm_rate': 0.0955} <-- chosen
+test {'n': 2394, 'suicidal': 299, 'cutoff': 0.2, 'precision': 0.5539, 'recall': 0.8595, 'f2': 0.7741, 'false_alarm_rate': 0.0988, 'other_types_flagged': {'Depression': 126, 'PTSD': 23, 'Bipolar': 16, 'Psychosis': 16, 'Substance use': 9, 'Normal': 8, 'Stress': 5, 'Anxiety': 4}}
+saved suicide_review_cutoff.json
+[15:29:44] 4 Gaur users (suicide review flag)
+[15:46:29] 5 external validation, tag _run8
+model D:\Project Development\MindVision\webapp\backend\models\mindvision_profiler_v2_run8_8issues, 9 types read, suicide review cut-off 0.2
+saved D:\Project Development\MindVision\webapp\backend\models\mindvision_profiler_v2_run8_8issues\external_validation_run8.json 115.0 minutes
+[17:41:43] done

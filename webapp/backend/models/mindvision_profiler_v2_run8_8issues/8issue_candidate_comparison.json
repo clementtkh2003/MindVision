@@ -1,0 +1,171 @@
+{
+  "candidate": "mindvision_profiler_v2_run8_8issues",
+  "deployed": "run 6 (Normal + 8 of its 13 outputs)",
+  "type_posts": 2383,
+  "severity_posts": 1661,
+  "type_macro_f1": {
+    "deployed": 0.7521,
+    "candidate": 0.7702,
+    "difference": 0.0181,
+    "difference_ci": [
+      0.0056,
+      0.0311
+    ]
+  },
+  "type_f1": {
+    "Normal": {
+      "deployed": 0.8882,
+      "candidate": 0.8857,
+      "difference": -0.0025,
+      "difference_ci": [
+        -0.0217,
+        0.0166
+      ]
+    },
+    "Depression": {
+      "deployed": 0.5176,
+      "candidate": 0.5806,
+      "difference": 0.063,
+      "difference_ci": [
+        0.0214,
+        0.1057
+      ]
+    },
+    "Anxiety": {
+      "deployed": 0.8089,
+      "candidate": 0.8219,
+      "difference": 0.013,
+      "difference_ci": [
+        -0.0127,
+        0.039
+      ]
+    },
+    "Stress": {
+      "deployed": 0.5514,
+      "candidate": 0.5714,
+      "difference": 0.02,
+      "difference_ci": [
+        -0.0259,
+        0.066
+      ]
+    },
+    "Suicidal risk": {
+      "deployed": 0.702,
+      "candidate": 0.7104,
+      "difference": 0.0084,
+      "difference_ci": [
+        -0.0214,
+        0.0377
+      ]
+    },
+    "Substance use": {
+      "deployed": 0.8866,
+      "candidate": 0.899,
+      "difference": 0.0124,
+      "difference_ci": [
+        -0.0072,
+        0.0328
+      ]
+    },
+    "Psychosis": {
+      "deployed": 0.7959,
+      "candidate": 0.8169,
+      "difference": 0.021,
+      "difference_ci": [
+        -0.0059,
+        0.0477
+      ]
+    },
+    "Bipolar": {
+      "deployed": 0.778,
+      "candidate": 0.7984,
+      "difference": 0.0204,
+      "difference_ci": [
+        -0.0078,
+        0.0524
+      ]
+    },
+    "PTSD": {
+      "deployed": 0.8402,
+      "candidate": 0.8476,
+      "difference": 0.0074,
+      "difference_ci": [
+        -0.0171,
+        0.0314
+      ]
+    }
+  },
+  "severity_macro_f1": {
+    "deployed": 0.5271,
+    "candidate": 0.5021,
+    "difference": -0.025,
+    "difference_ci": [
+      -0.0599,
+      0.0104
+    ]
+  },
+  "suicidal_risk_auc": {
+    "deployed": 0.9539,
+    "candidate": 0.956,
+    "difference": 0.0022,
+    "difference_ci": [
+      -0.0033,
+      0.0078
+    ]
+  },
+  "suicidal_at_20pct": {
+    "deployed": 0.8796,
+    "candidate": 0.8863
+  },
+  "head_cases_expert_moderate_or_severe": {
+    "deployed": 0.6027,
+    "candidate": 0.6005,
+    "posts": 876
+  },
+  "head_cases_expert_severe": {
+    "deployed": 0.5508,
+    "candidate": 0.6695,
+    "posts": 118
+  },
+  "checks": {
+    "1 type macro-F1 not worse": true,
+    "2 no type clearly worse": true,
+    "3 severity macro-F1 not worse": true,
+    "4 suicidal AUC not worse": true,
+    "5 suicidal flag share within 1 point": true,
+    "6a head cases (Moderate/Severe) within 1 point": true,
+    "6b head cases (Severe) not lower": true
+  },
+  "keep_candidate": true,
+  "type_accuracy": {
+    "deployed": 0.7717,
+    "candidate": 0.7902
+  },
+  "severity_accuracy": {
+    "deployed": 0.6442,
+    "candidate": 0.5864
+  },
+  "severity_f1_per_level": {
+    "deployed": {
+      "Minimal": 0.6567,
+      "Mild": 0.2985,
+      "Moderate": 0.6777,
+      "Severe": 0.4755
+    },
+    "candidate": {
+      "Minimal": 0.6327,
+      "Mild": 0.3784,
+      "Moderate": 0.6157,
+      "Severe": 0.3816
+    }
+  },
+  "normal_posts_with_an_issue_at_15pct": {
+    "deployed": 0.2411,
+    "candidate": 0.2589
+  },
+  "seconds_per_text": {
+    "deployed": 0.1782,
+    "candidate": 0.1767,
+    "note": "not timed back to back (run 6 cached on 3 Dec 2026)"
+  }
+}

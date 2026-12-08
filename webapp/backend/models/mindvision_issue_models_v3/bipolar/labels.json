@@ -1,0 +1,47 @@
+{
+  "status": "done",
+  "model": "MindVision issue model: Bipolar",
+  "version": "3.0",
+  "issue": "Bipolar",
+  "base_model": "distilbert-base-uncased",
+  "outputs": {
+    "presence": [
+      "no",
+      "yes"
+    ],
+    "severity": null
+  },
+  "max_len": 128,
+  "trained_at": "2026-12-08T08:41:52",
+  "training_minutes": 49.6,
+  "epochs": 3,
+  "best_epoch": 3,
+  "rows": {
+    "train": 11114,
+    "val": 1394
+  },
+  "validation_history": [
+    {
+      "presence_f1": 0.822246455834242,
+      "presence_auc": 0.9344239451535589,
+      "presence_accuracy": 0.8830703012912482,
+      "score": 0.822246455834242,
+      "epoch": 1
+    },
+    {
+      "presence_f1": 0.8220064724919094,
+      "presence_auc": 0.9375824461661372,
+      "presence_accuracy": 0.8816355810616929,
+      "score": 0.8220064724919094,
+      "epoch": 2
+    },
+    {
+      "presence_f1": 0.8236559139784946,
+      "presence_auc": 0.940854746112257,
+      "presence_accuracy": 0.8823529411764706,
+      "score": 0.8236559139784946,
+      "epoch": 3
+    }
+  ],
+  "data": "dataset\\processed_issue_models_v3\\bipolar"
+}

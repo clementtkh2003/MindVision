@@ -1,0 +1,47 @@
+{
+  "status": "done",
+  "model": "MindVision issue model: Suicidal risk",
+  "version": "3.0",
+  "issue": "Suicidal risk",
+  "base_model": "distilbert-base-uncased",
+  "outputs": {
+    "presence": [
+      "no",
+      "yes"
+    ],
+    "severity": null
+  },
+  "max_len": 128,
+  "trained_at": "2026-12-08T05:27:02",
+  "training_minutes": 113.8,
+  "epochs": 3,
+  "best_epoch": 2,
+  "rows": {
+    "train": 24000,
+    "val": 4500
+  },
+  "validation_history": [
+    {
+      "presence_f1": 0.7634556996963842,
+      "presence_auc": 0.9204708888888887,
+      "presence_accuracy": 0.8095555555555556,
+      "score": 0.7634556996963842,
+      "epoch": 1
+    },
+    {
+      "presence_f1": 0.7952827335954037,
+      "presence_auc": 0.9245544444444445,
+      "presence_accuracy": 0.8495555555555555,
+      "score": 0.7952827335954037,
+      "epoch": 2
+    },
+    {
+      "presence_f1": 0.7853535353535354,
+      "presence_auc": 0.9199941111111112,
+      "presence_accuracy": 0.8488888888888889,
+      "score": 0.7853535353535354,
+      "epoch": 3
+    }
+  ],
+  "data": "dataset\\processed_issue_models_v3\\suicidal_risk"
+}

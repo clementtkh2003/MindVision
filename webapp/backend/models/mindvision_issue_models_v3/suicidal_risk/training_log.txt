@@ -1,0 +1,32 @@
+[2026-12-08 00:43:28] Suicidal risk: data D:\Project Development\MindVision\dataset\processed_issue_models_v3\suicidal_risk; rows train 24000, val 4500; epochs 3, batch 16, max_len 128, severity output False
+[2026-12-08 00:43:32] presence weights [0.75, 1.5]
+[2026-12-08 00:48:39] epoch 1 step 200/1500: presence loss 0.4990, 10.7 rows/s
+[2026-12-08 00:53:34] epoch 1 step 400/1500: presence loss 0.4616, 10.8 rows/s
+[2026-12-08 03:43:05] Suicidal risk: data D:\Project Development\MindVision\dataset\processed_issue_models_v3\suicidal_risk; rows train 24000, val 4500; epochs 3, batch 16, max_len 128, severity output False
+[2026-12-08 03:43:08] presence weights [0.75, 1.5]
+[2026-12-08 03:43:10] resumed: epoch 1, step 401
+[2026-12-08 03:47:46] epoch 1 step 600/1500: presence loss 0.4387, 11.8 rows/s
+[2026-12-08 03:52:55] epoch 1 step 800/1500: presence loss 0.4205, 11.0 rows/s
+[2026-12-08 03:58:12] epoch 1 step 1000/1500: presence loss 0.4084, 10.7 rows/s
+[2026-12-08 04:03:25] epoch 1 step 1200/1500: presence loss 0.4008, 10.6 rows/s
+[2026-12-08 04:08:10] epoch 1 step 1400/1500: presence loss 0.3924, 10.7 rows/s
+[2026-12-08 04:13:02] epoch 1 validation: {"presence_f1": 0.7635, "presence_auc": 0.9205, "presence_accuracy": 0.8096, "score": 0.7635, "epoch": 1}
+[2026-12-08 04:13:02] epoch 1 is the best so far; saving
+[2026-12-08 04:17:43] epoch 2 step 200/1500: presence loss 0.2702, 10.1 rows/s
+[2026-12-08 04:22:20] epoch 2 step 400/1500: presence loss 0.2736, 10.2 rows/s
+[2026-12-08 04:26:58] epoch 2 step 600/1500: presence loss 0.2690, 10.4 rows/s
+[2026-12-08 04:31:35] epoch 2 step 800/1500: presence loss 0.2705, 10.5 rows/s
+[2026-12-08 04:36:13] epoch 2 step 1000/1500: presence loss 0.2667, 10.6 rows/s
+[2026-12-08 04:40:51] epoch 2 step 1200/1500: presence loss 0.2655, 10.6 rows/s
+[2026-12-08 04:45:27] epoch 2 step 1400/1500: presence loss 0.2662, 10.7 rows/s
+[2026-12-08 04:50:07] epoch 2 validation: {"presence_f1": 0.7953, "presence_auc": 0.9246, "presence_accuracy": 0.8496, "score": 0.7953, "epoch": 2}
+[2026-12-08 04:50:07] epoch 2 is the best so far; saving
+[2026-12-08 04:54:45] epoch 3 step 200/1500: presence loss 0.1636, 10.4 rows/s
+[2026-12-08 04:59:23] epoch 3 step 400/1500: presence loss 0.1699, 10.5 rows/s
+[2026-12-08 05:04:01] epoch 3 step 600/1500: presence loss 0.1673, 10.6 rows/s
+[2026-12-08 05:08:36] epoch 3 step 800/1500: presence loss 0.1656, 10.6 rows/s
+[2026-12-08 05:13:12] epoch 3 step 1000/1500: presence loss 0.1642, 10.7 rows/s
+[2026-12-08 05:17:47] epoch 3 step 1200/1500: presence loss 0.1632, 10.7 rows/s
+[2026-12-08 05:22:22] epoch 3 step 1400/1500: presence loss 0.1641, 10.8 rows/s
+[2026-12-08 05:27:01] epoch 3 validation: {"presence_f1": 0.7854, "presence_auc": 0.92, "presence_accuracy": 0.8489, "score": 0.7854, "epoch": 3}
+[2026-12-08 05:27:02] done (test split not scored)

@@ -6,8 +6,10 @@ Evaluation of the MindVision profiling model v2 (all numbers for the report come
   3. External check on the 6-class "Multiclass Social Media Dataset" (Testing Dataset folder)
   4. C-SSRS rules of the standards engine vs psychiatrist labels (Gaur et al., 2019; 500 users)
 
-Run: webapp/venv/Scripts/python.exe -I webapp/backend/evaluate_profiler.py
-Writes models/mindvision_profiler_v2/evaluation.json
+Run: webapp/venv/Scripts/python.exe -I webapp/backend/evaluate_profiler.py [--model=<dir>] [--data=<dir>] [--out=<file>]
+Writes <model>/evaluation.json (default model: models/mindvision_profiler_v2; --out gives another name or path).
+--data scores another split folder's test.csv with that folder's type list. A model with more type outputs than the
+data has (run 6's 13 on the 8-issue split) is read through the data's types only, as the app reads it.
 """
 import ast
 import json
@@ -27,11 +29,13 @@ import tensorflow as tf
 from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, f1_score
 
 import clinical_standards as cs
-from profiling_data import OUT as DATA_DIR, ROOT
+from profiling_data import OUT as V2_DIR, ROOT
 from risk_analyzer import RiskAnalyzer
+from script_options import data_dir, data_type_labels, model_dir, option
 from text_cleaning import clean_text
 
-MODEL_DIR = os.path.join(HERE, 'models', 'mindvision_profiler_v2')
+MODEL_DIR, DATA_DIR = model_dir(), data_dir()
+OUT_JSON = os.path.join(MODEL_DIR, option('out', 'evaluation.json'))
 OLD_MODEL_DIR = os.path.join(HERE, 'models', 'bert_risk_model')
 SEED = 42
 
@@ -67,11 +71,17 @@ def main():
     out = {}
     analyzer = RiskAnalyzer(MODEL_DIR)
     assert analyzer.model is not None, 'trained model not found'
-    T, S = analyzer.type_labels, analyzer.severity_labels
+    S, T = analyzer.severity_labels, data_type_labels(DATA_DIR)
+    missing = [t for t in T if t not in analyzer.type_labels]
+    assert not missing, f'the model has no output for {missing}'
+    cols = [list(analyzer.type_labels).index(t) for t in T]    # the data's types only, in the data's order
+    out.update(model=MODEL_DIR, data=DATA_DIR, type_labels=T,
+               type_outputs_read=f'{len(T)} of {len(analyzer.type_labels)} model outputs')
 
     # 1. Held-out test split
     test = pd.read_csv(os.path.join(DATA_DIR, 'test.csv'))
     t_prob, s_prob = batch_predict(analyzer, test.text.astype(str).tolist())
+    t_prob = t_prob[:, cols]
     tr, sr = test.type.values >= 0, test.severity.values >= 0
     out['test_type'] = report(test.type.values[tr], t_prob[tr].argmax(1), T)
     out['test_type']['top2_accuracy'] = round(float(np.mean([y in np.argsort(-p)[:2] for y, p in zip(test.type.values[tr], t_prob[tr])])), 4)
@@ -119,13 +129,14 @@ def main():
     # Leave out any external text that also appears in the training data (same key as the data builder)
     import re
     key = lambda t: re.sub(r'[^a-z0-9]', '', str(t).lower())[:300]
-    train_keys = set(pd.read_csv(os.path.join(DATA_DIR, 'train.csv')).text.map(key))
+    train_keys = set(pd.concat([pd.read_csv(os.path.join(d, 'train.csv')).text for d in {DATA_DIR, V2_DIR}]).map(key))
     before = len(ext)
     ext = ext[~ext.Text.map(lambda t: key(clean_text(t))).isin(train_keys)]
     ext = ext.drop_duplicates('Text')
     out['external_rows'] = {'total': int(before), 'after_removing_training_overlap_and_duplicates': int(len(ext))}
     ext = ext.groupby('Emotion', group_keys=False).apply(lambda g: g.sample(min(len(g), 400), random_state=SEED))
     e_prob, _ = batch_predict(analyzer, ext.Text.astype(str).tolist())
+    e_prob = e_prob[:, cols]
     ext['pred'] = [T[i] for i in e_prob.argmax(1)]
     expected = {'Depression': 'Depression', 'Anxiety': 'Anxiety', 'Positive': 'Normal', 'Neutral': 'Normal'}
     ext_out = {}
@@ -175,9 +186,9 @@ def main():
           f"precision {out['cssrs_rules']['flag_suicidal_users']['precision']}")
 
     out['minutes'] = round((time.time() - started) / 60, 1)
-    with open(os.path.join(MODEL_DIR, 'evaluation.json'), 'w', encoding='utf-8') as f:
+    with open(OUT_JSON, 'w', encoding='utf-8') as f:
         json.dump(out, f, indent=2)
-    print('saved', os.path.join(MODEL_DIR, 'evaluation.json'))
+    print('saved', OUT_JSON)
 
 
 if __name__ == '__main__':

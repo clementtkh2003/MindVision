@@ -1,0 +1,17 @@
+[2026-12-08 06:55:15] Psychosis: data D:\Project Development\MindVision\dataset\processed_issue_models_v3\psychosis; rows train 12700, val 1601; epochs 3, batch 16, max_len 128, severity output False
+[2026-12-08 06:55:17] presence weights [0.75, 1.5]
+[2026-12-08 07:00:01] epoch 1 step 200/794: presence loss 0.4381, 11.5 rows/s
+[2026-12-08 07:04:34] epoch 1 step 400/794: presence loss 0.3754, 11.6 rows/s
+[2026-12-08 07:09:09] epoch 1 step 600/794: presence loss 0.3424, 11.6 rows/s
+[2026-12-08 07:14:27] epoch 1 validation: {"presence_f1": 0.8566, "presence_auc": 0.9607, "presence_accuracy": 0.9069, "score": 0.8566, "epoch": 1}
+[2026-12-08 07:14:27] epoch 1 is the best so far; saving
+[2026-12-08 07:18:59] epoch 2 step 200/794: presence loss 0.1986, 11.2 rows/s
+[2026-12-08 07:23:32] epoch 2 step 400/794: presence loss 0.1865, 11.3 rows/s
+[2026-12-08 07:28:03] epoch 2 step 600/794: presence loss 0.1851, 11.4 rows/s
+[2026-12-08 07:33:15] epoch 2 validation: {"presence_f1": 0.8542, "presence_auc": 0.9653, "presence_accuracy": 0.9013, "score": 0.8542, "epoch": 2}
+[2026-12-08 07:37:46] epoch 3 step 200/794: presence loss 0.0851, 11.2 rows/s
+[2026-12-08 07:42:18] epoch 3 step 400/794: presence loss 0.0930, 11.3 rows/s
+[2026-12-08 07:46:48] epoch 3 step 600/794: presence loss 0.0886, 11.3 rows/s
+[2026-12-08 07:51:59] epoch 3 validation: {"presence_f1": 0.8648, "presence_auc": 0.965, "presence_accuracy": 0.9113, "score": 0.8648, "epoch": 3}
+[2026-12-08 07:51:59] epoch 3 is the best so far; saving
+[2026-12-08 07:52:00] done (test split not scored)

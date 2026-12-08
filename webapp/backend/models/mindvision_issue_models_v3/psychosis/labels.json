@@ -1,0 +1,47 @@
+{
+  "status": "done",
+  "model": "MindVision issue model: Psychosis",
+  "version": "3.0",
+  "issue": "Psychosis",
+  "base_model": "distilbert-base-uncased",
+  "outputs": {
+    "presence": [
+      "no",
+      "yes"
+    ],
+    "severity": null
+  },
+  "max_len": 128,
+  "trained_at": "2026-12-08T07:52:00",
+  "training_minutes": 56.7,
+  "epochs": 3,
+  "best_epoch": 3,
+  "rows": {
+    "train": 12700,
+    "val": 1601
+  },
+  "validation_history": [
+    {
+      "presence_f1": 0.8565928777670837,
+      "presence_auc": 0.9606727703636825,
+      "presence_accuracy": 0.9069331667707683,
+      "score": 0.8565928777670837,
+      "epoch": 1
+    },
+    {
+      "presence_f1": 0.8542435424354243,
+      "presence_auc": 0.9652593600993143,
+      "presence_accuracy": 0.9013116801998751,
+      "score": 0.8542435424354243,
+      "epoch": 2
+    },
+    {
+      "presence_f1": 0.8647619047619047,
+      "presence_auc": 0.9650371723612561,
+      "presence_accuracy": 0.9113054341036851,
+      "score": 0.8647619047619047,
+      "epoch": 3
+    }
+  ],
+  "data": "dataset\\processed_issue_models_v3\\psychosis"
+}

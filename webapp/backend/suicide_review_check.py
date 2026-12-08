@@ -9,8 +9,9 @@ RULES, written before running:
   triage for any type.
   Suicidal users: labels Ideation, Behavior, Attempt. Not suicidal: Supportive, Indicator.
 
-Run:  webapp/venv/Scripts/python.exe -I webapp/backend/suicide_review_check.py
-Writes models/mindvision_profiler_v2/suicide_review_check.json
+Run:  webapp/venv/Scripts/python.exe -I webapp/backend/suicide_review_check.py [--model=<dir>]
+Writes <model>/suicide_review_check.json (default model: models/mindvision_profiler_v2; a candidate is scored with the
+cut-off chosen for it, script_options.apply_suicide_cutoff)
 """
 import ast
 import json
@@ -29,10 +30,11 @@ import pandas as pd
 import clinical_standards as cs  # noqa: E402
 from profiling_data import ROOT  # noqa: E402
 from risk_analyzer import RiskAnalyzer, detect_crisis_language  # noqa: E402
+from script_options import apply_suicide_cutoff, model_dir  # noqa: E402
 from text_cleaning import clean_text  # noqa: E402
 
-MODEL_DIR = os.path.join(HERE, 'models', 'mindvision_profiler_v2')
-CUT = cs.SUICIDE_REVIEW_PROBABILITY
+MODEL_DIR = model_dir()
+CUT = apply_suicide_cutoff(MODEL_DIR)
 
 
 def post_result(an, text):

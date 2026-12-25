@@ -1,0 +1,92 @@
+@file webapp/modules/appointment_module.py
+@module 6
+@title Booking and sessions
+@purpose Finding a counselor, booking, accepting, moving, cancelling and closing sessions, and the counselor's working hours and leave.
+@about
+**A session's status tells you who has to act next:**
+
+- `Pending Counselor`: a client asked for it, and the counselor must answer.
+- `Pending Client`: a counselor offered it, and the client must answer.
+- `Scheduled` (older rows: `Confirmed`): both agreed.
+- `Completed` or `No-show`: the counselor closed it after it took place.
+- `Declined`, `Cancelled` or `Expired`: it will not happen. A request nobody answered before its start time becomes Expired.
+
+**No double booking.** Before saving, the code locks the counselor's and the client's rows (`FOR UPDATE`) and looks for any overlapping session. Two people pressing Book at the same moment cannot both get the slot.
+
+**The matching is not AI.** `recommend_counselor_match` adds up points, up to 100: 40 for a relevant specialisation, up to 30 for experience, up to 30 for having few upcoming sessions. The reasons are shown beside each score.
+@group Checks and small helpers
+@const EXPIRED_REQUEST_SQL
+The rule for "this request was never answered and its time has passed".
+@const NEEDS_OUTCOME_SQL
+The rule for "this session has started and the counselor still has to close it".
+@const CAN_CHANGE_SQL
+The rule for "this session has not started, so it can be moved or cancelled".
+@fn _expire_stale_requests
+Marks unanswered requests whose time has passed as Expired. It runs whenever a list of sessions is loaded.
+@fn _client_account_active
+True if the client can still sign in.
+@fn _counselor_account_active
+True if the counselor can still sign in.
+@fn _validate_date_time
+Checks the date and time format and refuses a time in the past.
+@fn _format_time_str
+Writes a time as `HH:MM:SS`.
+@fn _parse_duration
+Checks the session length: 50 minutes by default, 15 to 180 allowed, ending on the same day.
+@fn _parse_meeting_type
+Checks the choice of Video call, Chat or In person.
+@fn _meeting_phrase
+Turns that choice into words for a notification, such as "a video call".
+@fn _calculate_end_time
+Start time plus length.
+@fn _check_appointment_conflict
+Looks for a session that overlaps, for the counselor or the client, and locks what it finds.
+@group Free times, working hours and leave
+@const DEFAULT_HOURS
+The hours offered when a counselor has not set any: 09:00 to 18:30, so the last start is 17:30.
+@fn _minutes
+A time as minutes after midnight, which makes times easy to compare.
+@fn _clock
+Minutes after midnight back to `HH:MM`.
+@fn _parse_date
+A text date to a real date, or nothing if it is not valid.
+@fn _working_hours
+The counselor's saved hours for each weekday.
+@fn _outside_working_time
+Explains why a client cannot have this time (the counselor is away or does not work then), or returns nothing if they can.
+@fn counselor_busy_times
+For one counselor and day: the taken times and a list of start times every 30 minutes, each marked free, past, booked or yours. It never says who else has a booking.
+@fn _sessions_to_move
+Lists the sessions that no longer fit after the counselor changes their hours or adds leave. The counselor moves them; the system changes nothing by itself.
+@fn counselor_schedule
+The counselor's own hours, their coming leave, and the sessions that fall in that leave.
+@fn save_working_hours
+Replaces the counselor's working week.
+@fn save_working_hours.outside
+True for a session that falls outside the new hours.
+@fn add_leave
+Adds days off. Clients cannot book them, and new cases go to the shared queue meanwhile.
+@fn remove_leave
+Removes leave that has not ended.
+@group The life of a session
+@fn recommend_counselor_match
+Ranks the available counselors for "Find a specialist" with the points described above.
+@fn request_counselor_match
+A client asks for a session. Checks the time, the counselor's hours and overlaps, then saves it as Pending Counselor and tells the counselor.
+@fn arrange_appointment
+A counselor offers a session to a client in their own caseload. Saved as Pending Client.
+@fn respond_appointment
+The client accepts or declines an offer. The time is checked for overlaps again before it is confirmed.
+@fn counselor_respond_appointment
+The counselor accepts or declines a request. Accepting also takes on the client: it accepts their waiting intake, or opens an accepted case.
+@fn record_session_outcome
+After the session, the counselor marks it Completed or No-show. A Completed session counts as a consultation for Phase 2 and can be rated.
+@fn reschedule_appointment
+Proposes a new time. The other person has to accept it again.
+@fn cancel_appointment
+Cancels a session that has not started and tells the other person.
+@group Lists for the pages
+@fn get_counselor_appointments
+The counselor's sessions, plus the clients they may offer a session to.
+@fn get_client_appointments
+The client's sessions, each with whether it can be joined, moved or rated, and the client's own rating.

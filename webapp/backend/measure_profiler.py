@@ -1,12 +1,12 @@
 """
-Measurements of the deployed profiling engine (v2) for the report (Chapter 5 and 6):
+Measurements of the deployed profiling engine for the report (Chapter 5 and 6):
   1. latency: 50 runs each on a 4-, 16- and 42-word journal (same protocol as the earlier model),
      for the model forward pass alone and for the full analyze_journal pipeline
-  2. sample journals (Table 5.6): full output for six example entries
+  2. sample journals (Table 5.6): the type probabilities and triage outcome of six example entries
   3. leakage check: how many texts of the external test set also appear in the training data
 
-Run: webapp/venv/Scripts/python.exe -I webapp/backend/measure_profiler.py
-Writes models/mindvision_profiler_v2/measurements.json
+Run: webapp/venv/Scripts/python.exe -I webapp/backend/measure_profiler.py [--model=<dir>] [--out=<file>]
+Writes <model>/measurements.json, or --out (default model: models/mindvision_profiler_v2). Time two models back to back to compare them.
 """
 import json
 import os
@@ -25,9 +25,11 @@ import pandas as pd
 
 from profiling_data import OUT as DATA_DIR, ROOT
 from risk_analyzer import RiskAnalyzer
+from script_options import model_dir, option
 from text_cleaning import clean_text
 
-MODEL_DIR = os.path.join(HERE, 'models', 'mindvision_profiler_v2')
+MODEL_DIR = model_dir()
+OUT_FILE = os.path.abspath(option('out', os.path.join(MODEL_DIR, 'measurements.json')))
 LATENCY_TEXTS = {
     'short (4 words)': 'I feel completely empty.',
     'medium (16 words)': "I really can't sleep, I keep worrying about everything and I feel tense all day long.",
@@ -60,12 +62,12 @@ def main():
     lat = {}
     for name, text in LATENCY_TEXTS.items():
         assert len(text.split()) == int(re.search(r'\d+', name).group()), (name, len(text.split()))
-        analyzer._predict(clean_text(text))
+        analyzer.predict_types(clean_text(text))
         analyzer.analyze_journal(text)
         model_ms, full_ms = [], []
         for _ in range(50):
             t = time.perf_counter()
-            analyzer._predict(clean_text(text))
+            analyzer.predict_types(clean_text(text))
             model_ms.append((time.perf_counter() - t) * 1000)
         for _ in range(50):
             t = time.perf_counter()
@@ -82,15 +84,9 @@ def main():
     samples = []
     for text in SAMPLES:
         r = analyzer.analyze_journal(text)
-        p = r['profile']
-        samples.append({
-            'text': text,
-            'top_types': p['types'][:3],
-            'profiles': [{'type': x['type'], 'tier': x['tier'], 'standard_level': x['standard_level']} for x in p['profiles']],
-            'overall': p['overall'], 'risk_index': r['score'], 'crisis': r['crisis_flag'],
-            'triage': r['level'] in ('Moderate', 'Severe'),
-        })
-        print(f"[sample] {r['level']:8s} by {p['overall']['deciding_type']}: {text[:60]}")
+        samples.append({'text': text, 'types': r['profile']['types'], 'triage_level': r['level'],
+                        'reason': r['reason'], 'crisis': r['crisis_flag']})
+        print(f"[sample] {r['level'] or 'no case':8s} most likely {r['primary_type']}: {text[:60]}")
     out['samples'] = samples
 
     # 3. leakage: external test set vs training data (same normalised key as the data builder)
@@ -104,9 +100,9 @@ def main():
     out['external_overlap'] = {'external_rows': int(len(ext)), 'also_in_training': overlap}
     print(f'[leakage] {overlap} of {len(ext)} external texts also appear in the training data')
 
-    with open(os.path.join(MODEL_DIR, 'measurements.json'), 'w', encoding='utf-8') as f:
+    with open(OUT_FILE, 'w', encoding='utf-8') as f:
         json.dump(out, f, indent=2)
-    print('saved measurements.json')
+    print('saved', OUT_FILE)
 
 
 if __name__ == '__main__':

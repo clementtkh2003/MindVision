@@ -6,7 +6,7 @@
 {% block page_actions %}
     <button class="btn btn-secondary btn-sm" onclick="openDemographicModal()" title="Update your demographic context"><i class="ti ti-users" aria-hidden="true"></i><span class="hide-sm">About me</span></button>
     {% if not has_assigned_counselor %}
-    <button id="aiMatchBtn" class="btn btn-sm" onclick="openAIMatchModal()"><i class="ti ti-sparkles" aria-hidden="true"></i><span class="hide-sm">Find a specialist</span></button>
+    <button id="aiMatchBtn" class="btn btn-sm" onclick="openAIMatchModal()" title="Find a specialist" aria-label="Find a specialist"><i class="ti ti-sparkles" aria-hidden="true"></i><span class="hide-sm">Find a specialist</span></button>
     {% endif %}
 {% endblock %}
 
@@ -19,8 +19,8 @@
                 <div class="kpi-value checkin-value" id="checkinValue" aria-live="polite">
                     {% for c in checkins %}
                         <div class="checkin-line">
-                            <span class="checkin-topic">{{ 'Depression' if c.type == 'PHQ-9' else 'Anxiety' }}</span>
-                            <span><span class="badge {{ c.badge }}">{{ c.band }}</span> <span class="muted">{{ c.score }}/{{ c.max }}</span></span>
+                            <span class="checkin-topic">{{ {'PHQ-9': 'Depression', 'GAD-7': 'Anxiety', 'DASS-21 depression': 'Depression (DASS-21)', 'DASS-21 anxiety': 'Anxiety (DASS-21)', 'DASS-21 stress': 'Stress (DASS-21)'}.get(c.type, c.type) }}</span>
+                            <span><span class="badge {{ c.badge }}">{{ c.band }}</span> <span class="muted">score {{ c.score }} of {{ c.max }}</span></span>
                         </div>
                     {% else %}
                         <div class="checkin-line">No check-in yet</div>
@@ -38,6 +38,7 @@
             <div>
                 <div class="kpi-label">Next session</div>
                 <div class="kpi-value" id="nextSessionValue" aria-live="polite">{{ appointment.appoint_date if appointment else 'Not scheduled' }}</div>
+                <div class="muted" id="nextSessionMeta" style="font-size: 0.8rem; margin-top: 2px;"></div>
             </div>
         </div>
         <div class="kpi">
@@ -45,6 +46,7 @@
             <div>
                 <div class="kpi-label">Your counselor</div>
                 <div class="kpi-value" id="counselorValue" style="font-size: 1.05rem;" aria-live="polite">{{ counselor_name or 'Not assigned yet' }}</div>
+                <div class="muted" id="counselorAway" style="font-size: 0.8rem;">{{ 'Away until ' ~ counselor_away_until if counselor_away_until }}</div>
                 {% if counselor_id %}
                 <a href="#" class="checkin-link" onclick="openChangeCounselor(); return false;">Change counselor</a>
                 {% endif %}
@@ -242,13 +244,19 @@
             <div class="match-when">
                 <div class="form-group">
                     <label for="matchDate">Preferred date</label>
-                    <input type="date" id="matchDate">
+                    <input type="date" id="matchDate" onchange="markMatchAvailability()">
                 </div>
                 <div class="form-group">
                     <label for="matchTime">Preferred time</label>
-                    <input type="time" id="matchTime" value="10:00" step="900">
+                    <input type="time" id="matchTime" value="10:00" step="900" onchange="markMatchAvailability()">
                 </div>
             </div>
+            <fieldset class="meet-choice" style="margin-bottom: 14px;">
+                <legend>How would you like to meet?</legend>
+                <input type="radio" name="matchMeet" id="matchMeetVideo" value="Video call" checked><label for="matchMeetVideo"><i class="ti ti-video" aria-hidden="true"></i>Video call</label>
+                <input type="radio" name="matchMeet" id="matchMeetChat" value="Chat"><label for="matchMeetChat"><i class="ti ti-message-circle" aria-hidden="true"></i>Chat</label>
+                <input type="radio" name="matchMeet" id="matchMeetPerson" value="In person"><label for="matchMeetPerson"><i class="ti ti-building" aria-hidden="true"></i>In person</label>
+            </fieldset>
             <div class="error-message" id="matchError" role="alert"></div>
             <div id="matchingList" style="display: flex; flex-direction: column; gap: 10px;">
                 <p class="muted">Finding specialists…</p>
@@ -287,34 +295,89 @@
                 <button class="close-btn" aria-label="Close" onclick="document.getElementById('bookSessionModal').style.display='none'"><i class="ti ti-x" aria-hidden="true"></i></button>
             </div>
             <p class="muted" style="font-size: 0.86rem; margin-bottom: 14px;">Request a session with your counselor, <strong>{{ counselor_name }}</strong>. It is confirmed once they accept, and you will get a notification.</p>
-            <div class="match-when">
-                <div class="form-group">
-                    <label for="bookDate">Date</label>
-                    <input type="date" id="bookDate">
-                </div>
-                <div class="form-group">
-                    <label for="bookTime">Time</label>
-                    <input type="time" id="bookTime" value="10:00" step="900">
-                </div>
+            <div class="form-group">
+                <label for="bookDate">Date</label>
+                <input type="date" id="bookDate" onchange="loadBookSlots()">
             </div>
+            <!-- Start times (design B of booking_busy_times_designs.html): taken ones are struck out and cannot be picked -->
+            <div class="form-group">
+                <span class="slot-label" id="bookSlotsLabel">Choose a start time (50-minute session)</span>
+                <div class="slot-grid" id="bookSlots" role="group" aria-labelledby="bookSlotsLabel"></div>
+                <input type="hidden" id="bookTime">
+            </div>
+            <fieldset class="meet-choice" style="margin-bottom: 14px;">
+                <legend>How would you like to meet?</legend>
+                <input type="radio" name="bookMeet" id="bookMeetVideo" value="Video call" checked><label for="bookMeetVideo"><i class="ti ti-video" aria-hidden="true"></i>Video call</label>
+                <input type="radio" name="bookMeet" id="bookMeetChat" value="Chat"><label for="bookMeetChat"><i class="ti ti-message-circle" aria-hidden="true"></i>Chat</label>
+                <input type="radio" name="bookMeet" id="bookMeetPerson" value="In person"><label for="bookMeetPerson"><i class="ti ti-building" aria-hidden="true"></i>In person</label>
+            </fieldset>
             <div class="error-message" id="bookError" role="alert"></div>
-            <button class="btn" id="bookSubmit" style="width: 100%;" onclick="submitBookSession()"><i class="ti ti-send" aria-hidden="true"></i>Send request</button>
+            <button class="btn" id="bookSubmit" style="width: 100%;" onclick="submitBookSession()" disabled><i class="ti ti-send" aria-hidden="true"></i><span id="bookSubmitText">Choose a start time</span></button>
         </div>
     </div>
     {% endif %}
 
-    <!-- Demographic supporting context (Global Flourishing Study) -->
+    <!-- Reschedule any request, invitation or agreed session that has not started -->
+    <div id="rescheduleModal" class="modal">
+        <div class="modal-content" style="max-width: 460px;">
+            <div class="modal-header">
+                <h3>Reschedule session</h3>
+                <button class="close-btn" type="button" aria-label="Close" onclick="document.getElementById('rescheduleModal').style.display='none'"><i class="ti ti-x" aria-hidden="true"></i></button>
+            </div>
+            <input type="hidden" id="reschedId">
+            <p class="muted" id="reschedInfo" style="font-size: 0.86rem; margin-bottom: 14px;"></p>
+            <div class="form-group">
+                <label for="reschedDate">New date</label>
+                <input type="date" id="reschedDate" onchange="loadReschedSlots()">
+            </div>
+            <div class="form-group">
+                <span class="slot-label" id="reschedSlotsLabel">Choose a start time (50-minute session)</span>
+                <div class="slot-grid" id="reschedSlots" role="group" aria-labelledby="reschedSlotsLabel"></div>
+                <input type="hidden" id="reschedTime">
+            </div>
+            <div class="error-message" id="reschedError" role="alert"></div>
+            <button class="btn" id="reschedSubmit" style="width: 100%;" onclick="submitReschedule()" disabled>Choose a start time</button>
+        </div>
+    </div>
+
+    <!-- Edit the rating of a past session -->
+    <div id="editFeedbackModal" class="modal">
+        <div class="modal-content" style="max-width: 460px;">
+            <div class="modal-header">
+                <h3>Edit your feedback</h3>
+                <button class="close-btn" type="button" aria-label="Close" onclick="document.getElementById('editFeedbackModal').style.display='none'"><i class="ti ti-x" aria-hidden="true"></i></button>
+            </div>
+            <p class="muted" id="editFbInfo" style="font-size: 0.86rem;"></p>
+            <input type="hidden" id="editFbId">
+            <input type="hidden" id="editFbRating">
+            <div class="fb-faces" id="editFbFaces" role="radiogroup" aria-label="Session rating">
+                <button type="button" class="fb-face" data-value="1" role="radio" aria-checked="false" onclick="pickEditFace(1)"><i class="ti ti-mood-cry" aria-hidden="true"></i>Poor</button>
+                <button type="button" class="fb-face" data-value="2" role="radio" aria-checked="false" onclick="pickEditFace(2)"><i class="ti ti-mood-sad" aria-hidden="true"></i>Fair</button>
+                <button type="button" class="fb-face" data-value="3" role="radio" aria-checked="false" onclick="pickEditFace(3)"><i class="ti ti-mood-empty" aria-hidden="true"></i>Okay</button>
+                <button type="button" class="fb-face" data-value="4" role="radio" aria-checked="false" onclick="pickEditFace(4)"><i class="ti ti-mood-smile" aria-hidden="true"></i>Good</button>
+                <button type="button" class="fb-face" data-value="5" role="radio" aria-checked="false" onclick="pickEditFace(5)"><i class="ti ti-mood-happy" aria-hidden="true"></i>Great</button>
+            </div>
+            <div class="form-group" style="margin-top: 14px;">
+                <label for="editFbComment">Comment</label>
+                <textarea id="editFbComment" maxlength="2000" rows="4"></textarea>
+            </div>
+            <button class="btn" style="width: 100%;" onclick="saveEditFeedback()">Save changes</button>
+        </div>
+    </div>
+
+    <!-- Optional background answers (answer options from the Global Flourishing Study). Since 20 Dec 2026 they give the
+         depression severity's "with background" reading on the client record (counselors only, display only) -->
     <div id="demographicModal" class="modal">
         <div class="modal-content" style="max-width: 540px;">
             <div class="modal-header">
                 <div>
                     <h3>A little about you</h3>
-                    <span class="badge" style="margin-top: 6px;">Global Flourishing Study</span>
+                    <span class="badge" style="margin-top: 6px;">Optional</span>
                 </div>
                 <button class="close-btn" aria-label="Close" onclick="document.getElementById('demographicModal').style.display='none'"><i class="ti ti-x" aria-hidden="true"></i></button>
             </div>
             <p class="muted" style="font-size: 0.86rem; margin-bottom: 12px;">
-                Based on the <strong>22-country Global Flourishing Study</strong> (<em>Communications Medicine</em>, 2026), your age group, gender and employment status help calibrate the AI before it scores your entries.
+                Your age group, gender and employment status are saved with your account. Your counselor sees them as background next to how your journal entries read. They never change your check-in scores and never open a case on their own.
             </p>
             <div style="background: var(--primary-soft); border: 1px solid var(--border); padding: 10px 14px; font-size: 0.82rem; margin-bottom: 18px; border-radius: var(--radius-sm);">
                 <i class="ti ti-shield-lock" aria-hidden="true" style="color: var(--primary-strong);"></i>
@@ -492,7 +555,7 @@
                     ? checkins.map(c => `
                         <div class="checkin-line">
                             <span class="checkin-topic">${escapeHtml(CHECKIN_TOPIC[c.type] || c.type)}</span>
-                            <span><span class="badge ${escapeHtml(c.badge)}">${escapeHtml(c.band)}</span> <span class="muted">${Number(c.score)}/${Number(c.max)}</span></span>
+                            <span><span class="badge ${escapeHtml(c.badge)}">${escapeHtml(c.band)}</span> <span class="muted">score ${Number(c.score)} of ${Number(c.max)}</span></span>
                         </div>`).join('')
                     : '<div class="checkin-line">No check-in yet</div>';
                 const link = document.getElementById('checkinLink');
@@ -502,7 +565,11 @@
                     link.onclick = null;
                 }
                 document.getElementById('nextSessionValue').textContent = d.next_session ? d.next_session.date : 'Not scheduled';
+                document.getElementById('nextSessionMeta').textContent = d.next_session
+                    ? [d.next_session.start_time ? 'at ' + d.next_session.start_time : '', d.next_session.meeting_type].filter(Boolean).join(' · ')
+                    : '';
                 document.getElementById('counselorValue').textContent = d.counselor_name || 'Not assigned yet';
+                document.getElementById('counselorAway').textContent = d.counselor_away_until ? `Away until ${d.counselor_away_until}` : '';
 
                 // Getting or losing a counselor, or a session becoming ready to rate, changes which panels
                 // the page offers: reload once, but never while the client is typing or in a dialog.
@@ -631,17 +698,17 @@
         async function saveDraft() {
             const text = document.getElementById('journalEntry').value;
             if (!text) return alert('Please enter journal content to save draft.');
-            await fetch(`/api/assessments/draft/${clientId}`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ journal: text })
-            });
-            alert('Draft saved successfully!');
+            const saved = await postAction(`/api/assessments/draft/${clientId}`, { journal: text }, 'Your draft could not be saved.');
+            if (!saved) return;
+            alert('Draft saved.');
             checkDraft();
         }
 
         function resumeDraft() {
             if (window.savedDraftJournal) {
+                const typed = document.getElementById('journalEntry').value.trim();
+                if (typed && typed !== window.savedDraftJournal.trim()
+                    && !confirm('Replace what you have written with your saved draft?')) return;
                 document.getElementById('journalEntry').value = window.savedDraftJournal;
                 document.getElementById('resumeDraftBtn').style.display = 'none';
             }
@@ -667,11 +734,13 @@
                 const data = await res.json();
                 if (data.recommendations && data.recommendations.length > 0) {
                     list.innerHTML = data.recommendations.map(c => `
-                        <div class="list-item">
-                            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                        <div class="list-item" data-counselor="${Number(c.counselor_id)}">
+                            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
                                 <strong>${escapeHtml(c.user_full_name)}</strong>
-                                <span class="badge minimal" title="${escapeHtml((c.match_reasons || []).join('\n'))}">Match score: ${escapeHtml(c.match_score)}/100</span>
+                                <span style="display: flex; gap: 6px; flex-wrap: wrap;"><span class="badge match-free"></span>
+                                <span class="badge minimal" title="${escapeHtml((c.match_reasons || []).join('\n'))}">Match score: ${escapeHtml(c.match_score)}/100</span></span>
                             </div>
+                            <div class="list-item-meta match-busy" style="font-size: 0.75rem;"></div>
                             <div class="list-item-meta">
                                 ${escapeHtml(c.counselor_specialization || 'General')} · ${c.counselor_years_experience !== null && c.counselor_years_experience !== undefined ? escapeHtml(c.counselor_years_experience) + " years' experience" : 'Experience not listed'}
                             </div>
@@ -679,6 +748,7 @@
                             <button class="btn btn-sm" style="margin-top: 10px;" onclick="requestMatch(${c.counselor_id})"><i class="ti ti-calendar-plus" aria-hidden="true"></i>Book consultation</button>
                         </div>
                     `).join('');
+                    markMatchAvailability();
                 } else {
                     list.innerHTML = '<p>No available specialists at this moment.</p>';
                 }
@@ -687,9 +757,11 @@
 
         // Sends a session request to a counselor. Shared by "Find a specialist" and "Book a session".
         // On failure the error is shown in the window, which stays open so another time can be tried.
-        async function sendSessionRequest(counselorId, dateId, timeId, errorId, modalId) {
+        async function sendSessionRequest(counselorId, dateId, timeId, errorId, modalId, meetName) {
             const date = document.getElementById(dateId).value;
             const time = document.getElementById(timeId).value;
+            const picked = document.querySelector(`input[name="${meetName}"]:checked`);
+            const meeting_type = picked ? picked.value : 'Video call';
             const errorBox = document.getElementById(errorId);
             const showError = (msg) => { errorBox.textContent = msg; errorBox.style.display = 'block'; return false; };
             errorBox.style.display = 'none';
@@ -700,29 +772,26 @@
                 const res = await fetch('/api/matching/request', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ counselor_id: counselorId, date, time })
+                    body: JSON.stringify({ counselor_id: counselorId, date, time, meeting_type })
                 });
                 data = await res.json().catch(() => ({}));
                 if (!res.ok || data.status !== 'success') {
                     // e.g. the counselor already has a session then
-                    const extra = res.status === 409 ? ' Please choose another date or time.' : '';
+                    const extra = /time slot/.test(data.error || '') ? ' Please choose another date or time.' : '';
                     return showError((data.error || 'Your request could not be sent. Please try again.') + extra);
                 }
             } catch (e) {
                 return showError("Couldn't reach the server. Check your connection and try again.");
             }
             document.getElementById(modalId).style.display = 'none';
-            alert(`Your request for ${data.appoint_date} at ${String(data.appoint_start_time || time).slice(0, 5)} has been sent. You will be notified when the counselor replies.`);
+            const phrase = { 'Video call': 'a video call', 'Chat': 'a chat session', 'In person': 'an in-person session' }[data.meeting_type || meeting_type] || 'a session';
+            alert(`Your request for ${phrase} on ${data.appoint_date} at ${String(data.appoint_start_time || time).slice(0, 5)} has been sent. You will be notified when the counselor replies.`);
             loadAppointments();
             return true;
         }
 
         async function requestMatch(counselorId) {
-            const sent = await sendSessionRequest(counselorId, 'matchDate', 'matchTime', 'matchError', 'aiMatchModal');
-            if (sent) {
-                const aiBtn = document.getElementById('aiMatchBtn');
-                if (aiBtn) aiBtn.remove();
-            }
+            await sendSessionRequest(counselorId, 'matchDate', 'matchTime', 'matchError', 'aiMatchModal', 'matchMeet');
         }
 
         // "Book a session": with a counselor, request a session with them; without one, find a specialist first
@@ -739,6 +808,7 @@
             if (!dateInput.value) dateInput.value = localDateStr(new Date(now.getTime() + 2 * 86400000));
             document.getElementById('bookError').style.display = 'none';
             document.getElementById('bookSessionModal').style.display = 'flex';
+            loadBookSlots();
         }
 
         function openChangeCounselor() {
@@ -776,57 +846,271 @@
         async function submitBookSession() {
             const btn = document.getElementById('bookSubmit');
             btn.disabled = true;
+            let sent = false;
             try {
-                await sendSessionRequest(assignedCounselorId, 'bookDate', 'bookTime', 'bookError', 'bookSessionModal');
+                sent = await sendSessionRequest(assignedCounselorId, 'bookDate', 'bookTime', 'bookError', 'bookSessionModal', 'bookMeet');
             } finally {
                 btn.disabled = false;
             }
+            // e.g. someone else took the time meanwhile: show the day again as it is now
+            if (!sent) loadBookSlots();
         }
 
-        // Appointments & Cancel / Reschedule
+        // The counselor's taken times for a date (/api/counselor/<id>/busy): no client names, only times
+        async function fetchBusy(counselorId, date, movingId) {
+            const res = await fetch(`/api/counselor/${counselorId}/busy?date=${encodeURIComponent(date)}${movingId ? `&moving=${movingId}` : ''}`);
+            if (!res.ok) throw new Error('busy times unavailable');
+            return res.json();
+        }
+
+        const SLOT_WHY = { booked: 'booked', yours: 'your session', past: 'past' };
+        async function loadBookSlots() {
+            const date = document.getElementById('bookDate').value;
+            pickBookSlot('');
+            if (!date) { document.getElementById('bookSlots').innerHTML = ''; return; }
+            await drawSlots('bookSlots', assignedCounselorId, date, 'pickBookSlot');
+        }
+
+        // Start-time buttons for a counselor's day, shared by "Book a session" and "Reschedule session".
+        // movingId: the session being moved, whose own time is not counted as taken
+        async function drawSlots(gridId, counselorId, date, pickName, movingId) {
+            const grid = document.getElementById(gridId);
+            grid.innerHTML = '<span class="muted" style="grid-column: 1 / -1;">Checking your counselor\'s day…</span>';
+            try {
+                const data = await fetchBusy(counselorId, date, movingId);
+                if (data.closed) {
+                    grid.innerHTML = `<span class="muted" style="grid-column: 1 / -1;">${escapeHtml(closedText(data))}</span>`;
+                    return;
+                }
+                grid.innerHTML = data.slots.map(s => s.free
+                    ? `<button type="button" class="slot" data-time="${escapeHtml(s.time)}" onclick="${pickName}('${escapeHtml(s.time)}')">${escapeHtml(s.time)}</button>`
+                    : `<button type="button" class="slot taken" disabled aria-label="${escapeHtml(s.time)}, ${escapeHtml(SLOT_WHY[s.reason] || 'taken')}"><s>${escapeHtml(s.time)}</s><small>${escapeHtml(SLOT_WHY[s.reason] || 'taken')}</small></button>`
+                ).join('');
+                if (!data.slots.some(s => s.free)) {
+                    grid.insertAdjacentHTML('beforeend', '<span class="muted" style="grid-column: 1 / -1;">No free start time on this day. Please choose another date.</span>');
+                }
+            } catch (e) {
+                grid.innerHTML = '<span style="grid-column: 1 / -1; color: var(--danger); font-size: 0.82rem;">Couldn\'t load the free times. Close this window and try again.</span>';
+            }
+        }
+
+        // The chosen day is not a working day of the counselor
+        function closedText(data) {
+            return data.closed === 'leave' ? `Your counselor is on leave until ${dayText(data.away_until)}. Please choose a later day.`
+                : 'Your counselor does not work on this day. Please choose another date.';
+        }
+
+        function markSlot(gridId, time) {
+            document.querySelectorAll(`#${gridId} .slot`).forEach(b => {
+                const on = b.dataset.time === time && time !== '';
+                b.classList.toggle('on', on);
+                b.setAttribute('aria-pressed', on ? 'true' : 'false');
+            });
+        }
+
+        function pickBookSlot(time) {
+            document.getElementById('bookTime').value = time;
+            markSlot('bookSlots', time);
+            document.getElementById('bookSubmit').disabled = !time;
+            document.getElementById('bookSubmitText').textContent = time ? `Request ${time}` : 'Choose a start time';
+        }
+
+        // "Find a specialist": mark each counselor free or booked at the chosen date and time (50-minute session)
+        async function markMatchAvailability() {
+            const date = document.getElementById('matchDate').value;
+            const time = document.getElementById('matchTime').value;
+            const toMin = t => { const [h, m] = String(t).split(':').map(Number); return h * 60 + m; };
+            for (const card of document.querySelectorAll('#matchingList [data-counselor]')) {
+                const tag = card.querySelector('.match-free');
+                const btn = card.querySelector('button');
+                if (!date || !time) { tag.textContent = ''; btn.disabled = false; continue; }
+                try {
+                    const data = await fetchBusy(card.dataset.counselor, date);
+                    const start = toMin(time), end = start + data.session_minutes;
+                    const clash = data.busy.filter(b => start < toMin(b.end) && end > toMin(b.start));
+                    const mine = clash.some(b => b.whose === 'yours');
+                    const offDuty = data.closed || (data.hours && (start < toMin(data.hours.start) || end > toMin(data.hours.end)));
+                    const taken = clash.length > 0 || Boolean(offDuty);
+                    tag.className = `badge match-free ${taken ? 'severe' : 'minimal'}`;
+                    tag.textContent = mine ? 'You have a session then' : data.closed === 'leave' ? 'Away then'
+                        : offDuty ? 'Not working then' : taken ? 'Booked then' : 'Free then';
+                    const others = data.busy.filter(b => b.whose === 'counselor').map(b => `${b.start}–${b.end}`);
+                    card.querySelector('.match-busy').textContent = data.closed === 'leave' ? `Away until ${dayText(data.away_until)}`
+                        : data.closed ? 'Does not work on this day'
+                        : (data.hours ? `Works ${data.hours.start}–${data.hours.end} that day. ` : '')
+                          + (others.length ? `Booked that day: ${others.join(', ')}` : 'Nothing booked that day');
+                    btn.disabled = taken;
+                } catch (e) {
+                    tag.textContent = '';
+                    btn.disabled = false;
+                }
+            }
+        }
+
+        // How each session is held, and the button that opens it from 10 minutes before the start until the end
+        const MEET_ICONS = {'Video call': 'ti-video', 'Chat': 'ti-message-circle', 'In person': 'ti-building'};
+        function meetBadge(kind) {
+            return kind ? `<span class="meet-badge"><i class="ti ${MEET_ICONS[kind] || 'ti-calendar'}" aria-hidden="true"></i>${escapeHtml(kind)}</span>` : '';
+        }
+        function joinButton(app) {
+            if (!app.upcoming || app.meeting_type === 'In person') return '';
+            const video = app.meeting_type === 'Video call';
+            const label = video ? 'Join video call' : 'Open chat';
+            const icon = video ? 'ti-video' : 'ti-message-circle';
+            if (!app.join_open) {
+                return `<button class="btn btn-sm" disabled title="Opens 10 minutes before the start"><i class="ti ${icon}" aria-hidden="true"></i>${label}</button>`;
+            }
+            return `<a class="btn btn-sm" href="${video ? `/video_consult/${clientId}` : '/my_chat'}"><i class="ti ${icon}" aria-hidden="true"></i>${label}</a>`;
+        }
+        function joinHint(app) {
+            if (!app.upcoming) return '';
+            if (app.meeting_type === 'In person') return '<div class="join-hint">Meet your counselor in person. They mark the session completed afterwards.</div>';
+            if (app.join_open) return '';
+            const opens = String(app.join_opens_at || '');
+            return `<div class="join-hint">You can ${app.meeting_type === 'Video call' ? 'join' : 'open the chat'} from ${escapeHtml(opens.slice(11, 16))} on ${escapeHtml(opens.slice(0, 10))}.</div>`;
+        }
+
+        // Appointments: join, answer, reschedule, cancel, and edit the rating of a past one
+        let sessionsById = {};
+        const STATUS_TEXT = {
+            'Pending Client': 'Waiting for your answer', 'Pending Counselor': 'Waiting for the counselor',
+            'Scheduled': 'Confirmed', 'No-show': 'Missed'
+        };
+
+        function openReschedule(appointId) {
+            const app = sessionsById[appointId];
+            if (!app) return;
+            document.getElementById('reschedId').value = appointId;
+            document.getElementById('reschedInfo').textContent = `With ${app.counselor_name}, now on ${app.appoint_date} at ${String(app.appoint_start_time || '').slice(0, 5)}. `
+                + 'Your counselor has to accept the new time before the session is confirmed again.';
+            const dateInput = document.getElementById('reschedDate');
+            dateInput.min = localDateStr(new Date());
+            dateInput.value = app.appoint_date || dateInput.min;
+            document.getElementById('reschedError').style.display = 'none';
+            document.getElementById('rescheduleModal').style.display = 'flex';
+            loadReschedSlots();
+        }
+
+        async function loadReschedSlots() {
+            const app = sessionsById[document.getElementById('reschedId').value];
+            const date = document.getElementById('reschedDate').value;
+            pickReschedSlot('');
+            if (app && date) await drawSlots('reschedSlots', app.counselor_id, date, 'pickReschedSlot', app.appoint_id);
+        }
+
+        function pickReschedSlot(time) {
+            document.getElementById('reschedTime').value = time;
+            markSlot('reschedSlots', time);
+            document.getElementById('reschedSubmit').disabled = !time;
+            document.getElementById('reschedSubmit').textContent = time ? `Ask to move to ${time}` : 'Choose a start time';
+        }
+
+        async function submitReschedule() {
+            const errorBox = document.getElementById('reschedError');
+            errorBox.style.display = 'none';
+            const btn = document.getElementById('reschedSubmit');
+            btn.disabled = true;
+            try {
+                const res = await fetch(`/api/appointment/${document.getElementById('reschedId').value}/reschedule`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ date: document.getElementById('reschedDate').value, time: document.getElementById('reschedTime').value })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || data.status !== 'success') throw new Error(data.error || 'The session could not be rescheduled.');
+                document.getElementById('rescheduleModal').style.display = 'none';
+                alert('Your counselor has been asked to confirm the new time.');
+                loadAppointments();
+            } catch (e) {
+                errorBox.textContent = e instanceof TypeError ? "Couldn't reach the server. Check your connection and try again." : e.message;
+                errorBox.style.display = 'block';
+                loadReschedSlots();
+            }
+        }
+
+        function openEditFeedback(appointId) {
+            const app = sessionsById[appointId];
+            if (!app || !app.feedback) return;
+            document.getElementById('editFbId').value = app.feedback.feedback_id;
+            document.getElementById('editFbInfo').textContent = `With ${app.counselor_name} on ${app.appoint_date}`;
+            document.getElementById('editFbComment').value = app.feedback.comment;
+            pickEditFace(app.feedback.rating);
+            document.getElementById('editFeedbackModal').style.display = 'flex';
+        }
+
+        function pickEditFace(value) {
+            document.getElementById('editFbRating').value = value;
+            document.querySelectorAll('#editFbFaces .fb-face').forEach(f => {
+                const on = f.dataset.value === String(value);
+                f.classList.toggle('sel', on);
+                f.setAttribute('aria-checked', on ? 'true' : 'false');
+            });
+        }
+
+        async function saveEditFeedback() {
+            const saved = await postAction(`/api/feedback/edit/${document.getElementById('editFbId').value}`, {
+                rating: parseInt(document.getElementById('editFbRating').value, 10),
+                comment: document.getElementById('editFbComment').value.trim()
+            }, 'Your feedback could not be updated.');
+            if (!saved) return;
+            document.getElementById('editFeedbackModal').style.display = 'none';
+            loadAppointments();
+        }
+
         async function loadAppointments() {
             try {
                 const res = await fetch('/api/client/appointments');
                 const data = await res.json();
                 const container = document.getElementById('appointmentsContainer');
-                if (data.appointments && data.appointments.length > 0) {
-                    container.innerHTML = data.appointments.map(app => `
-                        <div class="list-item">
+                sessionsById = {};
+                (data.appointments || []).forEach(app => { sessionsById[app.appoint_id] = app; });
+                // Requests, invitations and agreed sessions first; everything that is over folds away below
+                const isOpen = app => app.can_cancel || app.upcoming;
+                const open = (data.appointments || []).filter(isOpen);
+                const past = (data.appointments || []).filter(app => !isOpen(app)).reverse();
+                const pastWasOpen = !!container.querySelector('details[open]');
+                const card = app => `
+                        <div class="list-item ${app.join_open ? 'session-live' : ''}">
                             <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
                                 <strong>${escapeHtml(app.counselor_name)}</strong>
-                                <span class="badge ${['Scheduled', 'Completed'].includes(app.appoint_status) ? 'minimal' : 'moderate'}">${escapeHtml(app.appoint_status)}</span>
+                                <span class="badge ${['Scheduled', 'Confirmed', 'Completed'].includes(app.appoint_status) ? 'minimal' : 'moderate'}">${escapeHtml(STATUS_TEXT[app.appoint_status] || app.appoint_status)}</span>
                             </div>
-                            <div class="list-item-meta">
-                                <i class="ti ti-calendar" aria-hidden="true"></i> ${escapeHtml(app.appoint_date)} ${app.appoint_start_time ? 'at ' + escapeHtml(app.appoint_start_time) : ''}
+                            <div class="list-item-meta" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                                <span><i class="ti ti-calendar" aria-hidden="true"></i> ${escapeHtml(app.appoint_date)} ${app.appoint_start_time ? 'at ' + escapeHtml(app.appoint_start_time.slice(0, 5)) : ''}</span>
+                                ${app.upcoming || app.appoint_type ? meetBadge(app.meeting_type) : ''}
                             </div>
                             <div style="display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap;">
+                                ${joinButton(app)}
                                 ${app.appoint_status === 'Pending Client' ? `
                                     <button class="btn btn-sm" onclick="respondApp(${app.appoint_id}, 'Accept')">Accept</button>
                                     <button class="btn btn-secondary btn-sm" onclick="respondApp(${app.appoint_id}, 'Decline')">Decline</button>
                                 ` : ''}
-                                ${app.can_cancel ? `<button class="btn btn-secondary btn-sm" onclick="cancelApp(${app.appoint_id})">Cancel</button>` : ''}
+                                ${app.can_cancel ? `<button class="btn btn-secondary btn-sm" onclick="openReschedule(${app.appoint_id})">Reschedule</button>` : ''}
+                                ${app.can_cancel && app.appoint_status !== 'Pending Client' ? `<button class="btn btn-secondary btn-sm" onclick="cancelApp(${app.appoint_id})">Cancel</button>` : ''}
+                                ${app.feedback ? `<button class="btn btn-secondary btn-sm" onclick="openEditFeedback(${app.appoint_id})"><i class="ti ti-star" aria-hidden="true"></i>You rated it ${Number(app.feedback.rating) || '-'}/5 · Edit</button>` : ''}
                             </div>
-                        </div>
-                    `).join('');
-                } else {
-                    container.innerHTML = '<div class="empty-state" style="padding: 16px;">No upcoming consultations.</div>';
-                }
+                            ${joinHint(app)}
+                        </div>`;
+                container.innerHTML = (open.length ? open.map(card).join('')
+                        : '<div class="empty-state" style="padding: 16px;">No upcoming consultations.</div>')
+                    + (past.length ? `<details class="case-older" style="margin-top: 10px;" ${pastWasOpen ? 'open' : ''}><summary>Past sessions (${past.length})</summary><div style="margin-top: 8px;">${past.map(card).join('')}</div></details>` : '');
             } catch(e) { console.error(e); }
             refreshDashboard();
         }
 
         async function respondApp(appointId, resp) {
-            await fetch(`/api/client/appointment_response/${appointId}`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ response: resp })
-            });
+            const done = await postAction(`/api/client/appointment_response/${appointId}`, { response: resp },
+                resp === 'Accept' ? 'The session could not be accepted. Please try again.'
+                                  : 'The session could not be declined. Please try again.');
+            if (done && resp === 'Accept') alert('Session accepted. It is now in your schedule.');
             loadAppointments();
         }
 
         async function cancelApp(appointId) {
             if (!confirm('Are you sure you want to cancel this appointment?')) return;
-            await fetch(`/api/appointment/${appointId}/cancel`, { method: 'POST' });
+            const done = await postAction(`/api/appointment/${appointId}/cancel`, undefined,
+                'The session could not be cancelled. Please try again.');
+            if (done) alert('Session cancelled.');
             loadAppointments();
         }
 
@@ -856,11 +1140,10 @@
             } catch(e) { console.error(e); }
         }
 
-        // Star rating
         // Session feedback: mood faces, then optional tags and comment
-        document.querySelectorAll('.fb-face').forEach(face => {
+        document.querySelectorAll('#feedbackForm .fb-face').forEach(face => {
             face.addEventListener('click', () => {
-                document.querySelectorAll('.fb-face').forEach(f => {
+                document.querySelectorAll('#feedbackForm .fb-face').forEach(f => {
                     f.classList.remove('sel');
                     f.setAttribute('aria-checked', 'false');
                 });

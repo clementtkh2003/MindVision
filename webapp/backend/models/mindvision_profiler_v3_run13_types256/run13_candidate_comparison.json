@@ -1,0 +1,212 @@
+{
+  "candidate": "mindvision_profiler_v3_run13_types256",
+  "candidate_max_len": 256,
+  "candidate_heads": "type",
+  "candidate_type_labels": [
+    "Normal",
+    "Depression",
+    "Anxiety",
+    "Stress",
+    "Suicidal risk",
+    "Substance use",
+    "Psychosis",
+    "Bipolar",
+    "PTSD"
+  ],
+  "deployed": "run 6 (Normal + 8 of its 13 outputs)",
+  "type_posts": 2383,
+  "type_accuracy": {
+    "deployed": 0.7717,
+    "candidate": 0.8154,
+    "difference": 0.0436,
+    "difference_ci": [
+      0.0298,
+      0.0583
+    ]
+  },
+  "type_macro_f1": {
+    "deployed": 0.7521,
+    "candidate": 0.8014,
+    "difference": 0.0493,
+    "difference_ci": [
+      0.0342,
+      0.0647
+    ]
+  },
+  "type_f1": {
+    "Normal": {
+      "deployed": 0.8882,
+      "candidate": 0.907,
+      "difference": 0.0187,
+      "difference_ci": [
+        -0.0037,
+        0.0428
+      ]
+    },
+    "Depression": {
+      "deployed": 0.5176,
+      "candidate": 0.5961,
+      "difference": 0.0785,
+      "difference_ci": [
+        0.032,
+        0.13
+      ]
+    },
+    "Anxiety": {
+      "deployed": 0.8089,
+      "candidate": 0.8457,
+      "difference": 0.0368,
+      "difference_ci": [
+        0.0087,
+        0.0665
+      ]
+    },
+    "Stress": {
+      "deployed": 0.5514,
+      "candidate": 0.7097,
+      "difference": 0.1582,
+      "difference_ci": [
+        0.0991,
+        0.219
+      ]
+    },
+    "Suicidal risk": {
+      "deployed": 0.702,
+      "candidate": 0.7319,
+      "difference": 0.0298,
+      "difference_ci": [
+        -0.0031,
+        0.0613
+      ]
+    },
+    "Substance use": {
+      "deployed": 0.8866,
+      "candidate": 0.9205,
+      "difference": 0.0338,
+      "difference_ci": [
+        0.0123,
+        0.0584
+      ]
+    },
+    "Psychosis": {
+      "deployed": 0.7959,
+      "candidate": 0.8297,
+      "difference": 0.0338,
+      "difference_ci": [
+        0.0069,
+        0.0614
+      ]
+    },
+    "Bipolar": {
+      "deployed": 0.778,
+      "candidate": 0.8109,
+      "difference": 0.0329,
+      "difference_ci": [
+        0.0018,
+        0.0664
+      ]
+    },
+    "PTSD": {
+      "deployed": 0.8402,
+      "candidate": 0.8614,
+      "difference": 0.0212,
+      "difference_ci": [
+        -0.0077,
+        0.0486
+      ]
+    }
+  },
+  "suicidal_risk_auc": {
+    "deployed": 0.9539,
+    "candidate": 0.9623,
+    "difference": 0.0085,
+    "difference_ci": [
+      0.0025,
+      0.0145
+    ]
+  },
+  "suicidal_at_20pct": {
+    "deployed": 0.8796,
+    "candidate": 0.8696,
+    "posts": 299
+  },
+  "type_recall": {
+    "Normal": {
+      "deployed": 0.8988,
+      "candidate": 0.9286
+    },
+    "Depression": {
+      "deployed": 0.5165,
+      "candidate": 0.5702
+    },
+    "Anxiety": {
+      "deployed": 0.8138,
+      "candidate": 0.8543
+    },
+    "Stress": {
+      "deployed": 0.7444,
+      "candidate": 0.7333
+    },
+    "Suicidal risk": {
+      "deployed": 0.7525,
+      "candidate": 0.7759
+    },
+    "Substance use": {
+      "deployed": 0.8733,
+      "candidate": 0.9067
+    },
+    "Psychosis": {
+      "deployed": 0.7733,
+      "candidate": 0.82
+    },
+    "Bipolar": {
+      "deployed": 0.71,
+      "candidate": 0.7732
+    },
+    "PTSD": {
+      "deployed": 0.78,
+      "candidate": 0.86
+    }
+  },
+  "normal_posts_with_an_issue_at_15pct": {
+    "deployed": 0.2411,
+    "candidate": 0.1667
+  },
+  "checks": {
+    "1 type accuracy better": true,
+    "2 type macro-F1 not worse": true,
+    "3 no type clearly worse": true,
+    "4 suicidal AUC not worse": true,
+    "5 suicidal flag share within 1 point": true,
+    "6 type accuracy at least 80%": true
+  },
+  "keep_candidate": true,
+  "by_length": {
+    "<=126 tokens": {
+      "type_posts": 1268,
+      "type_accuracy": {
+        "deployed": 0.7468,
+        "candidate": 0.7768
+      }
+    },
+    "127-254 tokens": {
+      "type_posts": 658,
+      "type_accuracy": {
+        "deployed": 0.8298,
+        "candidate": 0.8784
+      }
+    },
+    ">254 tokens": {
+      "type_posts": 457,
+      "type_accuracy": {
+        "deployed": 0.7571,
+        "candidate": 0.8315
+      }
+    }
+  },
+  "seconds_per_text": {
+    "deployed": 0.1782,
+    "candidate": 0.131,
+    "note": "from the caches, not timed back to back"
+  }
+}

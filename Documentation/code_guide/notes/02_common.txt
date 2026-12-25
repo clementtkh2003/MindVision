@@ -1,0 +1,160 @@
+@file webapp/modules/common.py
+@purpose The shared toolbox. Every route module imports it for the database, sign-in checks, access rules and rules used in more than one place.
+@about
+This is the most important file to understand after `app.py`. It answers four questions for the other modules: *how do I reach the database*, *who is signed in*, *may this person see this client*, and *what is the one rule for X* (who the client's counselor is, when a session can be joined, what counts as a consultation).
+
+It also creates the one shared copy of the AI engine, `risk_analyzer_model = RiskAnalyzer()`, when the server starts. That is why start-up takes about 10 seconds: the model loads once here and then serves every request.
+@group Created once, at start-up
+@const risk_analyzer_model
+The shared copy of the AI engine. A route calls `risk_analyzer_model.analyze_journal(text)` to have a journal read.
+@const SERVER_START_TIME
+When the server started. The admin pages use it to show how long it has been running.
+@group Checking the request
+@const TEXT_FIELDS
+The names of every JSON field that must be text. `app.py` checks them before any route runs.
+@fn first_non_text_field
+Returns the first of those fields that holds a number, list or object, or nothing when all are fine.
+@fn record_api_latency
+Keeps the durations of the last 100 requests for the admin health page.
+@group Database connections
+@fn PooledConnectionWrapper.__init__
+Wraps one MySQL connection. The wrapper looks like a normal connection to the rest of the code.
+@usedby PooledConnectionWrapper.close every function that works with the database
+@fn PooledConnectionWrapper.close
+Gives the connection back to the pool instead of closing it, so the next request can reuse it.
+@usedby PooledConnectionWrapper.cursor every function that works with the database
+@fn PooledConnectionWrapper.cursor
+Passes the call on to the real connection.
+@usedby PooledConnectionWrapper.commit every function that works with the database
+@fn PooledConnectionWrapper.commit
+Passes the call on to the real connection: saves the changes.
+@usedby PooledConnectionWrapper.rollback every function that works with the database
+@fn PooledConnectionWrapper.rollback
+Passes the call on to the real connection: undoes unsaved changes.
+@usedby PooledConnectionWrapper.ping nothing at the moment
+@fn PooledConnectionWrapper.ping
+Checks that the connection is still alive and reconnects if it is not.
+@usedby PooledConnectionWrapper.__enter__ nothing at the moment
+@fn PooledConnectionWrapper.__enter__
+Lets the wrapper be used in a `with` block.
+@usedby PooledConnectionWrapper.__exit__ nothing at the moment
+@fn PooledConnectionWrapper.__exit__
+Returns the connection to the pool at the end of that `with` block.
+@usedby PooledConnectionWrapper.__getattr__ any other use of a connection
+@fn PooledConnectionWrapper.__getattr__
+Hands anything else over to the real connection.
+@fn DBPool.__init__
+Sets up a pool of at most 20 connections.
+@fn DBPool._create_raw_conn
+Opens a new MySQL connection with the `DB_HOST`, `DB_USER`, `DB_PASSWORD` and `DB_NAME` settings. Rows come back as dictionaries, and nothing is saved until `commit()` is called.
+@fn DBPool.get_connection
+Gives out an idle connection if there is one, opens a new one if fewer than 20 exist, and otherwise waits up to 10 seconds for one to come back.
+@fn DBPool.return_connection
+Undoes anything unsaved and puts the connection back in the pool, so one request's unfinished work can never leak into the next.
+@fn get_db
+What the modules call to get a connection. Every route closes it in a `finally` block.
+@fn db_transaction
+A `with` block for work that must succeed or fail as a whole: it saves at the end, or undoes everything if an error occurs.
+@group Who is signed in
+@fn _revalidate_active_account
+Reads the account from the database and ends the session if the account is suspended, deactivated or missing.
+@fn _validate_current_user_account
+The full sign-in check, made on **every** request: the account must still be active, and the version number in the session must match `user_token_version` in the database. A password change raises that number, which signs out every other device. The role is read again too, so a role change works at once.
+@fn _authenticate_request
+An older name for the same check, kept so earlier code still works.
+@fn login_required
+Put above a route to require any signed-in user. Pages redirect to the login page; API addresses answer 401.
+@fn roles_required
+Put above a route to require certain roles, for example `@roles_required('counselor', 'admin')`. Others get 403 (API) or are sent home (page).
+@fn login_required.decorated_function
+The part that runs first on every call of such a route: it does the check and only then calls the route itself.
+@fn roles_required.decorator
+Remembers which roles were listed.
+@fn roles_required.decorator.decorated_function
+The part that runs first on every call: it checks the sign-in and the role, and only then calls the route itself.
+@group Session times
+@const FEEDBACK_ELIGIBLE_SQL
+The one rule for "this session can be rated": agreed by both sides, already started, and not rated yet.
+@const UPCOMING_SESSION_SQL
+The one rule for "this session has not ended yet". Sessions without an end time count as 50 minutes long.
+@const MEETING_TYPES / DEFAULT_MEETING_TYPE
+The three ways to hold a session: Video call (default), Chat, In person.
+@fn _as_timedelta
+Turns a database TIME value or an `HH:MM` text into one common form.
+@fn day_text
+Writes a date as `5 Jan 2027`.
+@fn time_str
+Writes a TIME value as `HH:MM:SS`, with the leading zero that MySQL's own form leaves out.
+@fn session_timing
+Adds to a session row what the pages need: how it is held, whether it is upcoming, and whether the Join button is on (from 10 minutes before the start until the end).
+@group Counselors and alerts
+@const CLOSED_TRIAGE_SQL / CLOSED_TRIAGE_STATUSES
+Case states that no longer link a counselor to a client: Archived (closed) and Transferred (the client changed counselor). The same list is written once for SQL and once for Python.
+@const CRISIS_SUPPORT
+The crisis contacts shown to clients, with their opening hours: 999, Befrienders Kuala Lumpur and Talian HEAL. This is the only place where they are written.
+@const ACTIVE_COUNSELOR_SQL
+A piece of SQL that limits a query to counselors who can still sign in.
+@fn counselor_is_active
+False for a suspended or deactivated counselor.
+@fn counselor_leave
+The leave period that covers a given day (today by default), or nothing.
+@fn counselors_to_alert
+The counselors who can take a new case today: active, marked Available, not on leave, and not one this client has left.
+@fn admins_to_alert
+The administrators who can sign in, told when no counselor is available.
+@fn notify
+Adds one in-app notification. Notifications are stored without encryption, so they never name the type of issue or repeat anything the client wrote.
+@fn resolve_assigned_counselor
+The one rule for "who is this client's counselor?": the counselor of the next upcoming session, otherwise the owner of the client's open case. Chat, routing and the profile all ask this function.
+@group What clients read about their own results
+@const SYMPTOM_BANDS
+The official score bands of PHQ-9, GAD-7 and the three DASS-21 scales, with the plain word a client sees for each.
+@const DASS21_TIER
+Turns a DASS-21 band into a triage level. "Severe" and "extremely severe" both become Severe.
+@const DASS21_SUBSCALES
+Which of the 21 DASS-21 questions belong to depression, anxiety and stress (7 each).
+@fn dass21_scores
+Adds up each group of 7 answers and doubles it, as the DASS-21 instructions say.
+@fn parse_subscales
+Reads the three stored DASS-21 scores back from JSON.
+@fn expand_questionnaire
+Turns one stored questionnaire into the scores to show: PHQ-9 and GAD-7 as they are, one DASS-21 as three.
+@fn symptom_band
+Finds the band for a score, for example PHQ-9 of 12 is "moderate".
+@fn questionnaire_message
+Writes the sentence a client reads after a PHQ-9 or GAD-7, with a next step.
+@fn dass21_message
+The same for a DASS-21.
+@fn journal_message
+The sentence after a journal. It never mentions a level, a score or the AI.
+@fn client_background
+Reads the client's age group, gender and employment, used only for the depression severity's second reading.
+@fn latest_checkins
+The client's newest result of each questionnaire in plain words, for the dashboard card.
+@group The triage timeline and Phase 2 rule
+@fn log_triage_event
+Adds one line to the client's triage history: who did what, the levels before and after, and their notes. The notes and the confirmed type are encrypted.
+@fn release_counselor_clients
+Called when an admin suspends a counselor. Phase 1 cases go back to the shared queue, sessions that have not started are cancelled, and clients and other counselors are told.
+@const CONSULTATION_RULE
+The words the pages use for what counts as a consultation.
+@fn case_consultation
+Decides whether Phase 2 may start. It looks for a consultation with the case's counselor **after** the case was assigned or last raised: a chat both have written in, a video call both joined, or a session marked Completed.
+@group Who may see which client
+@fn client_left_counselor
+True if the client moved away from this counselor. That counselor is then kept out of the client's new intake.
+@fn check_consultation_access
+Chat and video: only the client and their own counselor. Administrators are refused here, although they can see the rest of the record.
+@fn check_assigned_counselor_access
+The strict rule: a counselor needs an open case they own, or an upcoming agreed session with the client. A past session or a pending request gives nothing.
+@fn check_client_access
+The rule for viewing a record. With `allow_unassigned_intake=True` a counselor may also read a client who is waiting in the shared queue or has asked them for a session.
+@const RECORD_VISIT_MINUTES
+Openings of the same record within 30 minutes count as one visit.
+@fn log_record_access
+Writes to `RecordAccessLog` when a counselor or admin opens a client's record, and why they may. If the log cannot be written, the page still opens.
+@fn check_appointment_access
+True if the signed-in client or counselor belongs to this session (admins always).
+@group System health
+@fn perform_live_system_probe
+Times a real database query and a real AI analysis, takes the average of recent request times, stores the result in `SystemHealthLog` and returns it to the admin page.

@@ -1,17 +1,31 @@
 """
-MindVision AI Profiling Engine (v2).
+MindVision AI Profiling Engine (types only, since 13 Dec 2026).
 
-1. The profiling model (one DistilBERT encoder, two outputs) reads the journal in overlapping
-   windows of the length it was trained with (256 tokens for the deployed model) and gives
-     - the probability of each of 13 types (Normal + 12 mental health types), averaged over windows
-     - a text severity (Minimal..Severe) learned from expert-annotated depression posts,
-       taken from the window with the highest expected severity
-2. The standards engine (clinical_standards.py) finds the symptoms the journal describes and grades
-   each likely type with its own published standard, adding the official bands of recent
-   PHQ-9 / GAD-7 / DASS-21 results. The highest graded risk type sets the triage tier.
-3. Explicit crisis language always escalates to Severe.
-4. Global Flourishing Study demographics adjust the 0-1 risk index only; the tier comes from
-   the standards, so demographics never change it.
+1. The profiling model (one DistilBERT encoder with a type output) reads the journal in overlapping windows of the
+   length it was trained with and gives the probability of each type, averaged over the windows. Only Normal and the
+   8 issues are kept (clinical_standards.MODEL_TYPES); a model with more type outputs (run 6 has 13) has the rest
+   dropped, not spread over the others, so the 9 shown need not add up to 100%.
+2. A journal opens a triage case only when
+     - it uses crisis wording (_CRISIS_PATTERNS, or a 'Severe' group of warning_wording.WORDING: more suicide wording,
+       harm to others, voices that give orders): level Severe, an urgent case, crisis contacts for the client; or
+     - the model gives Suicidal risk at or above clinical_standards.SUICIDE_REVIEW_PROBABILITY (the suicide review
+       flag), or it uses a warning sign of one of the types (a 'Moderate' group of warning_wording.WORDING, since
+       19 Dec 2026, the user's choice): level Moderate, a case for review, crisis contacts for the client.
+   The wording is checked whatever type the model reads. Otherwise the journal opens no case and has no level:
+   MindVision does not grade journals.
+3. Depression severity, shown only (since 19 Dec 2026, the user's choice): when Depression is the most likely type, the
+   run 6 model (severity_run6/ inside the model folder; the deployed model from 3 to 14 Dec 2026) reads the journal's
+   depression severity (Minimal / Mild / Moderate / Severe), learned from expert-rated depression posts (DepSign,
+   DepSeverity). It reads windows of 128 tokens and takes the window with the highest expected severity, as it did when
+   it was deployed. It is stored with the profile and shown to counselors; it opens no case and changes no level, so
+   triage (point 2) is exactly as without it.
+   Since 20 Dec 2026 (the user's choice) the client's background answers (age group, gender, employment) give a second
+   reading beside it, "with background" (background_context.py: odds ratios from the Global Flourishing Study); it is
+   computed after the severity and changes nothing else either.
+The severity output, the rules engine that graded each issue from the text, the 0-1 risk index and its demographic
+adjustment were removed on 13 Dec 2026 (the user's choice; point 3 brings back run 6's reading for display only); the
+code as it was is in
+D:\\Project Development\\MindVision_archive_20261202\\severity_removal_20261213.
 """
 import json
 import os
@@ -23,21 +37,33 @@ import tensorflow as tf
 from transformers import AutoTokenizer, TFDistilBertModel
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from clinical_standards import MODEL_TYPES, build_profile  # noqa: E402
+import clinical_standards  # noqa: E402  (SUICIDE_REVIEW_PROBABILITY is read at call time)
+from clinical_standards import MODEL_TYPES  # noqa: E402
 from text_cleaning import clean_text, straighten_quotes  # noqa: E402
+from warning_wording import detect_warning_wording  # noqa: E402
+import background_context  # noqa: E402
 
 MODEL_DIR_NAME = "mindvision_profiler_v2"
-# Window length in tokens: the model's own --max-len, read from its labels.json (128 for the deployed
-# model). MAX_SEQ_LENGTH is used only for a model whose labels.json does not give it.
+PROFILE_VERSION = "3.3"   # 3.3: + severity.background (the client's background answers); 3.2: + warning_signs in the triage (per-type wording); 3.1: + depression severity (run 6) on Depression journals; 3.0: types and the triage reason
+# only (2.x also had levels per type)
+# Run 6's severity output, kept for display (point 3 above): a folder inside the model folder, the levels it gives, and
+# the type whose journals get it.
+SEVERITY_DIR_NAME = "severity_run6"
+SEVERITY_LABELS = ["Minimal", "Mild", "Moderate", "Severe"]
+SEVERITY_FOR_TYPE = "Depression"
+SEVERITY_NOTE = ("Depression severity from the run 6 model (learned from depression posts rated by experts; 65% "
+                 "accuracy on its validation posts). Shown for reference only: it opens no case and sets no level.")
+# Window length in tokens: the model's own --max-len, read from its labels.json. MAX_SEQ_LENGTH is used only for a
+# model whose labels.json does not give it.
 MAX_SEQ_LENGTH = 128
 # Consecutive windows share this many tokens.
 _WINDOW_OVERLAP = 32
 # 10,000 characters is roughly 2,500 tokens, so 40 windows covers the longest allowed journal.
 _MAX_CHUNKS = 40
-
-# Risk index (0-1) shown to counselors: the floor of the tier plus up to 0.2 for how strongly the
-# deciding type is expressed. Crisis language lifts it to at least 0.9.
-_TIER_FLOOR = {"Minimal": 0.0, "Mild": 0.25, "Moderate": 0.5, "Severe": 0.75}
+# A model folder may hold ensemble.json instead of a model: {"version": ..., "members": [model folders, relative to
+# it]}. Type probabilities are then the mean of the members' (each reads the text its own way, with its own window
+# length); the window count is the first member's.
+ENSEMBLE_FILE = "ensemble.json"
 
 # Crisis language that must always reach a clinician, whatever the model predicts.
 # Word boundaries avoid false matches such as "diet", "studied" or "skills".
@@ -57,6 +83,10 @@ _CRISIS_PATTERNS = [
 ]
 _CRISIS_RE = re.compile("|".join(_CRISIS_PATTERNS), re.IGNORECASE)
 
+NOTE = ("Probabilities from the MindVision model that the journal shows each type; they are not levels and not a "
+        "diagnosis. A journal opens a triage case only for crisis wording, a warning sign of one of the types or the suicide "
+        "review flag.")
+
 
 def detect_crisis_language(text: str) -> list:
     """Returns the distinct crisis phrases found in the text (empty list if none)."""
@@ -70,49 +100,114 @@ def detect_crisis_language(text: str) -> list:
     return found
 
 
-class RiskAnalyzer:
-    # Source: Bradshaw et al., "Demographic variation in symptoms of depression and anxiety across
-    # 22 Global Flourishing Study countries", Communications Medicine (accepted Dec 2025),
-    # doi:10.1038/s43856-025-01366-9. N = 202,898 adults, 22 countries.
-    #
-    # From the paper: the "depression" and "anxiety" proportions per group (meta-analysed tables)
-    # and the full-sample baselines (depression 0.33, anxiety 0.30).
-    # Project design choices (NOT from the paper):
-    #   - "composite" = mean of depression and anxiety; baseline composite = 0.315
-    #   - "delta" = composite - 0.315
-    #   - gender "Other" delta is held at 0.000 on purpose: that estimate rests on very few
-    #     respondents (confidence interval 0.04-0.60 for depression), too uncertain to lower risk on
-    #   - factor weights (age 40%, employment 40%, gender 20%), the 0.5 calibration factor and
-    #     the +/-0.10 cap in evaluate_demographic_context()
-    DEMOGRAPHIC_BENCHMARKS = {
-        "baseline_composite": 0.315,
-        "age": {
-            "18–24": {"depression": 0.40, "anxiety": 0.38, "composite": 0.390, "delta": 0.075},
-            "25–29": {"depression": 0.35, "anxiety": 0.34, "composite": 0.345, "delta": 0.030},
-            "30–39": {"depression": 0.33, "anxiety": 0.32, "composite": 0.325, "delta": 0.010},
-            "40–49": {"depression": 0.30, "anxiety": 0.29, "composite": 0.295, "delta": -0.020},
-            "50–59": {"depression": 0.28, "anxiety": 0.26, "composite": 0.270, "delta": -0.045},
-            "60–69": {"depression": 0.25, "anxiety": 0.22, "composite": 0.235, "delta": -0.080},
-            "70–79": {"depression": 0.23, "anxiety": 0.20, "composite": 0.215, "delta": -0.100},
-            "80 or older": {"depression": 0.16, "anxiety": 0.09, "composite": 0.125, "delta": -0.190},
-        },
-        "gender": {
-            "Female": {"depression": 0.32, "anxiety": 0.31, "composite": 0.315, "delta": 0.000},
-            "Male": {"depression": 0.29, "anxiety": 0.26, "composite": 0.275, "delta": -0.040},
-            # Formula would give -0.150; held at 0.000 because the estimate is too uncertain (see note above)
-            "Other": {"depression": 0.20, "anxiety": 0.13, "composite": 0.165, "delta": 0.000},
-        },
-        "employment": {
-            "Unemployed and looking for a job": {"depression": 0.42, "anxiety": 0.39, "composite": 0.405, "delta": 0.090},
-            "Student": {"depression": 0.37, "anxiety": 0.35, "composite": 0.360, "delta": 0.045},
-            "None of these/other": {"depression": 0.37, "anxiety": 0.34, "composite": 0.355, "delta": 0.040},
-            "Homemaker": {"depression": 0.33, "anxiety": 0.31, "composite": 0.320, "delta": 0.005},
-            "Employed by an employer": {"depression": 0.30, "anxiety": 0.28, "composite": 0.290, "delta": -0.025},
-            "Self-employed": {"depression": 0.29, "anxiety": 0.27, "composite": 0.280, "delta": -0.035},
-            "Retired": {"depression": 0.24, "anxiety": 0.20, "composite": 0.220, "delta": -0.095},
-        }
-    }
+def _windows(tokenizer, text, max_len):
+    """Token windows over the whole text: max_len - 2 content tokens each, _WINDOW_OVERLAP shared, at most _MAX_CHUNKS."""
+    token_ids = tokenizer(text, add_special_tokens=False, truncation=False)["input_ids"] or []
+    size = max_len - 2                    # content tokens per window; [CLS] and [SEP] take two
+    stride = size - _WINDOW_OVERLAP
+    windows, start = [], 0
+    while True:
+        windows.append(token_ids[start:start + size])
+        if start + size >= len(token_ids) or len(windows) >= _MAX_CHUNKS:
+            break
+        start += stride
+    encoded = [tokenizer.build_inputs_with_special_tokens(w) for w in windows]
+    return tokenizer.pad({"input_ids": encoded}, padding=True, return_tensors="tf"), len(windows)
 
+
+class SeverityReader:
+    """Run 6's depression severity output (display only; see point 3 of the module docstring)."""
+
+    def __init__(self, model_dir):
+        self.model_dir = model_dir
+        self.model = self.tokenizer = self.heads = None
+        self.meta = {}
+        if not os.path.exists(os.path.join(model_dir, "heads.npz")):
+            return
+        try:
+            with open(os.path.join(model_dir, "labels.json"), encoding="utf-8") as f:
+                self.meta = json.load(f)
+            if list(self.meta.get("severity_labels") or []) != SEVERITY_LABELS:
+                raise ValueError("the severity model must give Minimal, Mild, Moderate and Severe")
+            self.max_len = int(self.meta.get("max_len") or MAX_SEQ_LENGTH)
+            with np.load(os.path.join(model_dir, "heads.npz")) as heads:
+                self.heads = {k: heads[k] for k in ("pre_W", "pre_b", "severity_W", "severity_b")}
+            self.tokenizer = AutoTokenizer.from_pretrained(model_dir)
+            self.model = TFDistilBertModel.from_pretrained(os.path.join(model_dir, "encoder"))
+            self.read("Warmup health probe")
+            print("Depression severity model (run 6) loaded and pre-warmed.")
+        except Exception as e:
+            print(f"Error loading the depression severity model: {e}")
+            self.model = self.tokenizer = self.heads = None
+
+    @property
+    def version(self):
+        return self.meta.get("version", "2.1")
+
+    def read(self, text: str) -> dict:
+        """Depression severity of cleaned text (display only)."""
+        batch, n = _windows(self.tokenizer, text, self.max_len)
+        hidden = self.model(input_ids=batch["input_ids"],
+                            attention_mask=batch["attention_mask"],
+                            training=False).last_hidden_state[:, 0].numpy()
+        h = np.maximum(hidden @ self.heads["pre_W"] + self.heads["pre_b"], 0.0)
+        logits = h @ self.heads["severity_W"] + self.heads["severity_b"]
+        p = tf.nn.softmax(logits, axis=-1).numpy()      # one row per window
+        # window with the highest expected severity, as run 6 did when deployed
+        best = p[int(np.argmax(p @ np.arange(p.shape[1])))]
+        level = SEVERITY_LABELS[int(np.argmax(best))]
+        probs = {l: round(float(v), 4) for l, v in zip(SEVERITY_LABELS, best)}
+        return {"level": level, "probabilities": probs, "windows": n}
+
+
+def _signs_text(signs):
+    """'PTSD, reliving the trauma ("flashbacks"); ...' for the reason."""
+    return "; ".join(f'{w["type"]}, {w["group"]} ("{w["phrase"]}")'
+                     for w in signs)
+
+
+def triage_decision(crisis_terms, suicidal_probability, cutoff=None,
+                    warnings=None):
+    """The journal's triage level and reason: crisis wording -> Severe;
+    Suicidal risk >= cut-off or a type's warning sign (warning_wording,
+    level 'Moderate') -> Moderate; else no case (level None). crisis_terms
+    already holds the phrases of the 'Severe' warning groups."""
+    if cutoff is None:
+        cutoff = clinical_standards.SUICIDE_REVIEW_PROBABILITY
+    flagged = (suicidal_probability is not None
+               and suicidal_probability >= cutoff)
+    warnings = list(warnings or [])
+    signs = [w for w in warnings if w["level"] == "Moderate"]
+    danger = [w for w in warnings if w["level"] == "Severe"]
+    if crisis_terms:
+        level = "Severe"
+        reason = (f"Crisis wording ({', '.join(crisis_terms)}): "
+                  "urgent review.")
+        if danger:
+            reason += f" Danger wording: {_signs_text(danger)}."
+    elif flagged or signs:
+        level = "Moderate"
+        parts = []
+        if flagged:
+            parts.append(
+                f"The model gives Suicidal risk "
+                f"{suicidal_probability:.0%} (review flag from "
+                f"{cutoff:.0%}; a MindVision flag, not a C-SSRS "
+                "level): ask directly about suicidal thoughts.")
+        if signs:
+            parts.append(f"Warning signs: {_signs_text(signs)}: review.")
+        reason = " ".join(parts)
+    else:
+        level = None
+        reason = ("No crisis wording, no warning sign and Suicidal risk "
+                  "below the review flag: no triage case.")
+    return {"level": level, "opens_case": level is not None, "crisis": bool(crisis_terms),
+            "crisis_terms": list(crisis_terms or []), "warning_signs": warnings, "reason": reason,
+            "suicide_review": {"probability": None if suicidal_probability is None else round(float(suicidal_probability), 4),
+                               "cutoff": cutoff, "flagged": bool(flagged)}}
+
+
+class RiskAnalyzer:
     def __init__(self, model_dir=None):
         self.model_dir = model_dir or os.path.join(os.path.dirname(os.path.abspath(__file__)), "models", MODEL_DIR_NAME)
         self.tokenizer = None
@@ -121,270 +216,164 @@ class RiskAnalyzer:
         self.meta = {}
         self.max_len = MAX_SEQ_LENGTH
         self.type_labels = []
-        self.severity_labels = []
+        self.members = []            # the member analyzers of an ensemble folder (empty for a single model)
+        self.heads_files = []        # the heads.npz file(s) the probabilities come from
+        self.severity = None         # run 6's depression severity reader (display only), if the folder has one
         self._load_model()
+        if self.model is not None and not self.members:
+            reader = SeverityReader(os.path.join(self.model_dir, SEVERITY_DIR_NAME))
+            self.severity = reader if reader.model is not None else None
 
     @property
     def model_version(self):
-        return self.meta.get("version", "2.0") if self.model is not None else "rules-only"
+        return self.meta.get("version", "2.0") if self.model is not None else "no-model"
 
     def _load_model(self):
+        if os.path.exists(os.path.join(self.model_dir, ENSEMBLE_FILE)):
+            return self._load_ensemble()
         heads_path = os.path.join(self.model_dir, "heads.npz")
         if not os.path.exists(heads_path):
-            print(f"Warning: profiling model not found in {self.model_dir}. The standards engine runs on its own (no probabilities).")
+            print(f"Warning: profiling model not found in {self.model_dir}. Only crisis wording is checked (no probabilities).")
             return
         try:
             print("Loading the MindVision profiling model...")
             with open(os.path.join(self.model_dir, "labels.json"), encoding="utf-8") as f:
                 self.meta = json.load(f)
+            if self.meta.get("heads") == "severity":
+                raise ValueError("a severity-only model has no trained type output")
             self.max_len = int(self.meta.get("max_len") or MAX_SEQ_LENGTH)
-            self.type_labels = self.meta.get("type_labels") or []
-            self.severity_labels = self.meta.get("severity_labels") or []
-            heads = np.load(heads_path)
-            self.heads = {k: heads[k] for k in heads.files}
+            self.type_labels = list(self.meta.get("type_labels") or [])
+            if not self.type_labels:
+                raise ValueError("labels.json has no type_labels (a model saved mid-training)")
+            with np.load(heads_path) as heads:   # a model trained with severity also has severity_W/b; not read
+                self.heads = {k: heads[k] for k in ("pre_W", "pre_b", "type_W", "type_b")}
+            self.heads_files = [heads_path]
             self.tokenizer = AutoTokenizer.from_pretrained(self.model_dir)
             self.model = TFDistilBertModel.from_pretrained(os.path.join(self.model_dir, "encoder"))
-            if not self.type_labels:  # labels.json written mid-training has no label lists yet
-                from profiling_data import SEVERITY_LABELS, TYPE_LABELS
-                self.type_labels, self.severity_labels = TYPE_LABELS, SEVERITY_LABELS
-            self._predict("Warmup health probe")
+            self.predict_types("Warmup health probe")
             print("Profiling model loaded and pre-warmed.")
         except Exception as e:
             print(f"Error loading profiling model: {e}")
             self.model = self.tokenizer = self.heads = None
 
-    def evaluate_demographic_context(self, context: dict) -> dict:
-        """
-        Evaluates supporting demographic context (Age group, Gender, Employment status)
-        grounded in the 22-Country Global Flourishing Study (Communications Medicine 2026).
-        
-        If client chooses all 'Prefer not to say' (or context is unprovided), context is skipped.
-        """
-        if not context or not isinstance(context, dict):
-            return {
-                "applied": False,
-                "skipped": True,
-                "reason": "No demographic context provided",
-                "delta": 0.0,
-                "notes": "Demographic context skipped (not provided)."
-            }
+    def _load_ensemble(self):
+        try:
+            with open(os.path.join(self.model_dir, ENSEMBLE_FILE), encoding="utf-8") as f:
+                self.meta = json.load(f)
+            if self.meta.get("severity_member") or self.meta.get("triage_from_severity_member"):
+                raise ValueError("severity members were removed on 13 Dec 2026; this folder needs the archived code")
+            members = [RiskAnalyzer(os.path.normpath(os.path.join(self.model_dir, m))) for m in self.meta["members"]]
+            if not members or any(m.model is None or m.members for m in members):
+                raise ValueError("every member must be a single model that loads")
+            first = members[0]
+            if any(list(m.type_labels) != list(first.type_labels) for m in members):
+                raise ValueError("the members have different type labels")
+            self.members = members
+            # The first member's parts, so code that checks for a loaded model still works; predict_types uses the members
+            self.model, self.tokenizer, self.heads, self.max_len = first.model, first.tokenizer, first.heads, first.max_len
+            self.type_labels = list(first.type_labels)
+            self.heads_files = [f for m in members for f in m.heads_files]
+            print(f"Profiling ensemble loaded: {len(members)} type models.")
+        except Exception as e:
+            print(f"Error loading profiling ensemble: {e}")
+            self.members = []
+            self.model = self.tokenizer = self.heads = None
 
-        age_val = (context.get("age_group") or context.get("client_age_group") or "").strip()
-        gender_val = (context.get("gender") or context.get("client_gender") or "").strip()
-        emp_val = (context.get("employment_status") or context.get("client_employment_status") or "").strip()
-
-        # Check if all fields are 'Prefer not to say', empty, or 'Not Specified'
-        def is_skip(val):
-            return not val or val.lower() in ["prefer not to say", "not specified", "none", "unknown"]
-
-        if is_skip(age_val) and is_skip(gender_val) and is_skip(emp_val):
-            return {
-                "applied": False,
-                "skipped": True,
-                "reason": "All fields selected as 'Prefer not to say'",
-                "delta": 0.0,
-                "notes": "Client selected 'Prefer not to say' for all demographic attributes. Demographic context skipped."
-            }
-
-        # Weighting for active factors: age (40%), employment (40%), gender (20%)
-        active_weights = 0.0
-        weighted_delta = 0.0
-        explanations = []
-
-        # Age group factor
-        if not is_skip(age_val):
-            # Match standard hyphen or en-dash
-            norm_age = age_val.replace("-", "–")
-            age_data = self.DEMOGRAPHIC_BENCHMARKS["age"].get(norm_age)
-            if not age_data:
-                # Fallback matching
-                for k, v in self.DEMOGRAPHIC_BENCHMARKS["age"].items():
-                    if k.replace("–", "-") == age_val.replace("–", "-"):
-                        age_data = v
-                        norm_age = k
-                        break
-            if age_data:
-                w = 0.40
-                active_weights += w
-                weighted_delta += w * age_data["delta"]
-                explanations.append(f"Age [{norm_age}: prev {int(age_data['composite']*100)}%, {age_data['delta']:+.3f}]")
-
-        # Employment status factor
-        if not is_skip(emp_val):
-            emp_data = self.DEMOGRAPHIC_BENCHMARKS["employment"].get(emp_val)
-            if not emp_data:
-                # Case-insensitive search
-                for k, v in self.DEMOGRAPHIC_BENCHMARKS["employment"].items():
-                    if k.lower() == emp_val.lower():
-                        emp_data = v
-                        emp_val = k
-                        break
-            if emp_data:
-                w = 0.40
-                active_weights += w
-                weighted_delta += w * emp_data["delta"]
-                explanations.append(f"Employment [{emp_val}: prev {int(emp_data['composite']*100)}%, {emp_data['delta']:+.3f}]")
-
-        # Gender factor
-        if not is_skip(gender_val):
-            gender_data = self.DEMOGRAPHIC_BENCHMARKS["gender"].get(gender_val)
-            if not gender_data:
-                for k, v in self.DEMOGRAPHIC_BENCHMARKS["gender"].items():
-                    if k.lower() == gender_val.lower():
-                        gender_data = v
-                        gender_val = k
-                        break
-            if gender_data:
-                w = 0.20
-                active_weights += w
-                weighted_delta += w * gender_data["delta"]
-                explanations.append(f"Gender [{gender_val}: prev {int(gender_data['composite']*100)}%, {gender_data['delta']:+.3f}]")
-
-        if active_weights == 0.0:
-            return {
-                "applied": False,
-                "skipped": True,
-                "reason": "No matched active demographic attributes",
-                "delta": 0.0,
-                "notes": "Demographic context skipped."
-            }
-
-        # Normalize across active weights, then apply conservative clinical calibration factor (0.5)
-        normalized_raw = weighted_delta / active_weights
-        clinical_calibration = 0.50
-        calibrated_delta = round(normalized_raw * clinical_calibration, 4)
-        # Bounded between -0.10 and +0.10 to ensure text semantics remain primary driver
-        bounded_delta = max(-0.10, min(0.10, calibrated_delta))
-
-        notes = (
-            f"Global Flourishing Study Prior Context applied (N=202,898 across 22 countries). "
-            f"Factors: {'; '.join(explanations)}. Net calibrated delta: {bounded_delta:+.3f}."
-        )
-
-        return {
-            "applied": True,
-            "skipped": False,
-            "delta": bounded_delta,
-            "raw_delta": normalized_raw,
-            "notes": notes,
-            "factors": {
-                "age_group": age_val if not is_skip(age_val) else "Prefer not to say",
-                "gender": gender_val if not is_skip(gender_val) else "Prefer not to say",
-                "employment_status": emp_val if not is_skip(emp_val) else "Prefer not to say"
-            }
-        }
-
-    def analyze_journal(self, text: str, demographic_context: dict = None, questionnaires: list = None, as_of=None) -> dict:
+    def analyze_journal(self, text: str, background: dict = None) -> dict:
         """
         Profiles a journal entry.
-
-        questionnaires: recent results [{'scale': 'PHQ-9', 'score': 16, 'date': datetime}, ...];
-                        each counts only within its own recall period (see clinical_standards).
-        as_of:          date the journal was written (default now), for re-analysing past journals.
         Returns:
             dict: {
-                "level": overall tier (Minimal, Mild, Moderate, Severe),
-                "score": risk index 0-1 (after demographic context),
-                "base_score": risk index before demographic context,
-                "primary_type": most likely type, "deciding_type": type that set the tier,
-                "type_probabilities": {type: p}, "severity_probabilities": {level: p},
-                "profile": full standards profile (types, per-type levels, reasons, evidence),
-                "crisis_flag", "crisis_terms", "chunks_analyzed", "model_loaded", "model_version",
-                "demographic_context": dict
+                "level": "Severe" (crisis wording), "Moderate" (suicide review flag or a warning sign) or None
+                         (no triage case),
+                "opens_case": bool, "reason": why the level was set,
+                "primary_type": most likely type, "type_probabilities": {type: p} (Normal + 8, None without a model),
+                "crisis_flag", "crisis_terms", "warning_signs": [{type, group, level, phrase}],
+                "suicide_review": {"probability", "cutoff", "flagged"},
+                "severity": run 6's depression severity {"level", "probabilities", "windows", ...} when Depression is
+                            the most likely type and the severity model is loaded, else None (display only); with
+                            "background" (background_context.adjust) when background = the client's answers
+                            {age_group, gender, employment_status} has one with a figure,
+                "profile": what is stored with the journal (PROFILE_VERSION), "chunks_analyzed", "model_loaded",
+                "model_version"
             }
         """
-        if not text or not text.strip():
-            empty = build_profile("")
-            return {
-                "score": 0.0, "level": "Minimal", "base_score": 0.0, "base_level": "Minimal",
-                "primary_type": None, "deciding_type": None, "type_probabilities": None,
-                "severity_probabilities": None, "profile": empty, "crisis_flag": False, "crisis_terms": [],
-                "chunks_analyzed": 0, "model_loaded": self.model is not None, "model_version": self.model_version,
-                "demographic_context": {"applied": False, "skipped": True, "notes": "No text provided"},
-            }
-
+        text = text or ""
         crisis_terms = detect_crisis_language(text)
-        type_probs = severity_probs = None
-        chunks_analyzed = 0
-        if self.model is not None:
-            type_probs, severity_probs, chunks_analyzed = self._predict(clean_text(text))
+        warnings = detect_warning_wording(text)
+        # the 'Severe' warning groups count as crisis wording
+        crisis_terms += [w["phrase"] for w in warnings if w["level"] == "Severe" and w["phrase"] not in crisis_terms]
+        type_probs, chunks_analyzed = None, 0
+        cleaned = clean_text(text) if text.strip() else ""
+        if self.model is not None and text.strip():
+            probs, chunks_analyzed = self.predict_types(cleaned)
             # Only Normal and the 8 profiled issues; a model with more type outputs (run 6 has 13) has the rest dropped
-            type_probs = {t: p for t, p in type_probs.items() if t in MODEL_TYPES}
-
-        profile = build_profile(text, type_probs, severity_probs, questionnaires, crisis_terms, now=as_of)
-        overall = profile["overall"]
-        level = overall["tier"]
-        deciding = next((p for p in profile["profiles"] if p["type"] == overall["deciding_type"]), None)
-        strength = deciding["probability"] if deciding and deciding["probability"] is not None else 0.5
-        base_score = min(0.95, _TIER_FLOOR[level] + 0.2 * strength)
-        if crisis_terms:
-            base_score = max(base_score, 0.90)
-
-        demo_eval = self.evaluate_demographic_context(demographic_context)
-        final_score = base_score
-        if demo_eval["applied"]:
-            # Supporting context only: moves the index within limits, never the standards-based tier
-            final_score = max(0.0, min(1.0, base_score + demo_eval["delta"]))
-
+            type_probs = {t: p for t, p in probs.items() if t in MODEL_TYPES}
+        triage = triage_decision(crisis_terms, type_probs.get("Suicidal risk") if type_probs else None,
+                                 warnings=warnings)
+        ranked = sorted((type_probs or {}).items(), key=lambda kv: -kv[1])
+        primary = ranked[0][0] if ranked else None
+        # Display only: read after the triage decision and never passed to it
+        severity = None
+        if primary == SEVERITY_FOR_TYPE and self.severity is not None:
+            severity = {"scale": "depression",
+                        "model": f"run 6 (v{self.severity.version})",
+                        **self.severity.read(cleaned), "note": SEVERITY_NOTE}
+            # Display only as well: the background answers shift this reading, never the triage above
+            shifted = background_context.adjust(severity["probabilities"], background)
+            if shifted:
+                severity["background"] = shifted
+        profile = {
+            "version": PROFILE_VERSION,
+            "types": [{"type": t, "probability": round(float(p), 4)} for t, p in ranked],
+            "primary_type": primary,
+            "triage": {k: triage[k] for k in ("level", "crisis", "crisis_terms", "warning_signs", "reason",
+                                              "suicide_review")},
+            "severity": severity,
+            "note": NOTE,
+        }
         return {
-            "score": round(float(final_score), 2),
-            "level": level,
-            "base_score": round(float(base_score), 2),
-            "base_level": level,
-            "primary_type": overall["primary_type"],
-            "deciding_type": overall["deciding_type"],
+            "level": triage["level"],
+            "opens_case": triage["opens_case"],
+            "reason": triage["reason"],
+            "primary_type": primary,
             "type_probabilities": type_probs,
-            "severity_probabilities": severity_probs,
-            "profile": profile,
-            "crisis_flag": bool(crisis_terms),
+            "crisis_flag": triage["crisis"],
             "crisis_terms": crisis_terms,
+            "warning_signs": warnings,
+            "suicide_review": triage["suicide_review"],
+            "severity": severity,
+            "profile": profile,
             "chunks_analyzed": chunks_analyzed,
             "model_loaded": self.model is not None,
             "model_version": self.model_version,
-            "demographic_context": demo_eval,
         }
 
-    def _predict(self, text: str):
+    def predict_types(self, text: str):
         """
-        Runs the model over the whole journal, not just its opening.
-        The text is split into overlapping windows of the model's own length (self.max_len tokens).
-        Type probabilities are averaged over the windows (the journal as a whole); the severity
-        comes from the window with the highest expected severity, so distress written late in a
-        long entry is not lost.
-        Returns ({type: p}, {severity: p}, number of windows analysed).
+        ({type: p} over all the model's type outputs, number of windows analysed) for cleaned text.
+        Runs the model over the whole journal, not just its opening: the text is split into overlapping windows of the
+        model's own length (self.max_len tokens) and the type probabilities are averaged over the windows (the journal
+        as a whole). An ensemble averages its members' type probabilities and gives the first member's window count.
         """
-        token_ids = self.tokenizer(text, add_special_tokens=False, truncation=False)["input_ids"] or []
-        size = self.max_len - 2               # content tokens per window; [CLS] and [SEP] take two
-        stride = size - _WINDOW_OVERLAP
-        windows = []
-        start = 0
-        while True:
-            windows.append(token_ids[start:start + size])
-            if start + size >= len(token_ids) or len(windows) >= _MAX_CHUNKS:
-                break
-            start += stride
-
-        encoded = [self.tokenizer.build_inputs_with_special_tokens(w) for w in windows]
-        batch = self.tokenizer.pad({"input_ids": encoded}, padding=True, return_tensors="tf")
+        if self.members:
+            outs = [m.predict_types(text) for m in self.members]
+            return {label: float(np.mean([o[0][label] for o in outs])) for label in self.type_labels}, outs[0][1]
+        batch, n_windows = _windows(self.tokenizer, text, self.max_len)
         hidden = self.model(input_ids=batch["input_ids"], attention_mask=batch["attention_mask"],
                             training=False).last_hidden_state[:, 0].numpy()
         h = np.maximum(hidden @ self.heads["pre_W"] + self.heads["pre_b"], 0.0)
         type_p = tf.nn.softmax(h @ self.heads["type_W"] + self.heads["type_b"], axis=-1).numpy()
-        sev_p = tf.nn.softmax(h @ self.heads["severity_W"] + self.heads["severity_b"], axis=-1).numpy()
-
         type_mean = type_p.mean(axis=0)
-        expected = sev_p @ np.arange(sev_p.shape[1])
-        sev_best = sev_p[int(np.argmax(expected))]
-        types = {label: float(type_mean[i]) for i, label in enumerate(self.type_labels)}
-        severity = {label: float(sev_best[i]) for i, label in enumerate(self.severity_labels)}
-        return types, severity, len(windows)
+        return {label: float(type_mean[i]) for i, label in enumerate(self.type_labels)}, n_windows
 
 
 if __name__ == "__main__":
     analyzer = RiskAnalyzer()
     sample = "I've been feeling extremely overwhelmed and having panic attacks every night. I don't know what to do."
-    res = analyzer.analyze_journal(sample, {"age_group": "18–24", "gender": "Female",
-                                            "employment_status": "Unemployed and looking for a job"})
-    print(f"Level {res['level']}, index {res['score']}, primary type {res['primary_type']}, decided by {res['deciding_type']}")
-    for p in res["profile"]["profiles"]:
-        print(f"  {p['type']}: {p['tier']} ({p['standard_level']}), probability {p['probability']}")
+    res = analyzer.analyze_journal(sample)
+    print(f"Triage: {res['level'] or 'no case'} ({res['reason']}); most likely {res['primary_type']}")
+    for t in res["profile"]["types"]:
+        print(f"  {t['type']}: {t['probability']:.1%}")
+    if res["severity"]:
+        print(f"Depression severity (run 6, display only): {res['severity']['level']}")

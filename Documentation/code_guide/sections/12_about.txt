@@ -1,0 +1,5 @@
+This guide shows the code as it was on {{date}}. The facts (line numbers, addresses, access rules, tables, and which file uses which) were read from the files by a script. The explanations were written after reading the code.
+
+To build the guide again after the code has changed, run this in the `MindVision` folder. It also lists every function that has no explanation yet.
+
+`webapp\venv\Scripts\python.exe Documentation\code_guide\build_guide.py`

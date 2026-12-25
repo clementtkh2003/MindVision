@@ -1,0 +1,21 @@
+User|Accounts|Every person who can sign in: name, email, password hash, role, status. `user_token_version` goes up when the password changes, which signs out other devices.
+Client|Accounts|The client's own details: background answers, current risk level, latest triage notes, emergency contact. One row per client account.
+Counselor|Accounts|The counselor's own details: qualification, specialisation, licence, availability and bio.
+AuthCode|Accounts|The 6-digit codes sent by email to verify an address or reset a password. Only a hash of the code is kept.
+ClinicalAssessment|Assessment and AI|Everything a client submits: journals (encrypted), PHQ-9, GAD-7 and DASS-21, and saved drafts.
+AIRiskProfile|Assessment and AI|The result for one assessment: a journal's type probabilities (encrypted), or a questionnaire's level and score.
+TriageRecord|Triage|One case: who owns it, its priority, its phase and status, the notes (encrypted) and the confirmed type.
+TriageHistory|Triage|The timeline of a client's cases: every opening, acceptance, validation and change, with who did it.
+SafetyPlan|Triage|Safety plans written with a client (encrypted). Each save is a new row; the latest is the current plan.
+Appointment|Sessions|One session between a client and a counselor: date, time, how it is held and its status.
+CounselorHours|Sessions|The working hours a counselor has set, one row per weekday.
+CounselorLeave|Sessions|The days a counselor is away.
+Feedback|Sessions|The client's star rating and comment for a session.
+Chat|Consultation|Chat messages (encrypted), and one row for each video call both sides joined.
+ClinicalProgress|Consultation|The counselor's progress notes: goal, milestone and notes (encrypted).
+Notification|Alerts|The messages under the bell icon.
+EmailOutbox|Alerts|Emails waiting to be sent, sent or given up.
+ResourceLibrary|Library|The self-help books, articles and guides.
+SystemHealthLog|System|One row for each health check: database, AI and API speed.
+SystemIncident|System|Problems and actions recorded by administrators, including the audit entries the system writes itself.
+RecordAccessLog|System|Who opened which client's record, on what basis, and when.

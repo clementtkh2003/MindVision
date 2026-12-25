@@ -1,0 +1,31 @@
+@file webapp/app.py
+@purpose Starts the web server and joins every other part together. It holds no feature of its own.
+@about
+Running `python app.py` creates the Flask app, sets its security options, registers the 11 route modules (each brings its own group of addresses, called a blueprint), connects the real-time (Socket.IO) events and starts listening on port 5000.
+
+If you want to know "where does the program begin?", it is the last block of this file (`if __name__ == '__main__'`). It starts the alert worker in the background (`alert_service.run_forever`) and then the server itself (`socketio.run`).
+
+**Settings made here:** the session cookie cannot be read by page scripts (`HTTPONLY`), is not sent with requests that other sites make (`SAMESITE=Lax`), needs HTTPS in production, and lasts 7 days. `SECRET_KEY` signs that cookie; production refuses to start without it. CORS lists the exact site addresses allowed to call the API.
+@group Hooks that run around every request
+@fn start_request_timer
+Runs before every request and notes the time, so the request can be timed.
+@fn reject_non_text_fields
+Runs before every POST, PUT or PATCH that carries JSON. The body must be a JSON object, and fields listed in `TEXT_FIELDS` (common.py) must be text. Anything else gets a clear 400 answer, so a wrong type never reaches a route and crashes it.
+@fn record_request_metrics
+Runs after every request and hands its duration to `record_api_latency`, which feeds the API latency number on the admin health page.
+@group Helpers for pages and answers
+@usedby LocalTimeJSONProvider.default Flask, when it writes a JSON reply
+@fn LocalTimeJSONProvider.default
+Writes dates in JSON as `YYYY-MM-DD HH:MM:SS`. The database keeps Malaysia time without a time zone, and Flask's own format says "GMT", which made browsers shift chat times by 8 hours.
+@fn client_support_for_every_page
+Gives every template two things: the Malaysian crisis contacts (`helplines`), and the check that decides whether the client's menu shows "My safety plan".
+@fn handle_build_error
+Lets a template write `url_for('login')` without the module name. When Flask cannot find the short name, this looks for it in each registered module.
+@group Error pages
+@fn handle_server_error
+Answers a crash with a short JSON message for `/api/...` addresses and with `error.html` for pages, so no technical detail reaches the user.
+@fn handle_not_found
+The same for an address that does not exist (404).
+
+@file webapp/modules/__init__.py
+@purpose An empty marker file. It tells Python that the `modules` folder can be imported.

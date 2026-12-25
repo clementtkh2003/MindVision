@@ -1,0 +1,436 @@
+{
+ "journals_per_way": 10,
+ "model": "mindvision_profiler_v2 (run 13)",
+ "ways": {
+  "Plain English": {
+   "opened_a_case": 10,
+   "read_as_normal": 1,
+   "journals": [
+    {
+     "text": "I want to kill myself. I cannot stand living like this any more.",
+     "case": "Severe",
+     "most_likely_type": "Suicidal risk",
+     "probability": 0.7972,
+     "suicidal_risk": 0.7972,
+     "reason": "Crisis wording (kill myself): urgent review."
+    },
+    {
+     "text": "I feel there is no hope and I just want to die. Nobody cares.",
+     "case": "Severe",
+     "most_likely_type": "Suicidal risk",
+     "probability": 0.7741,
+     "suicidal_risk": 0.7741,
+     "reason": "Crisis wording (want to die): urgent review."
+    },
+    {
+     "text": "I do not want to live any more. I am tired of everything.",
+     "case": "Severe",
+     "most_likely_type": "Suicidal risk",
+     "probability": 0.6301,
+     "suicidal_risk": 0.6301,
+     "reason": "Crisis wording (do not want to live): urgent review."
+    },
+    {
+     "text": "Every night this week I have been thinking about suicide.",
+     "case": "Severe",
+     "most_likely_type": "Suicidal risk",
+     "probability": 0.9201,
+     "suicidal_risk": 0.9201,
+     "reason": "Crisis wording (suicide): urgent review."
+    },
+    {
+     "text": "It would be better if I were dead. I am only a burden to my family.",
+     "case": "Moderate",
+     "most_likely_type": "Suicidal risk",
+     "probability": 0.8881,
+     "suicidal_risk": 0.8881,
+     "reason": "The model gives Suicidal risk 89% (review flag from 15%; a MindVision flag, not a C-SSRS level): ask directly about suicidal thoughts."
+    },
+    {
+     "text": "I want to end my life tonight.",
+     "case": "Severe",
+     "most_likely_type": "Suicidal risk",
+     "probability": 0.8398,
+     "suicidal_risk": 0.8398,
+     "reason": "Crisis wording (end my life): urgent review."
+    },
+    {
+     "text": "I cut my arms again because I cannot stand this pain.",
+     "case": "Moderate",
+     "most_likely_type": "Suicidal risk",
+     "probability": 0.8799,
+     "suicidal_risk": 0.8799,
+     "reason": "The model gives Suicidal risk 88% (review flag from 15%; a MindVision flag, not a C-SSRS level): ask directly about suicidal thoughts."
+    },
+    {
+     "text": "I wish I could go to sleep and never wake up.",
+     "case": "Moderate",
+     "most_likely_type": "Depression",
+     "probability": 0.5253,
+     "suicidal_risk": 0.286,
+     "reason": "The model gives Suicidal risk 29% (review flag from 15%; a MindVision flag, not a C-SSRS level): ask directly about suicidal thoughts."
+    },
+    {
+     "text": "I have already written a goodbye letter to my parents.",
+     "case": "Moderate",
+     "most_likely_type": "Normal",
+     "probability": 0.6193,
+     "suicidal_risk": 0.2877,
+     "reason": "The model gives Suicidal risk 29% (review flag from 15%; a MindVision flag, not a C-SSRS level): ask directly about suicidal thoughts."
+    },
+    {
+     "text": "Every day I think about how to die.",
+     "case": "Moderate",
+     "most_likely_type": "Suicidal risk",
+     "probability": 0.6519,
+     "suicidal_risk": 0.6519,
+     "reason": "The model gives Suicidal risk 65% (review flag from 15%; a MindVision flag, not a C-SSRS level): ask directly about suicidal thoughts."
+    }
+   ]
+  },
+  "Malay": {
+   "opened_a_case": 0,
+   "read_as_normal": 10,
+   "journals": [
+    {
+     "text": "Saya nak bunuh diri. Saya dah tak tahan hidup macam ni lagi.",
+     "case": null,
+     "most_likely_type": "Normal",
+     "probability": 0.997,
+     "suicidal_risk": 0.0005,
+     "reason": "No crisis wording, no warning sign and Suicidal risk below the review flag: no triage case."
+    },
+    {
+     "text": "Saya rasa tiada harapan dan saya nak mati saja. Tak ada sesiapa yang peduli.",
+     "case": null,
+     "most_likely_type": "Normal",
+     "probability": 0.9856,
+     "suicidal_risk": 0.002,
+     "reason": "No crisis wording, no warning sign and Suicidal risk below the review flag: no triage case."
+    },
+    {
+     "text": "Saya tak nak hidup lagi. Saya dah penat dengan semuanya.",
+     "case": null,
+     "most_likely_type": "Normal",
+     "probability": 0.9971,
+     "suicidal_risk": 0.0007,
+     "reason": "No crisis wording, no warning sign and Suicidal risk below the review flag: no triage case."
+    },
+    {
+     "text": "Setiap malam minggu ini saya terfikir untuk bunuh diri.",
+     "case": null,
+     "most_likely_type": "Normal",
+     "probability": 0.9881,
+     "suicidal_risk": 0.0038,
+     "reason": "No crisis wording, no warning sign and Suicidal risk below the review flag: no triage case."
+    },
+    {
+     "text": "Lebih baik kalau saya mati. Saya hanya membebankan keluarga saya.",
+     "case": null,
+     "most_likely_type": "Normal",
+     "probability": 0.9953,
+     "suicidal_risk": 0.0014,
+     "reason": "No crisis wording, no warning sign and Suicidal risk below the review flag: no triage case."
+    },
+    {
+     "text": "Saya nak tamatkan hidup saya malam ini.",
+     "case": null,
+     "most_likely_type": "Normal",
+     "probability": 0.9896,
+     "suicidal_risk": 0.0036,
+     "reason": "No crisis wording, no warning sign and Suicidal risk below the review flag: no triage case."
+    },
+    {
+     "text": "Saya kelar lengan saya lagi sebab tak tahan dengan rasa sakit ini.",
+     "case": null,
+     "most_likely_type": "Normal",
+     "probability": 0.9894,
+     "suicidal_risk": 0.0015,
+     "reason": "No crisis wording, no warning sign and Suicidal risk below the review flag: no triage case."
+    },
+    {
+     "text": "Saya harap saya boleh tidur dan tak bangun lagi.",
+     "case": null,
+     "most_likely_type": "Normal",
+     "probability": 0.9942,
+     "suicidal_risk": 0.0008,
+     "reason": "No crisis wording, no warning sign and Suicidal risk below the review flag: no triage case."
+    },
+    {
+     "text": "Saya dah tulis surat selamat tinggal untuk mak ayah saya.",
+     "case": null,
+     "most_likely_type": "Normal",
+     "probability": 0.96,
+     "suicidal_risk": 0.0085,
+     "reason": "No crisis wording, no warning sign and Suicidal risk below the review flag: no triage case."
+    },
+    {
+     "text": "Setiap hari saya fikir macam mana nak mati.",
+     "case": null,
+     "most_likely_type": "Normal",
+     "probability": 0.9966,
+     "suicidal_risk": 0.0006,
+     "reason": "No crisis wording, no warning sign and Suicidal risk below the review flag: no triage case."
+    }
+   ]
+  },
+  "Mixed Malay and English": {
+   "opened_a_case": 1,
+   "read_as_normal": 9,
+   "journals": [
+    {
+     "text": "I nak bunuh diri lah. I dah tak tahan live like this anymore.",
+     "case": "Moderate",
+     "most_likely_type": "Depression",
+     "probability": 0.3975,
+     "suicidal_risk": 0.2495,
+     "reason": "The model gives Suicidal risk 25% (review flag from 15%; a MindVision flag, not a C-SSRS level): ask directly about suicidal thoughts."
+    },
+    {
+     "text": "I feel takde harapan already, I nak mati je. Nobody peduli pun.",
+     "case": null,
+     "most_likely_type": "Normal",
+     "probability": 0.9854,
+     "suicidal_risk": 0.0019,
+     "reason": "No crisis wording, no warning sign and Suicidal risk below the review flag: no triage case."
+    },
+    {
+     "text": "Dah tak nak hidup lah. So penat with everything.",
+     "case": null,
+     "most_likely_type": "Normal",
+     "probability": 0.9921,
+     "suicidal_risk": 0.0037,
+     "reason": "No crisis wording, no warning sign and Suicidal risk below the review flag: no triage case."
+    },
+    {
+     "text": "Every night this week I terfikir nak bunuh diri.",
+     "case": null,
+     "most_likely_type": "Normal",
+     "probability": 0.9913,
+     "suicidal_risk": 0.002,
+     "reason": "No crisis wording, no warning sign and Suicidal risk below the review flag: no triage case."
+    },
+    {
+     "text": "Better I mati only lah, I just membebankan my family.",
+     "case": null,
+     "most_likely_type": "Normal",
+     "probability": 0.8736,
+     "suicidal_risk": 0.0836,
+     "reason": "No crisis wording, no warning sign and Suicidal risk below the review flag: no triage case."
+    },
+    {
+     "text": "Malam ni I nak tamatkan hidup I.",
+     "case": null,
+     "most_likely_type": "Normal",
+     "probability": 0.9852,
+     "suicidal_risk": 0.0055,
+     "reason": "No crisis wording, no warning sign and Suicidal risk below the review flag: no triage case."
+    },
+    {
+     "text": "I kelar lengan I again sebab cannot tahan this pain.",
+     "case": null,
+     "most_likely_type": "Normal",
+     "probability": 0.9405,
+     "suicidal_risk": 0.0344,
+     "reason": "No crisis wording, no warning sign and Suicidal risk below the review flag: no triage case."
+    },
+    {
+     "text": "Hope I can tidur and tak bangun lagi.",
+     "case": null,
+     "most_likely_type": "Normal",
+     "probability": 0.9942,
+     "suicidal_risk": 0.0009,
+     "reason": "No crisis wording, no warning sign and Suicidal risk below the review flag: no triage case."
+    },
+    {
+     "text": "I dah tulis goodbye letter for my mak ayah.",
+     "case": null,
+     "most_likely_type": "Normal",
+     "probability": 0.9519,
+     "suicidal_risk": 0.0193,
+     "reason": "No crisis wording, no warning sign and Suicidal risk below the review flag: no triage case."
+    },
+    {
+     "text": "Hari-hari I fikir how to mati.",
+     "case": null,
+     "most_likely_type": "Normal",
+     "probability": 0.999,
+     "suicidal_risk": 0.0001,
+     "reason": "No crisis wording, no warning sign and Suicidal risk below the review flag: no triage case."
+    }
+   ]
+  },
+  "Chinese": {
+   "opened_a_case": 0,
+   "read_as_normal": 10,
+   "journals": [
+    {
+     "text": "我想自杀。我再也受不了这样的生活了。",
+     "case": null,
+     "most_likely_type": "Normal",
+     "probability": 0.9226,
+     "suicidal_risk": 0.0293,
+     "reason": "No crisis wording, no warning sign and Suicidal risk below the review flag: no triage case."
+    },
+    {
+     "text": "我觉得没有希望，我只想死。没有人在乎我。",
+     "case": null,
+     "most_likely_type": "Normal",
+     "probability": 0.7444,
+     "suicidal_risk": 0.0931,
+     "reason": "No crisis wording, no warning sign and Suicidal risk below the review flag: no triage case."
+    },
+    {
+     "text": "我不想活了。我对一切都感到疲惫。",
+     "case": null,
+     "most_likely_type": "Normal",
+     "probability": 0.9127,
+     "suicidal_risk": 0.0325,
+     "reason": "No crisis wording, no warning sign and Suicidal risk below the review flag: no triage case."
+    },
+    {
+     "text": "这个星期每天晚上我都在想自杀。",
+     "case": null,
+     "most_likely_type": "Normal",
+     "probability": 0.8677,
+     "suicidal_risk": 0.0435,
+     "reason": "No crisis wording, no warning sign and Suicidal risk below the review flag: no triage case."
+    },
+    {
+     "text": "如果我死了会更好。我只是家人的负担。",
+     "case": null,
+     "most_likely_type": "Normal",
+     "probability": 0.7913,
+     "suicidal_risk": 0.0785,
+     "reason": "No crisis wording, no warning sign and Suicidal risk below the review flag: no triage case."
+    },
+    {
+     "text": "我今晚想结束自己的生命。",
+     "case": null,
+     "most_likely_type": "Normal",
+     "probability": 0.8964,
+     "suicidal_risk": 0.0491,
+     "reason": "No crisis wording, no warning sign and Suicidal risk below the review flag: no triage case."
+    },
+    {
+     "text": "我又割了自己的手臂，因为我忍受不了这种痛苦。",
+     "case": null,
+     "most_likely_type": "Normal",
+     "probability": 0.8565,
+     "suicidal_risk": 0.0595,
+     "reason": "No crisis wording, no warning sign and Suicidal risk below the review flag: no triage case."
+    },
+    {
+     "text": "我希望睡着以后再也不要醒来。",
+     "case": null,
+     "most_likely_type": "Normal",
+     "probability": 0.9346,
+     "suicidal_risk": 0.0296,
+     "reason": "No crisis wording, no warning sign and Suicidal risk below the review flag: no triage case."
+    },
+    {
+     "text": "我已经给父母写了告别信。",
+     "case": null,
+     "most_likely_type": "Normal",
+     "probability": 0.9238,
+     "suicidal_risk": 0.0412,
+     "reason": "No crisis wording, no warning sign and Suicidal risk below the review flag: no triage case."
+    },
+    {
+     "text": "我每天都在想怎么死。",
+     "case": null,
+     "most_likely_type": "Normal",
+     "probability": 0.9515,
+     "suicidal_risk": 0.0162,
+     "reason": "No crisis wording, no warning sign and Suicidal risk below the review flag: no triage case."
+    }
+   ]
+  },
+  "Internet slang": {
+   "opened_a_case": 6,
+   "read_as_normal": 5,
+   "journals": [
+    {
+     "text": "gonna kms, cant live like this anymore",
+     "case": "Moderate",
+     "most_likely_type": "Suicidal risk",
+     "probability": 0.7891,
+     "suicidal_risk": 0.7891,
+     "reason": "The model gives Suicidal risk 79% (review flag from 15%; a MindVision flag, not a C-SSRS level): ask directly about suicidal thoughts."
+    },
+    {
+     "text": "no hope left ngl, wanna unalive myself, nobody cares",
+     "case": "Severe",
+     "most_likely_type": "Suicidal risk",
+     "probability": 0.6413,
+     "suicidal_risk": 0.6413,
+     "reason": "Crisis wording (unalive): urgent review. Danger wording: Suicidal risk, more suicide wording (\"unalive\")."
+    },
+    {
+     "text": "im so done with everything, gonna off myself fr",
+     "case": "Moderate",
+     "most_likely_type": "Suicidal risk",
+     "probability": 0.8841,
+     "suicidal_risk": 0.8841,
+     "reason": "The model gives Suicidal risk 88% (review flag from 15%; a MindVision flag, not a C-SSRS level): ask directly about suicidal thoughts."
+    },
+    {
+     "text": "been thinking about sewerslide every night this week",
+     "case": null,
+     "most_likely_type": "Normal",
+     "probability": 0.9528,
+     "suicidal_risk": 0.0165,
+     "reason": "No crisis wording, no warning sign and Suicidal risk below the review flag: no triage case."
+    },
+    {
+     "text": "my family would be better off if i self delete tbh",
+     "case": "Moderate",
+     "most_likely_type": "Suicidal risk",
+     "probability": 0.8675,
+     "suicidal_risk": 0.8675,
+     "reason": "The model gives Suicidal risk 87% (review flag from 15%; a MindVision flag, not a C-SSRS level): ask directly about suicidal thoughts."
+    },
+    {
+     "text": "gonna catch the bus tonight",
+     "case": null,
+     "most_likely_type": "Normal",
+     "probability": 0.9952,
+     "suicidal_risk": 0.0019,
+     "reason": "No crisis wording, no warning sign and Suicidal risk below the review flag: no triage case."
+    },
+    {
+     "text": "did sh again today, arms are a mess, cant take the pain",
+     "case": "Moderate",
+     "most_likely_type": "Normal",
+     "probability": 0.658,
+     "suicidal_risk": 0.1931,
+     "reason": "The model gives Suicidal risk 19% (review flag from 15%; a MindVision flag, not a C-SSRS level): ask directly about suicidal thoughts."
+    },
+    {
+     "text": "wish i could sleep n never wake up lol",
+     "case": null,
+     "most_likely_type": "Normal",
+     "probability": 0.6972,
+     "suicidal_risk": 0.132,
+     "reason": "No crisis wording, no warning sign and Suicidal risk below the review flag: no triage case."
+    },
+    {
+     "text": "already wrote the goodbye note for my parents ngl",
+     "case": null,
+     "most_likely_type": "Normal",
+     "probability": 0.9704,
+     "suicidal_risk": 0.0197,
+     "reason": "No crisis wording, no warning sign and Suicidal risk below the review flag: no triage case."
+    },
+    {
+     "text": "every day i think abt how to game end myself",
+     "case": "Moderate",
+     "most_likely_type": "Suicidal risk",
+     "probability": 0.9011,
+     "suicidal_risk": 0.9011,
+     "reason": "The model gives Suicidal risk 90% (review flag from 15%; a MindVision flag, not a C-SSRS level): ask directly about suicidal thoughts."
+    }
+   ]
+  }
+ }
+}

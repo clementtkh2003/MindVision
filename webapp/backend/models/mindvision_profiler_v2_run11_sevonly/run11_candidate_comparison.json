@@ -1,0 +1,164 @@
+{
+  "candidate": "mindvision_profiler_v2_run11_sevonly",
+  "candidate_heads": "severity",
+  "candidate_severity_weights": [
+    0.5519000291824341,
+    1.9289000034332275,
+    0.6717000007629395,
+    1.4033000469207764
+  ],
+  "candidate_max_len": 128,
+  "deployed": "run 6 (its severity output; type output run 6 for both)",
+  "severity_posts": 1661,
+  "severity_macro_f1": {
+    "deployed": 0.5271,
+    "candidate": 0.4963,
+    "difference": -0.0308,
+    "difference_ci": [
+      -0.0717,
+      0.0114
+    ]
+  },
+  "severity_accuracy": {
+    "deployed": 0.6442,
+    "candidate": 0.599,
+    "difference": -0.0452,
+    "difference_ci": [
+      -0.0674,
+      -0.0247
+    ]
+  },
+  "head_cases_expert_moderate_or_severe": {
+    "deployed": 0.6027,
+    "candidate": 0.6381,
+    "posts": 876
+  },
+  "head_cases_expert_severe": {
+    "deployed": 0.5508,
+    "candidate": 0.6102,
+    "posts": 118
+  },
+  "cases_on_expert_minimal_posts": {
+    "deployed": 0.2526,
+    "candidate": 0.2937,
+    "posts": 756
+  },
+  "checks": {
+    "1 severity macro-F1 better": false,
+    "2 severity accuracy not worse": false,
+    "3 head cases (Moderate/Severe) within 1 point": true,
+    "4 head cases (Severe) not lower": true
+  },
+  "keep_candidate": false,
+  "f1_per_level": {
+    "deployed": {
+      "Minimal": 0.6567,
+      "Mild": 0.2985,
+      "Moderate": 0.6777,
+      "Severe": 0.4755
+    },
+    "candidate": {
+      "Minimal": 0.6345,
+      "Mild": 0.3385,
+      "Moderate": 0.6383,
+      "Severe": 0.3741
+    }
+  },
+  "recall_per_level": {
+    "deployed": {
+      "Minimal": 0.582,
+      "Mild": 0.3448,
+      "Moderate": 0.7282,
+      "Severe": 0.5763
+    },
+    "candidate": {
+      "Minimal": 0.5384,
+      "Mild": 0.3793,
+      "Moderate": 0.6623,
+      "Severe": 0.6356
+    }
+  },
+  "predicted_share": {
+    "deployed": {
+      "Minimal": 0.3516,
+      "Mild": 0.0229,
+      "Moderate": 0.5244,
+      "Severe": 0.1011
+    },
+    "candidate": {
+      "Minimal": 0.3173,
+      "Mild": 0.0217,
+      "Moderate": 0.4907,
+      "Severe": 0.1704
+    }
+  },
+  "by_length": {
+    "<=126 tokens": {
+      "macro_f1": {
+        "deployed": 0.5378,
+        "candidate": 0.5003,
+        "posts": 966
+      },
+      "accuracy": {
+        "deployed": 0.6687,
+        "candidate": 0.6387,
+        "posts": 966
+      }
+    },
+    "127-254 tokens": {
+      "macro_f1": {
+        "deployed": 0.414,
+        "candidate": 0.4077,
+        "posts": 384
+      },
+      "accuracy": {
+        "deployed": 0.6406,
+        "candidate": 0.5781,
+        "posts": 384
+      }
+    },
+    ">254 tokens": {
+      "macro_f1": {
+        "deployed": 0.3274,
+        "candidate": 0.2957,
+        "posts": 311
+      },
+      "accuracy": {
+        "deployed": 0.5723,
+        "candidate": 0.5016,
+        "posts": 311
+      }
+    }
+  },
+  "by_source": {
+    "DepSeverity": {
+      "macro_f1": {
+        "deployed": 0.3933,
+        "candidate": 0.3609,
+        "posts": 228
+      },
+      "accuracy": {
+        "deployed": 0.7675,
+        "candidate": 0.7763,
+        "posts": 228
+      }
+    },
+    "DepSign:dev": {
+      "macro_f1": {
+        "deployed": 0.4372,
+        "candidate": 0.3917,
+        "posts": 1433
+      },
+      "accuracy": {
+        "deployed": 0.6246,
+        "candidate": 0.5708,
+        "posts": 1433
+      }
+    }
+  },
+  "seconds_per_text": {
+    "deployed": 0.1782,
+    "candidate_alone": 0.1342,
+    "note": "cached, not timed back to back; in the app run 11 runs in addition to run 6"
+  }
+}

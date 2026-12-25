@@ -1,0 +1,56 @@
+Short answers to likely questions, with the place in the code that proves each one.
+
+### Accounts and security
+
+| Question | Answer | Where |
+|---|---|---|
+| Where does the program start? | At the last block of `app.py`, which starts the alert worker and the server | `app.py` |
+| How does the system know who is signed in? | A signed session cookie holds the user's number. The account is checked in the database on every request | `_validate_current_user_account` |
+| How are passwords stored? | Only as a PBKDF2-SHA256 hash, which cannot be turned back into the password | `register`, `change_password` |
+| What stops password guessing? | 5 wrong tries for one account, or 20 from one address, block sign-in for up to 15 minutes | `_login_blocked_seconds` |
+| What stops a client from opening another client's record? | Every route that takes a client number checks who is asking | `check_client_access`, `_is_own_client_record` |
+| How is private text protected? | It is encrypted with AES-256-GCM before it is saved | `encrypt_text`, `decrypt_text` |
+| What stops SQL injection? | Values are always sent separately from the SQL text (`%s`), never pasted into it | `get_db` and every route |
+| Can the admin see who opened a record? | Yes. Each visit by a counselor or admin is written down and shown under Record access. Nobody can change or delete the list | `log_record_access`, `admin_access.html` |
+| What stops a script typed into a message or name? | Text is escaped before it is put on a page | `escapeHtml` |
+| What stops another website from acting for a signed-in user? | The browser does not send the session cookie with requests made by other sites (`SameSite=Lax`) | `app.py` |
+
+### The AI
+
+| Question | Answer | Where |
+|---|---|---|
+| Where is the AI model loaded? | Once, when the server starts | `RiskAnalyzer._load_model` |
+| How does a text become probabilities? | It is cleaned, cut into windows of 256 tokens, read by DistilBERT, and the results are averaged | `RiskAnalyzer.predict_types` |
+| Which rule opens a case for a journal? | Crisis wording gives Severe. A warning sign, or a Suicidal risk of 15% or more, gives Moderate | `triage_decision` |
+| Why 15%? | It had the best F2 score on the validation posts. F2 counts a missed person as worse than an unnecessary review | `choose_suicide_cutoff.py` |
+| Where are the crisis phrases? | In two files: the crisis list, and the warning signs of each type | `_CRISIS_PATTERNS`, `WORDING` |
+| Can the depression severity open a case? | No. It is read after the decision and only shown | `RiskAnalyzer.analyze_journal` |
+| What if the AI model cannot be loaded? | The wording check still works, so crisis wording still opens a case | `RiskAnalyzer._load_model` |
+| How good is the AI? | It names the right type for 80.45% of 2,394 held-out test posts, and for 75.05% of 17,688 posts collected by other researchers | `evaluate_profiler.py`, `validate_external.py` |
+| How was it trained? | On 20,074 labelled posts, three times over, in about three hours | `train_profiling_model.py`, `build_type_data.py` |
+
+### Triage and sessions
+
+| Question | Answer | Where |
+|---|---|---|
+| Who gets a new case? | The client's own counselor, then their last one, and otherwise the shared queue | `_route_counselor` |
+| What if two counselors press Accept together? | Only the first one succeeds, because the update works only while the case has no owner | `accept_client` |
+| What counts as a consultation? | A chat both wrote in, a video call both joined, or a session marked Completed | `case_consultation` |
+| Can Phase 2 be skipped? | No. The server refuses it without a consultation, a level, a confirmed type and notes | `validate_phase2_triage` |
+| What can lower a client's risk level? | Only a counselor or an admin, through Phase 2 or a re-classification | `validate_phase2_triage`, `reclassify_patient_risk` |
+| What stops two bookings at the same time? | The rows of both people are locked while the time is checked | `_check_appointment_conflict` |
+| Does the server see the video call? | No. It passes on only the set-up messages. Sound and picture go from browser to browser | `register_socketio_events._relay` |
+| What if nobody reacts to a Severe case? | It is alerted again after 30 minutes, 2, 6 and 24 hours, and then daily | `alert_waiting_cases` |
+| Where does a client find help in an emergency? | "Get help now" on every page, and two numbers on the login page | `openHelp`, `_help_line.html` |
+| What does a client see of their results? | Their questionnaire band in plain words. Never a risk level or an AI result | `questionnaire_message`, `journal_message` |
+
+### Changing something
+
+| To change | Open |
+|---|---|
+| The colours of every page | The top of `style.css` |
+| The side menu | `base.html` |
+| A table or column | `schema.sql`, and `NEW_COLUMNS` for a new column in an existing table |
+| The crisis contacts | `CRISIS_SUPPORT` |
+| How early the Join button opens | `session_timing` |
+| The phrases that open a case | `warning_wording.py` |

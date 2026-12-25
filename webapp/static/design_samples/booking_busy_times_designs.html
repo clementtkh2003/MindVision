@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Busy times when booking - design samples - MindVision</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+  :root { --primary:#B19CD9; --primary-strong:#8a6fbd; --primary-soft:#f5f1fc; --border:#ebe4f7; --border-strong:#d9cdef;
+          --text-main:#333; --text-muted:#666; --text-faint:#8a8a99;
+          --minimal-bg:#ecfdf5; --minimal:#047857; --mild-bg:#eff6ff; --mild:#1d4ed8;
+          --moderate-bg:#fffbeb; --moderate:#b45309; --severe-bg:#fef2f2; --severe:#b91c1c; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', system-ui, sans-serif; background: #fff; color: var(--text-main); padding: 28px 16px 80px; font-size: 15px; }
+  .wrap { max-width: 1100px; margin: 0 auto; }
+  h1 { font-size: 1.45rem; margin-bottom: 4px; }
+  .intro { color: var(--text-muted); margin-bottom: 28px; line-height: 1.55; max-width: 900px; }
+  .intro b { color: var(--text-main); }
+  .sample { margin-bottom: 60px; }
+  .lbl { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .tag { background: var(--primary-soft); color: var(--primary-strong); border: 1px solid var(--border); padding: 3px 11px; border-radius: 999px; font-weight: 650; font-size: 0.78rem; }
+  .lbl b { font-size: 1rem; }
+  .note { color: var(--text-muted); font-size: 0.84rem; margin: 0 0 14px; line-height: 1.5; max-width: 900px; }
+  .frame { background: #faf8fe; border: 1px solid var(--border); border-radius: 18px; padding: 20px; }
+  .card { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 16px 18px; box-shadow: 0 1px 2px rgba(80,56,128,.06); }
+  .card h3 { font-size: 1rem; display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .card h3 i { color: var(--primary-strong); }
+  .muted { color: var(--text-muted); font-size: 0.82rem; line-height: 1.5; }
+  .faint { color: var(--text-faint); font-size: 0.74rem; line-height: 1.45; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: none; border-radius: 10px; padding: 9px 14px; font: inherit; font-size: 0.84rem; font-weight: 600; cursor: pointer; background: var(--primary); color: #fff; white-space: nowrap; }
+  .btn.secondary { background: #fff; color: var(--primary-strong); border: 1px solid var(--border-strong); }
+  .btn.sm { padding: 6px 11px; font-size: 0.78rem; }
+  .btn[disabled] { opacity: .5; cursor: not-allowed; }
+  .btn.full { width: 100%; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 650; white-space: nowrap; background: var(--primary-soft); color: var(--primary-strong); }
+  .badge.minimal { background: var(--minimal-bg); color: var(--minimal); } .badge.mild { background: var(--mild-bg); color: var(--mild); }
+  .badge.moderate { background: var(--moderate-bg); color: var(--moderate); } .badge.severe { background: var(--severe-bg); color: var(--severe); }
+  .pros { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; font-size: 0.8rem; line-height: 1.45; }
+  .pros div { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px; }
+  .pros b { display: block; font-size: 0.74rem; text-transform: uppercase; letter-spacing: .05em; color: var(--text-faint); margin-bottom: 3px; }
+  @media (max-width: 760px) { .pros { grid-template-columns: 1fr; } }
+
+  .cols { display: grid; grid-template-columns: 1fr 300px; gap: 18px; align-items: start; }
+  @media (max-width: 860px) { .cols { grid-template-columns: 1fr; } }
+  .modal { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 18px; box-shadow: 0 18px 48px rgba(60,40,100,.12); max-width: 480px; }
+  .modal h3 { font-size: 1.05rem; margin-bottom: 8px; display: flex; justify-content: space-between; }
+  .fg { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+  .fg label { display: block; font-size: 0.76rem; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; }
+  .fg .in { border: 1px solid var(--border-strong); border-radius: 9px; padding: 8px 10px; font-size: 0.86rem; background: #fff; }
+  .fg .in.bad { border-color: var(--severe); background: var(--severe-bg); }
+  .meet { display: flex; gap: 6px; margin-bottom: 12px; }
+  .meet span { flex: 1; text-align: center; border: 1px solid var(--border-strong); border-radius: 9px; padding: 7px; font-size: 0.78rem; }
+  .meet span.on { border-color: var(--primary-strong); background: var(--primary-soft); color: var(--primary-strong); font-weight: 650; }
+  .tl { position: relative; height: 34px; background: var(--minimal-bg); border: 1px solid var(--border); border-radius: 8px; margin: 6px 0 4px; }
+  .tl .busy { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(135deg, #e5e1ee 0 6px, #f1eef6 6px 12px); border-left: 2px solid #b8b0c8; border-right: 2px solid #b8b0c8; font-size: 0.66rem; color: var(--text-muted); display: flex; align-items: center; justify-content: center; }
+  .tl .pick { position: absolute; top: -3px; bottom: -3px; border: 2px solid var(--severe); background: rgba(185,28,28,.12); border-radius: 5px; }
+  .tl-keys { display: flex; justify-content: space-between; font-size: 0.66rem; color: var(--text-faint); }
+  .warn { background: var(--severe-bg); color: var(--severe); border-radius: 8px; padding: 8px 10px; font-size: 0.78rem; margin: 8px 0; display: flex; gap: 6px; }
+  .ok { background: var(--minimal-bg); color: var(--minimal); border-radius: 8px; padding: 8px 10px; font-size: 0.78rem; margin: 8px 0; display: flex; gap: 6px; }
+  .slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 6px 0 12px; }
+  .slot { border: 1px solid var(--border-strong); border-radius: 8px; padding: 7px 4px; text-align: center; font-size: 0.78rem; background: #fff; }
+  .slot.busy { background: repeating-linear-gradient(135deg, #eeebf3 0 6px, #f6f4f9 6px 12px); color: var(--text-faint); text-decoration: line-through; border-style: dashed; }
+  .slot.busy small { display: block; text-decoration: none; font-size: 0.62rem; }
+  .slot.on { background: var(--primary-strong); color: #fff; border-color: var(--primary-strong); font-weight: 650; }
+  .daylist { list-style: none; font-size: 0.8rem; margin: 6px 0; }
+  .daylist li { display: flex; justify-content: space-between; padding: 6px 2px; border-bottom: 1px dashed var(--border); }
+  .spec { border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; font-size: 0.82rem; }
+  .spec .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>Showing when the counselor is busy, before the client books</h1>
+  <p class="intro">Today a clash is found only after <b>Send request</b>. In every design the dialog loads the counselor's taken times for the chosen
+  date (agreed sessions and requests still waiting, as the server's clash check counts them) and shows them as <b>Booked</b>, with no client names.
+  The client's own other sessions block too. "Find a specialist" marks each counselor as free or booked at the chosen time (right).
+  The server's check stays, for two clients booking at once.</p>
+
+  <section class="sample">
+    <div class="lbl"><span class="tag">Design A</span><b>Day timeline under the time</b></div>
+    <p class="note">Free time input as now, with a bar of the counselor’s day below it. A chosen time that overlaps is outlined in red, the request button turns off and the next free time is named.</p>
+    <div class="frame">
+      <div class="cols">
+      <div class="modal">
+        <h3>Book a session <i class="ti ti-x" style="color:var(--text-faint)"></i></h3>
+        <p class="muted">Request a session with your counselor, <b>Dr. Sarah Smith</b>. It is confirmed once they accept.</p>
+        <div class="fg"><div><label>Date</label><div class="in">Wed, 23 Dec 2026</div></div><div><label>Time</label><div class="in bad">14:30</div></div></div>
+        <div class="muted" style="font-weight:600;">Dr. Smith's day (08:00–20:00)</div>
+        <div class="tl"><div class="busy" style="left:16.67%;width:6.94%">Booked</div><div class="busy" style="left:50.00%;width:6.94%">Booked</div><div class="busy" style="left:58.33%;width:6.94%">Booked</div><div class="pick" style="left:54.17%;width:6.94%"></div></div><div class="tl-keys"><span>08</span><span>10</span><span>12</span><span>14</span><span>16</span><span>18</span><span>20</span></div>
+        <div class="warn"><i class="ti ti-alert-circle"></i>14:30–15:20 overlaps a booked time. Free from 15:50.</div>
+        <div class="meet"><span class="on"><i class="ti ti-video"></i> Video call</span><span><i class="ti ti-message-circle"></i> Chat</span><span><i class="ti ti-building"></i> In person</span></div>
+        <button class="btn full" disabled><i class="ti ti-send"></i>Send request</button>
+      </div>
+      <div class="card">
+        <h3><i class="ti ti-user-search"></i>Find a specialist</h3>
+        <div class="muted" style="margin-bottom:8px;">Wed 23 Dec · 14:30</div>
+        <div class="spec"><div class="top"><b>Dr. Sarah Smith</b><span class="badge severe">Booked then</span></div><div class="faint">Free from 15:50</div></div>
+        <div class="spec"><div class="top"><b>Dr. Aiman Rahman</b><span class="badge minimal">Free then</span></div><div class="faint">Booked 09:00–09:50</div></div>
+      </div>
+      </div>
+      <div class="pros"><div><b>Good</b>Any time can still be typed; the whole day is visible at a glance.</div><div><b>Cost</b>The bar is small on a phone, and a short gap between bookings is hard to aim at.</div></div>
+    </div>
+  </section>
+
+  <section class="sample">
+    <div class="lbl"><span class="tag">Design B</span><b>Pick a free start time</b></div>
+    <p class="note">The time box becomes buttons every 30 minutes (09:00–17:30). Times that would overlap a booking are struck out and cannot be picked.</p>
+    <div class="frame">
+      <div class="cols">
+      <div class="modal">
+        <h3>Book a session <i class="ti ti-x" style="color:var(--text-faint)"></i></h3>
+        <p class="muted">Request a session with your counselor, <b>Dr. Sarah Smith</b>. It is confirmed once they accept.</p>
+        <div class="fg" style="grid-template-columns:1fr;"><div><label>Date</label><div class="in">Wed, 23 Dec 2026</div></div></div>
+        <div class="muted" style="font-weight:600;">Choose a start time (50-minute session)</div>
+        <div class="slots"><div class="slot ">09:00</div><div class="slot busy">09:30<small>booked</small></div><div class="slot busy">10:00<small>booked</small></div><div class="slot busy">10:30<small>booked</small></div><div class="slot on">11:00</div><div class="slot ">11:30</div><div class="slot ">12:00</div><div class="slot ">12:30</div><div class="slot ">13:00</div><div class="slot busy">13:30<small>booked</small></div><div class="slot busy">14:00<small>booked</small></div><div class="slot busy">14:30<small>booked</small></div><div class="slot busy">15:00<small>booked</small></div><div class="slot busy">15:30<small>booked</small></div><div class="slot ">16:00</div><div class="slot ">16:30</div><div class="slot ">17:00</div><div class="slot ">17:30</div></div>
+        <div class="meet"><span class="on"><i class="ti ti-video"></i> Video call</span><span><i class="ti ti-message-circle"></i> Chat</span><span><i class="ti ti-building"></i> In person</span></div>
+        <button class="btn full" ><i class="ti ti-send"></i>Request 11:00</button>
+      </div>
+      <div class="card">
+        <h3><i class="ti ti-user-search"></i>Find a specialist</h3>
+        <div class="muted" style="margin-bottom:8px;">Wed 23 Dec · 14:30</div>
+        <div class="spec"><div class="top"><b>Dr. Sarah Smith</b><span class="badge severe">Booked then</span></div><div class="faint">Free from 15:50</div></div>
+        <div class="spec"><div class="top"><b>Dr. Aiman Rahman</b><span class="badge minimal">Free then</span></div><div class="faint">Booked 09:00–09:50</div></div>
+      </div>
+      </div>
+      <div class="pros"><div><b>Good</b>Impossible to pick a busy time; the easiest on a phone.</div><div><b>Cost</b>Only half-hour starts and fixed hours (the server allows any time today; it would stay that way for counselors arranging sessions).</div></div>
+    </div>
+  </section>
+
+  <section class="sample">
+    <div class="lbl"><span class="tag">Design C</span><b>List of booked times</b></div>
+    <p class="note">Time input as now, with the counselor’s booked times for that date listed under it and a green or red line for the chosen time.</p>
+    <div class="frame">
+      <div class="cols">
+      <div class="modal">
+        <h3>Book a session <i class="ti ti-x" style="color:var(--text-faint)"></i></h3>
+        <p class="muted">Request a session with your counselor, <b>Dr. Sarah Smith</b>. It is confirmed once they accept.</p>
+        <div class="fg"><div><label>Date</label><div class="in">Wed, 23 Dec 2026</div></div><div><label>Time</label><div class="in">11:00</div></div></div>
+        <div class="muted" style="font-weight:600;">Already booked that day</div>
+        <ul class="daylist"><li><span>10:00 – 10:50</span><span class="faint">booked</span></li><li><span>14:00 – 14:50</span><span class="faint">booked</span></li><li><span>15:00 – 15:50</span><span class="faint">booked</span></li></ul>
+        <div class="ok"><i class="ti ti-circle-check"></i>11:00–11:50 is free.</div>
+        <div class="meet"><span class="on"><i class="ti ti-video"></i> Video call</span><span><i class="ti ti-message-circle"></i> Chat</span><span><i class="ti ti-building"></i> In person</span></div>
+        <button class="btn full" ><i class="ti ti-send"></i>Send request</button>
+      </div>
+      <div class="card">
+        <h3><i class="ti ti-user-search"></i>Find a specialist</h3>
+        <div class="muted" style="margin-bottom:8px;">Wed 23 Dec · 14:30</div>
+        <div class="spec"><div class="top"><b>Dr. Sarah Smith</b><span class="badge severe">Booked then</span></div><div class="faint">Free from 15:50</div></div>
+        <div class="spec"><div class="top"><b>Dr. Aiman Rahman</b><span class="badge minimal">Free then</span></div><div class="faint">Booked 09:00–09:50</div></div>
+      </div>
+      </div>
+      <div class="pros"><div><b>Good</b>Smallest change; exact times in words.</div><div><b>Cost</b>The client works out the gaps themselves from a list.</div></div>
+    </div>
+  </section>
+
+</div>
+</body>
+</html>

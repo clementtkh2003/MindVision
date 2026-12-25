@@ -3,7 +3,7 @@ import time
 import queue
 import threading
 import logging
-from datetime import datetime
+from datetime import datetime, timedelta, date as date_cls
 from functools import wraps
 from contextlib import contextmanager
 from collections import deque
@@ -33,6 +33,8 @@ TEXT_FIELDS = {
     'resolution', 'severity', 'incident_status', 'duration_text',
     'specialization', 'qualification', 'license_number', 'bio',
     'code', 'confirm_password', 'reason',
+    'start_date', 'end_date', 'note',
+    'warning_signs', 'own_coping', 'distractions', 'support_people', 'professionals', 'safer_surroundings',
 }
 
 
@@ -314,18 +316,159 @@ UPCOMING_SESSION_SQL = """
 """
 
 
+# How a session is held (Appointment.appoint_type; chosen when it is booked or arranged, since 20 Dec 2026).
+# Sessions booked before that have no type and are shown as video calls, the system's online default.
+MEETING_TYPES = ('Video call', 'Chat', 'In person')
+DEFAULT_MEETING_TYPE = 'Video call'
+# The join button turns on this long before the start and stays on until the session ends
+JOIN_OPENS_BEFORE = timedelta(minutes=10)
+_DEFAULT_SESSION_LENGTH = timedelta(minutes=50)
+
+
+def _as_timedelta(value):
+    """PyMySQL returns TIME columns as timedelta; accept 'HH:MM[:SS]' strings too."""
+    if isinstance(value, timedelta):
+        return value
+    if isinstance(value, str) and value:
+        parts = [int(x) for x in value.split(':')]
+        return timedelta(hours=parts[0], minutes=parts[1], seconds=parts[2] if len(parts) > 2 else 0)
+    return None
+
+
+def day_text(value):
+    """A date or datetime as '5 Jan 2027'."""
+    return f'{value.day} {value:%b %Y}'
+
+
+def time_str(value):
+    """A TIME value as 'HH:MM:SS' (str() of PyMySQL's timedelta gives '9:00:00', so a page cutting it to 5 characters showed '9:00:')."""
+    td = _as_timedelta(value)
+    if td is None:
+        return None
+    total = int(td.total_seconds())
+    return f'{total // 3600:02d}:{total % 3600 // 60:02d}:{total % 60:02d}'
+
+
+def session_timing(row, now=None):
+    """
+    Adds to an appointment row (raw DB values): meeting_type, upcoming (agreed and not ended yet),
+    join_open (from JOIN_OPENS_BEFORE before the start until the end) and join_opens_at ('YYYY-MM-DD HH:MM').
+    Only agreed sessions ('Scheduled', 'Confirmed') can be joined. The video room itself is not limited to
+    these times (check_consultation_access); the window only decides when the pages show the button.
+    """
+    kind = row.get('appoint_type')
+    row['meeting_type'] = kind if kind in MEETING_TYPES else DEFAULT_MEETING_TYPE
+    row['upcoming'] = row['join_open'] = False
+    row['join_opens_at'] = None
+    day, start = row.get('appoint_date'), _as_timedelta(row.get('appoint_start_time'))
+    if row.get('appoint_status') not in ('Scheduled', 'Confirmed') or start is None:
+        return row
+    if isinstance(day, str):
+        day = datetime.strptime(day[:10], '%Y-%m-%d').date()
+    if not isinstance(day, date_cls):
+        return row
+    begins = datetime.combine(day, datetime.min.time()) + start
+    end = _as_timedelta(row.get('appoint_end_time'))
+    ends = datetime.combine(day, datetime.min.time()) + end if end is not None else begins + _DEFAULT_SESSION_LENGTH
+    opens = begins - JOIN_OPENS_BEFORE
+    now = now or datetime.now()
+    row['upcoming'] = now < ends
+    row['join_open'] = opens <= now < ends
+    row['join_opens_at'] = opens.strftime('%Y-%m-%d %H:%M')
+    return row
+
+
 # Triage cases that have ended and no longer link a counselor to the client:
 # 'Archived' (closed by the counselor) and 'Transferred' (the client changed counselor).
 CLOSED_TRIAGE_SQL = "('Archived', 'Transferred')"
 CLOSED_TRIAGE_STATUSES = ('Archived', 'Transferred')
 
 
+# Crisis contacts in Malaysia. Shown straight after a flagged result and, since 25 Dec 2026, open to every client at
+# any time (app.py gives them to every page). Hours checked on 25 Dec 2026.
+CRISIS_SUPPORT = {
+    'title': 'You do not have to face this alone',
+    'message': ('If you are thinking about harming yourself or feel unsafe right now, '
+                'please contact one of these services or someone you trust.'),
+    'contacts': [
+        {'name': 'Emergency services', 'number': '999', 'hours': 'Immediate danger'},
+        {'name': 'Befrienders Kuala Lumpur', 'number': '03-7627 2929', 'hours': '24 hours, every day'},
+        {'name': 'Talian HEAL (Ministry of Health)', 'number': '15555', 'hours': '8 am to midnight, every day'},
+    ],
+}
+
+
+# Limits a query on a counselor_id column to counselors who can sign in
+ACTIVE_COUNSELOR_SQL = """counselor_id IN (
+            SELECT ac.counselor_id FROM Counselor ac JOIN User au ON au.user_id = ac.user_id
+            WHERE IFNULL(au.user_account_status, 'Active') = 'Active')"""
+
+
+def counselor_is_active(cur, counselor_id):
+    """False for a suspended or deactivated counselor account."""
+    cur.execute("""
+        SELECT 1 FROM Counselor c JOIN User u ON u.user_id = c.user_id
+        WHERE c.counselor_id = %s AND IFNULL(u.user_account_status, 'Active') = 'Active'
+    """, (counselor_id,))
+    return cur.fetchone() is not None
+
+
+def counselor_leave(cur, counselor_id, day=None):
+    """The leave that covers this day (today by default) as {'leave_start_date', 'leave_end_date'}, else None."""
+    cur.execute("""
+        SELECT leave_start_date, leave_end_date FROM CounselorLeave
+        WHERE counselor_id = %s AND COALESCE(CAST(%s AS DATE), CURDATE()) BETWEEN leave_start_date AND leave_end_date
+        ORDER BY leave_end_date DESC LIMIT 1
+    """, (counselor_id, day))
+    return cur.fetchone()
+
+
+def counselors_to_alert(cur, client_id=None, exclude_counselor_id=None):
+    """
+    Counselors who can take a case from the shared intake queue today: active account, available, not on leave,
+    and not one this client has left (that counselor cannot see or accept the case).
+    Returns rows with counselor_id and user_id.
+    """
+    cur.execute("""
+        SELECT c.counselor_id, u.user_id
+        FROM Counselor c JOIN User u ON u.user_id = c.user_id
+        WHERE c.counselor_availability_status = 'Available'
+          AND IFNULL(u.user_account_status, 'Active') = 'Active'
+          AND c.counselor_id <> COALESCE(%s, 0)
+          AND NOT EXISTS (SELECT 1 FROM CounselorLeave lv
+                          WHERE lv.counselor_id = c.counselor_id
+                            AND CURDATE() BETWEEN lv.leave_start_date AND lv.leave_end_date)
+          AND NOT EXISTS (SELECT 1 FROM TriageRecord tx
+                          WHERE tx.client_id = %s AND tx.counselor_id = c.counselor_id
+                            AND tx.triage_status = 'Transferred')
+        ORDER BY c.counselor_id
+    """, (exclude_counselor_id, client_id))
+    return cur.fetchall()
+
+
+def admins_to_alert(cur):
+    """User ids of the administrators who can sign in."""
+    cur.execute("""SELECT user_id FROM User
+                   WHERE user_role = 'Admin' AND IFNULL(user_account_status, 'Active') = 'Active' ORDER BY user_id""")
+    return [row['user_id'] for row in cur.fetchall()]
+
+
+def notify(cur, user_id, title, message, kind, appointment_id=None):
+    """Adds one in-app notification. Notifications are stored unencrypted: level only, never the type or a reason."""
+    cur.execute("""
+        INSERT INTO Notification (user_id, appointment_id, notification_title, notification_message, notification_type)
+        VALUES (%s, %s, %s, %s, %s)
+    """, (user_id, appointment_id, title, message, kind))
+
+
 def resolve_assigned_counselor(cur, client_id):
-    """The client's current counselor: next agreed or invited session, else the owner of an open (not closed) case."""
+    """The client's current counselor: next agreed or invited session, else the owner of an open (not closed) case.
+    Only counselors with an active account count: a suspended one cannot see an alert or answer a message."""
     cur.execute(f"""
         SELECT counselor_id FROM Appointment
         WHERE client_id = %s AND appoint_status IN ('Scheduled', 'Pending Client', 'Confirmed')
           AND {UPCOMING_SESSION_SQL}
+          AND {ACTIVE_COUNSELOR_SQL}
         ORDER BY appoint_date ASC, appoint_start_time ASC LIMIT 1
     """, (client_id,))
     app_couns = cur.fetchone()
@@ -335,6 +478,7 @@ def resolve_assigned_counselor(cur, client_id):
     cur.execute(f"""
         SELECT counselor_id FROM TriageRecord
         WHERE client_id = %s AND counselor_id IS NOT NULL AND triage_status NOT IN {CLOSED_TRIAGE_SQL}
+          AND {ACTIVE_COUNSELOR_SQL}
         ORDER BY triage_id DESC LIMIT 1
     """, (client_id,))
     triage_couns = cur.fetchone()
@@ -460,6 +604,16 @@ def journal_message(counselor_notified, has_counselor):
     return 'Thank you for writing. Your entry has been saved.'
 
 
+def client_background(cur, client_id):
+    """The client's background answers as risk_analyzer.analyze_journal takes them (only for the depression
+    severity's "with background" reading, backend/background_context.py)."""
+    cur.execute("""SELECT client_age_group, client_gender, client_employment_status
+                   FROM Client WHERE client_id = %s""", (client_id,))
+    row = cur.fetchone() or {}
+    return {'age_group': row.get('client_age_group'), 'gender': row.get('client_gender'),
+            'employment_status': row.get('client_employment_status')}
+
+
 def latest_checkins(cur, client_id):
     """Latest PHQ-9, GAD-7 and DASS-21 (3 subscales) result for the client, in plain words (dashboard card)."""
     cur.execute("""
@@ -477,25 +631,8 @@ def latest_checkins(cur, client_id):
     return [latest[t] for t in order if t in latest]
 
 
-def recent_questionnaire_rows(cur, client_id, as_of=None, days=14):
-    """Questionnaire results from the `days` days before `as_of` (default now) as rows for the standards
-    engine ([{'scale': 'PHQ-9', 'score': 16, 'date': datetime}]); each scale's own recall period is applied there."""
-    as_of = as_of or datetime.now()
-    cur.execute("""
-        SELECT ca_type, ca_total_score, ca_subscale_scores, ca_submitted_at FROM ClinicalAssessment
-        WHERE client_id = %s AND ca_status = 'Completed' AND ca_type IN ('PHQ-9', 'GAD-7', 'DASS-21')
-          AND ca_submitted_at BETWEEN %s - INTERVAL %s DAY AND %s
-        ORDER BY ca_submitted_at DESC
-    """, (client_id, as_of, days, as_of))
-    rows = []
-    for row in cur.fetchall():
-        for scale, score in expand_questionnaire(row['ca_type'], row['ca_total_score'], row.get('ca_subscale_scores')):
-            rows.append({'scale': scale, 'score': score, 'date': row['ca_submitted_at']})
-    return rows
-
-
 def log_triage_event(cur, client_id, triage_id, action, actor_user_id=None,
-                     from_level=None, to_level=None, notes=None, vital_notes=None):
+                     from_level=None, to_level=None, notes=None, vital_notes=None, confirmed_type=None):
     """
     Adds one entry to the client's triage timeline (TriageHistory): who did what, the levels
     before and after, and the notes they wrote. Notes are encrypted like all clinical text.
@@ -503,10 +640,125 @@ def log_triage_event(cur, client_id, triage_id, action, actor_user_id=None,
     """
     cur.execute("""
         INSERT INTO TriageHistory (client_id, triage_id, history_action, history_actor_id,
-                                   history_from_level, history_to_level, history_notes, history_vital_notes)
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                                   history_from_level, history_to_level, history_notes, history_vital_notes,
+                                   history_confirmed_type)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
     """, (client_id, triage_id, action, actor_user_id, from_level, to_level,
-          encrypt_text(notes) if notes else None, encrypt_text(vital_notes) if vital_notes else None))
+          encrypt_text(notes) if notes else None, encrypt_text(vital_notes) if vital_notes else None,
+          encrypt_text(confirmed_type) if confirmed_type else None))
+
+
+def release_counselor_clients(cur, counselor_id, actor_user_id):
+    """
+    An admin suspended or deactivated this counselor. Their cases still in Phase 1 go back to the shared intake
+    queue (keeping their notes and level) and their sessions that have not started are cancelled, so no client
+    waits for someone who cannot sign in. Validated cases stay on record; a new result for those clients is routed
+    to the shared queue, because only active counselors are routed to (resolve_assigned_counselor).
+    Returns {'cases': n, 'sessions': n}.
+    """
+    cur.execute("""
+        SELECT t.triage_id, t.client_id, t.triage_priority
+        FROM TriageRecord t
+        WHERE t.counselor_id = %s AND t.triage_status IN ('Pending', 'Pending Validation', 'Accepted')
+        FOR UPDATE
+    """, (counselor_id,))
+    cases = cur.fetchall()
+    for case in cases:
+        cur.execute("""
+            UPDATE TriageRecord SET counselor_id = NULL, triage_status = 'Pending Validation', triage_reviewed_at = NOW()
+            WHERE triage_id = %s
+        """, (case['triage_id'],))
+        log_triage_event(cur, case['client_id'], case['triage_id'], 'Counselor changed', actor_user_id,
+                         to_level=case['triage_priority'],
+                         notes="The counselor's account is no longer active; the case is back in the shared Phase 1 queue.")
+
+    cur.execute("""
+        SELECT a.appoint_id, a.appoint_date, c.user_id
+        FROM Appointment a JOIN Client c ON c.client_id = a.client_id
+        WHERE a.counselor_id = %s AND a.appoint_status IN ('Pending Counselor', 'Pending Client', 'Scheduled', 'Confirmed')
+          AND (a.appoint_date IS NULL OR TIMESTAMP(a.appoint_date, COALESCE(a.appoint_start_time, '00:00:00')) > NOW())
+        FOR UPDATE
+    """, (counselor_id,))
+    sessions = cur.fetchall()
+    for s in sessions:
+        cur.execute("UPDATE Appointment SET appoint_status = 'Cancelled' WHERE appoint_id = %s", (s['appoint_id'],))
+        cur.execute("""
+            INSERT INTO Notification (user_id, appointment_id, notification_title, notification_message, notification_type)
+            VALUES (%s, %s, 'Appointment Cancelled', %s, 'Appointment')
+        """, (s['user_id'], s['appoint_id'],
+              f"Your counselor is no longer available, so the session on {s['appoint_date'] or 'the requested date'} "
+              "was cancelled. Please book a session with another counselor."))
+
+    if cases:
+        for row in counselors_to_alert(cur, exclude_counselor_id=counselor_id):
+            notify(cur, row['user_id'], 'Cases waiting in the intake queue',
+                   f"{len(cases)} case(s) from a counselor who is no longer available are waiting "
+                   "in the Phase 1 intake queue.", 'Triage')
+    return {'cases': len(cases), 'sessions': len(sessions)}
+
+
+# What counts as consulting the client before Phase 2 validation (case_consultation), in the words the pages show
+CONSULTATION_RULE = ('a chat in which you and the client have both written, a video call you both joined, '
+                     'or a session marked Completed')
+# Timeline entries after which a new consultation is needed: the case was assigned to the counselor
+# (opened for them, accepted, or given to a new counselor), its priority was raised, or it was last confirmed.
+_CONSULTATION_RESET_ACTIONS = ('Phase 1 opened', 'Accepted', 'Counselor changed', 'Phase 1 priority raised',
+                               'Phase 2 validated', 'Re-classified')
+
+
+def case_consultation(cur, triage_row):
+    """
+    Phase 2 validation needs a consultation between the client and the case's counselor, held after the
+    case was assigned to that counselor and after the case's latest raise, validation or re-classification.
+    Any one of these counts: a chat in which both have written, a video call both joined (logged by the
+    video room as a 'Video call' chat row), or a booked session the counselor marked Completed.
+    triage_row needs triage_id, client_id, counselor_id and triage_reviewed_at (used when the case has no
+    timeline entry). Returns {'consulted': bool, 'how': 'chat' | 'video call' | 'session' | None, 'since': datetime}.
+    """
+    counselor_id = triage_row.get('counselor_id')
+    result = {'consulted': False, 'how': None, 'since': None}
+    if not counselor_id or not triage_row.get('triage_id'):
+        return result
+    placeholders = ', '.join(['%s'] * len(_CONSULTATION_RESET_ACTIONS))
+    cur.execute(f"""
+        SELECT MAX(history_created_at) AS since FROM TriageHistory
+        WHERE triage_id = %s AND history_action IN ({placeholders})
+    """, (triage_row['triage_id'], *_CONSULTATION_RESET_ACTIONS))
+    row = cur.fetchone() or {}
+    since = row.get('since') or triage_row.get('triage_reviewed_at') or datetime(1970, 1, 1)
+    result['since'] = since
+
+    cur.execute("SELECT user_id FROM Client WHERE client_id = %s", (triage_row['client_id'],))
+    client = cur.fetchone()
+    if not client:
+        return result
+    cur.execute("""
+        SELECT COUNT(DISTINCT chat_role) AS sides FROM Chat
+        WHERE user_id = %s AND counselor_id = %s AND chat_sent_at >= %s
+          AND IFNULL(chat_type, 'Text') = 'Text' AND chat_role IN ('Client', 'Counselor')
+          AND (is_deleted IS NULL OR is_deleted = 0)
+    """, (client['user_id'], counselor_id, since))
+    if (cur.fetchone() or {}).get('sides', 0) >= 2:
+        result.update(consulted=True, how='chat')
+        return result
+    cur.execute("""
+        SELECT 1 FROM Chat
+        WHERE user_id = %s AND counselor_id = %s AND chat_type = 'Video call' AND chat_sent_at >= %s
+        LIMIT 1
+    """, (client['user_id'], counselor_id, since))
+    if cur.fetchone():
+        result.update(consulted=True, how='video call')
+        return result
+    # A session counts if it ended after `since` (one under way when the case was raised still counts)
+    cur.execute("""
+        SELECT 1 FROM Appointment
+        WHERE client_id = %s AND counselor_id = %s AND appoint_status = 'Completed' AND appoint_date IS NOT NULL
+          AND TIMESTAMP(appoint_date, COALESCE(appoint_end_time, ADDTIME(appoint_start_time, '00:50:00'), '23:59:59')) >= %s
+        LIMIT 1
+    """, (triage_row['client_id'], counselor_id, since))
+    if cur.fetchone():
+        result.update(consulted=True, how='session')
+    return result
 
 
 def client_left_counselor(cur, client_id, counselor_id):
@@ -626,6 +878,42 @@ def check_client_access(client_id, allow_unassigned_intake=False):
     return False
 
 
+# Opening a record again within this time counts as the same visit
+RECORD_VISIT_MINUTES = 30
+
+
+def log_record_access(client_id):
+    """
+    Records in RecordAccessLog that the signed-in counselor or administrator opened this client's record: who, on what
+    basis, and when the visit began and was last active. The record page and every list on it call this; within
+    RECORD_VISIT_MINUTES they are one visit, so a page that loads five lists makes one entry. Clients reading their own
+    record are not logged, and neither is the triage queue, which lists cases without opening one. A failure is written
+    to the server log and does not close the record to someone helping a client.
+    """
+    role = (session.get('role') or '').lower()
+    if role not in ('counselor', 'admin') or not client_id:
+        return
+    basis = ('Administrator' if role == 'admin'
+             else 'Assigned counselor' if check_assigned_counselor_access(client_id)
+             else 'Reviewing an intake or request')
+    try:
+        with db_transaction() as (_, cur):
+            cur.execute("""
+                SELECT access_id FROM RecordAccessLog
+                WHERE client_id = %s AND user_id = %s AND access_basis = %s
+                  AND access_last_at >= NOW() - INTERVAL %s MINUTE
+                ORDER BY access_id DESC LIMIT 1
+            """, (client_id, session.get('user_id'), basis, RECORD_VISIT_MINUTES))
+            visit = cur.fetchone()
+            if visit:
+                cur.execute("UPDATE RecordAccessLog SET access_last_at = NOW() WHERE access_id = %s", (visit['access_id'],))
+            else:
+                cur.execute("INSERT INTO RecordAccessLog (client_id, user_id, access_basis) VALUES (%s, %s, %s)",
+                            (client_id, session.get('user_id'), basis))
+    except Exception as e:
+        logger.exception(f"Could not log access to the record of client_id={client_id}: {e}")
+
+
 def check_appointment_access(appoint_id):
     """
     Verifies that the authenticated user owns or is assigned to the appointment.
@@ -675,7 +963,7 @@ def perform_live_system_probe():
             conn.close()
             conn = None
 
-    # AI engine: 'Degraded' when the DistilBERT model is not loaded (keyword fallback mode)
+    # AI engine: 'Degraded' when the DistilBERT model is not loaded (only crisis and warning wording is checked)
     model_loaded = risk_analyzer_model.model is not None and risk_analyzer_model.tokenizer is not None
     ai_latency = None
     ai_status = 'Operational' if model_loaded else 'Degraded'

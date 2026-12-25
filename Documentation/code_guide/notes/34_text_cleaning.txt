@@ -1,0 +1,19 @@
+@file webapp/backend/text_cleaning.py
+@title Text cleaning
+@purpose Prepares a text for the AI model, in exactly the same way for training and for real journals.
+@about
+The model must judge the words, not the writing style. In the training data, posts about depression were written without contractions and with few full stops. Early versions of the model learned that shortcut ("an apostrophe means not depressed"). So the cleaning writes contractions out in full and removes punctuation.
+
+**Training and the live system must use the same cleaning.** That is why this small file is shared. If it changes, the model has to be trained again.
+@const _CONTRACTIONS
+The rules that turn "can't" into "cannot", "I've" into "I have", and so on.
+@fn _fix_mojibake
+Repairs letters that were damaged by a wrong text encoding.
+@fn straighten_quotes
+Turns curly apostrophes, which phones type, into straight ones.
+@fn expand_contractions
+Writes contractions out in full.
+@fn remove_punctuation
+Keeps only letters, digits and spaces.
+@fn clean_text
+Runs all the steps, and also removes web links and forum names.

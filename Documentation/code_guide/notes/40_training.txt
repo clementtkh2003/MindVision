@@ -1,0 +1,53 @@
+@file webapp/backend/train_profiling_model.py
+@title Training the AI model
+@purpose Teaches DistilBERT to recognise the types of issue from labelled posts.
+@about
+**What training means here.** DistilBERT already knows English. This script shows it about 20,000 labelled posts, three times over. After every 16 posts it adjusts the model a little, so that its answers move towards the labels.
+
+**Which version is kept.** After each pass (an *epoch*), the model is scored on posts it was not trained on (the validation set). The best version is saved. For a new candidate, the test set is left alone.
+
+**It can be stopped and continued.** The position is saved every 200 steps, and `--resume` continues from there. A run takes about three hours on this laptop.
+
+**One script, many experiments.** The options choose the data, the text length, which outputs to train and which *loss* (the measure of how wrong an answer is) to use. The deployed model is run 13: types only, 256 tokens.
+@group The model
+@fn Profiler.__init__
+Defines the model: DistilBERT, one shared layer, and an output for the type and one for the severity.
+@usedby Profiler.call TensorFlow, each time the model reads a batch of texts
+@fn Profiler.call
+How a text passes through those layers.
+@fn class_weights
+Gives rare types more weight, so the model does not simply favour the common ones.
+@group How wrong is an answer
+@fn masked_loss
+The normal loss. A post only counts for the output it has a label for.
+@fn corn_loss
+Another loss, for levels that have an order. Tried in run 14 and not kept.
+@fn corn_probabilities
+Turns the outputs of that loss back into ordinary probabilities.
+@fn severity_levels
+Reads one level from the severity probabilities.
+@fn symmetric_kl
+Measures how much two readings of the same text differ. Used by the R-Drop loss in run 15, which was not finished.
+@group Running it
+@fn encode
+Turns texts into token numbers of a fixed length.
+@fn predict
+Runs the model on many texts.
+@fn scores
+Accuracy and macro-F1 (the average score over all types, each counting equally).
+@fn merit
+The single number used to compare epochs.
+@fn save
+Writes the model folder: the encoder, `heads.npz`, the tokenizer and `labels.json`.
+@fn data_type_labels
+The list of types in the chosen data.
+@fn main
+Reads the options, trains, checks after every epoch and saves the best model.
+@fn main.log
+Writes a line to the screen and to `training_log.txt`.
+@fn main.severity_loss
+Picks the severity loss that was asked for.
+@fn main.train_step
+One training step: read 16 posts, compare with the labels, adjust the model.
+@fn main.checkpoint
+Saves the position so training can continue later.

@@ -25,7 +25,7 @@ def get_user_notifications():
                        notification_read_status, notification_sent_at
                 FROM Notification 
                 WHERE user_id = %s 
-                ORDER BY notification_sent_at DESC LIMIT 30
+                ORDER BY notification_sent_at DESC, notification_id DESC LIMIT 30
             """, (user_id,))
             notifications = []
             for r in cur.fetchall():

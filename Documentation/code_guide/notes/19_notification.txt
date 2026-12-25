@@ -1,0 +1,20 @@
+@file webapp/modules/notification_module.py
+@module 10
+@title Notifications
+@purpose The messages behind the bell at the top of each page.
+@about
+This module is for reading and managing notifications. Most notifications are *created* elsewhere, by the module where something happened (a new case, an accepted session, an incoming call).
+
+Notifications are stored as readable text, so they never contain the type of issue or anything the client wrote.
+@const VALID_NOTIFICATION_TYPES
+The kinds of notification that can be sent by hand.
+@fn get_user_notifications
+The signed-in person's 30 newest notifications.
+@fn send_notification
+A counselor or admin sends a notification. A counselor can only send one to their own clients.
+@fn mark_notification_read
+Marks one as read.
+@fn mark_all_notifications_read
+Marks all as read.
+@fn delete_notification
+Deletes one. Like the two above, it only works on the person's own notifications.

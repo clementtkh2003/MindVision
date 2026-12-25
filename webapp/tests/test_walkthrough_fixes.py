@@ -5,7 +5,8 @@
 2-4 API dates are local 'YYYY-MM-DD HH:MM:SS' (no RFC 822 'GMT' text).
 5-7 Questionnaire forms start unanswered and report server errors; a submitted journal hides "Resume draft".
 8  Clients are told "A counselor" was alerted (the alert may have gone to the shared intake queue).
-9  The client record offers only the actions the server allows (an unaccepted intake is read-only).
+9  The client record offers only the actions the server allows (an unaccepted intake is read-only; Phase 2
+   opens after a consultation and Re-classify only once the case is validated, 17 Dec 2026).
 10 The Phase 2 notes box starts empty; the automated Phase 1 notes are shown above it for reference.
 11 The progress-note form says the client can read the notes.
 12 The PHQ-9 alert gives the level and score only, never the words "suicidal ideation".
@@ -20,7 +21,7 @@ sys.stdout.reconfigure(encoding='utf-8')
 TEST_DB = 'mindvision_walkthrough_fixes_test'
 os.environ['DB_NAME'] = TEST_DB
 os.environ['MV_SKIP_EMAIL_VERIFICATION'] = '1'
-WEBAPP = r'D:\Project Development\MindVision\webapp'
+WEBAPP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, WEBAPP)
 os.chdir(WEBAPP)
 
@@ -70,6 +71,11 @@ try:
     # ---- 1. Recalculate never changes the level ----
     K.post('/api/assessments/phq9/1', json={'answers': [0] * 9})
     K.post('/api/assessments/dass21/1', json={'answers': [0] * 21})
+    # The demo case is in Phase 1: the seeded two-way chat is the consultation, so the counselor confirms it in
+    # Phase 2; re-classification works on the validated case
+    r = C.post('/api/triage/1/validate_phase2', json={'confirmed_type': 'Anxiety', 'validated_priority': 'Moderate',
+                                                       'vital_notes': 'HR 80', 'clinical_notes': 'Plan agreed'})
+    check('seeded demo case: Phase 2 after the seeded two-way chat', r.status_code == 200, r.get_json())
     C.post('/api/triage/reclassify/1', json={'risk_level': 'Severe', 'notes': 'Counselor judgement'})
     before = history_count(1)
     r = C.post('/api/ai/recalculate_profile/1').get_json()
@@ -82,7 +88,13 @@ try:
 
     K.post('/api/assessments/phq9/1', json={'answers': [3] * 9})       # raises to Severe at submission
     K.post('/api/assessments/phq9/1', json={'answers': [3] * 9})
-    C.post('/api/triage/reclassify/1', json={'risk_level': 'Mild', 'notes': 'Seen in session; improving'})
+    # The new results open a new Phase 1 case: the counselor consults again and confirms it in Phase 2
+    C.post('/api/chat/1', json={'message': 'I saw your new check-ins. Can we talk?'})
+    K.post('/api/chat/1', json={'message': 'Yes, I am managing.'})
+    new_tid = [x for x in C.get('/api/triage_list').get_json()['clients'] if x['client_id'] == 1][0]['triage_id']
+    r = C.post(f'/api/triage/{new_tid}/validate_phase2', json={'confirmed_type': 'Anxiety', 'validated_priority': 'Mild',
+                                                               'vital_notes': 'HR 78', 'clinical_notes': 'Seen in session; improving'})
+    check('the new case is validated after a new two-way chat', new_tid != 1 and r.status_code == 200, (new_tid, r.get_json()))
     before = history_count(1)
     r = C.post('/api/ai/recalculate_profile/1').get_json()
     check('recalculate with high scores suggests a higher level', r.get('longitudinal_risk_level') in ('Moderate', 'Severe'), r)
@@ -92,7 +104,6 @@ try:
     # ---- 2-4. Dates ----
     C.post('/api/chat/1', json={'message': 'Hello from the walkthrough test', 'counselor_id': 1})
     C.post('/api/progress/1', json={'goal': 'Sleep', 'milestone': 'Week 1', 'notes': 'Routine agreed'})
-    C.post('/api/triage/1/validate_phase2', json={'validated_priority': 'Mild', 'vital_notes': 'HR 80', 'clinical_notes': 'Plan agreed'})
     journals = C.get('/api/journals/1')
     chat = C.get('/api/chat/1')
     progress = C.get('/api/progress/1')
@@ -139,10 +150,19 @@ try:
 
     assert C.post(f'/api/accept_client/{xid}').status_code == 200
     page = C.get(f'/client/{xid}').get_data(as_text=True)
-    for label, marker in (('Validate Phase 2', 'onclick="openPhase2ModalDetail()"'), ('Re-classify', 'onclick="openReclassifyModal()"'),
-                          ('Recalculate', 'onclick="recalculateProfile()"'), ('chat box', 'id="chatBox"'),
+    for label, marker in (('Recalculate', 'onclick="recalculateProfile()"'), ('chat box', 'id="chatBox"'),
                           ('video link', f'href="/video_consult/{xid}"'), ('Add note', 'Add note</button>')):
         check(f'accepted case: {label} offered', marker in page)
+    check('accepted case before a consultation: Validate Phase 2 disabled, with the rule',
+          'onclick="openPhase2ModalDetail()"' not in page and 'Phase 2 validation opens after you consult the client' in page)
+    check('accepted case in Phase 1: no Re-classify (Phase 2 comes first)', 'onclick="openReclassifyModal()"' not in page)
+    C.post(f'/api/chat/{xid}', json={'message': 'Hello, I have read your journal.'})
+    X.post(f'/api/chat/{xid}', json={'message': 'Thank you.'})
+    page = C.get(f'/client/{xid}').get_data(as_text=True)
+    check('after a two-way chat: Validate Phase 2 offered', 'onclick="openPhase2ModalDetail()"' in page)
+    type_select = page.split('id="p2DetailConfirmedType"')[1].split('</select>')[0]
+    check('Phase 2 dialog asks for the confirmed type, unanswered, Normal + 8 issues',
+          'value="" selected disabled' in type_select and type_select.count('<option') == 10, type_select)
     check('accepted case: no read-only note', 'nobody has accepted yet' not in page)
     check('progress-note form says the client can read the notes', 'The client can read these notes' in page)
     dash = C.get('/counselor_dashboard').get_data(as_text=True)
@@ -152,7 +172,8 @@ try:
     A = app.test_client()
     assert A.post('/login', json={'email': 'admin@mindvision.com', 'password': 'admin123'}).status_code == 200
     page = A.get(f'/client/{xid}').get_data(as_text=True)
-    check('admin: Re-classify offered, chat not', 'onclick="openReclassifyModal()"' in page and 'id="chatBox"' not in page)
+    check('admin on a Phase 1 case: Validate Phase 2 offered (the counselor consulted), no Re-classify, no chat',
+          'onclick="openPhase2ModalDetail()"' in page and 'onclick="openReclassifyModal()"' not in page and 'id="chatBox"' not in page)
 
     # ---- 5-7. Client dashboard script ----
     dash = X.get('/client_dashboard').get_data(as_text=True)

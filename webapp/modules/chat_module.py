@@ -6,7 +6,7 @@ from flask_socketio import emit, join_room, leave_room, disconnect
 from modules.common import (
     get_db, login_required, roles_required, check_client_access,
     check_consultation_access, encrypt_text, decrypt_text,
-    _validate_current_user_account, resolve_assigned_counselor
+    _validate_current_user_account, resolve_assigned_counselor, log_record_access
 )
 
 logger = logging.getLogger('MindVision.Chat')
@@ -40,7 +40,7 @@ def _fetch_thread(cur, client_id, client_user_id):
     if not see_all:
         sql += " AND counselor_id = %s"
         params.append(counselor_id)
-    cur.execute(sql + " ORDER BY chat_sent_at ASC", params)
+    cur.execute(sql + " ORDER BY chat_sent_at ASC, chat_id ASC", params)
     messages = []
     for row in cur.fetchall():
         m_dict = dict(row)
@@ -152,7 +152,9 @@ def delete_chat_message(chat_id):
 def chat_endpoint(client_id):
     if not check_consultation_access(client_id):
         return jsonify({'error': 'Unauthorized: Consultation chat is strictly restricted to assigned counselors. You must accept this client case before accessing consultation chat.'}), 403
-        
+    if request.method == 'GET':
+        log_record_access(client_id)
+
     conn = get_db()
     try:
         with conn.cursor() as cur:
@@ -361,6 +363,7 @@ def register_socketio_events(socketio):
     # ------------------------------------------
     rtc_rooms = {}      # client_id -> {sid: role}
     rtc_sid_room = {}   # sid -> client_id
+    rtc_sid_counselor = {}  # sid -> counselor_id, for counselors in a room
 
     def _rtc_room(client_id):
         return f"video_{client_id}"
@@ -410,7 +413,8 @@ def register_socketio_events(socketio):
                         VALUES (%s, %s, %s, %s)
                     """, (target_user_id, 'Video consultation waiting',
                           f"Your {'counselor' if caller_role == 'Counselor' else 'client'} has started a secure video call. "
-                          f"Open /video_consult/{client_id} to join.", 'Consultation'))
+                          f"{'Open Messages' if caller_role == 'Counselor' else 'Open the client record'} and choose Video call to join.",
+                          'Consultation'))
             conn.commit()
         except Exception as e:
             conn.rollback()
@@ -418,8 +422,42 @@ def register_socketio_events(socketio):
         finally:
             conn.close()
 
+    def _log_video_call(client_id, counselor_id, joined_role):
+        """Both people are in the room: record the call in their chat thread ('Video call' row), so it counts
+        as a consultation for Phase 2 validation (common.case_consultation). One row per call; a reconnect
+        within 10 minutes is the same call."""
+        if not counselor_id:
+            return
+        conn = get_db()
+        try:
+            with conn.cursor() as cur:
+                cur.execute("SELECT user_id FROM Client WHERE client_id = %s", (client_id,))
+                row = cur.fetchone()
+                if not row:
+                    return
+                cur.execute("""
+                    SELECT 1 FROM Chat
+                    WHERE user_id = %s AND counselor_id = %s AND chat_type = 'Video call'
+                      AND chat_sent_at > NOW() - INTERVAL 10 MINUTE
+                    LIMIT 1
+                """, (row['user_id'], counselor_id))
+                if cur.fetchone():
+                    return
+                cur.execute("""
+                    INSERT INTO Chat (user_id, counselor_id, chat_status, chat_content, chat_role, chat_type)
+                    VALUES (%s, %s, 'Read', %s, %s, 'Video call')
+                """, (row['user_id'], counselor_id,
+                      encrypt_text('Video call: client and counselor both joined.'), joined_role))
+            conn.commit()
+        except Exception as e:
+            conn.rollback()
+            logger.warning(f"Could not record the video call for client_id={client_id}: {e}")
+        finally:
+            conn.close()
+
     def _rtc_leave(sid, notify=True):
         client_id = rtc_sid_room.pop(sid, None)
+        rtc_sid_counselor.pop(sid, None)
         if client_id is None:
             return
         members = rtc_rooms.get(client_id, {})
@@ -444,6 +482,8 @@ def register_socketio_events(socketio):
         role = 'Client' if session.get('role') == 'client' else 'Counselor'
         members[request.sid] = role
         rtc_sid_room[request.sid] = client_id
+        if role == 'Counselor':
+            rtc_sid_counselor[request.sid] = session.get('counselor_id')
         join_room(_rtc_room(client_id))
 
         peer_present = len(members) == 2
@@ -451,6 +491,10 @@ def register_socketio_events(socketio):
         if peer_present:
             # The participant who was already waiting creates the SDP offer.
             emit('rtc_peer_joined', {'role': role}, to=_rtc_room(client_id), include_self=False)
+            if set(members.values()) == {'Client', 'Counselor'}:
+                # Both are in the room: record the call in their chat thread (a consultation for Phase 2)
+                counselor_id = next((rtc_sid_counselor.get(sid) for sid in members if sid in rtc_sid_counselor), None)
+                _log_video_call(client_id, counselor_id, role)
         else:
             _notify_incoming_call(client_id, role)
 

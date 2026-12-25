@@ -1,0 +1,7 @@
+Every table and column is defined in `schema.sql`. Column names start with the name of their table (`user_`, `appoint_`, `triage_`), so a query shows where each value comes from.
+
+{{fig:tables}}
+
+**Encrypted columns.** These hold text that cannot be read without the key: the journal text, the AI profile, chat messages, triage notes, observations, confirmed types, progress notes and safety plans.
+
+**Readable columns.** Names, email addresses, phone numbers, emergency contacts, risk levels, the most likely type of a journal, questionnaire scores, progress goals and milestones, feedback comments and notifications are stored as normal text.

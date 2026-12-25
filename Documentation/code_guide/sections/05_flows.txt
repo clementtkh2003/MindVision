@@ -1,0 +1,91 @@
+Each list follows one action through the code, in order. Every name is a link to its explanation.
+
+### A client creates an account
+
+1. The page `register.html` collects the details and sends them to the server (`createAccount`).
+2. `register` checks every field, turns the password into a hash, and creates a `User` row and a `Client` row. The email address counts as not confirmed yet.
+3. `_issue_code` makes a 6-digit code and saves only its hash in `AuthCode`. `_send_code_email` sends the code.
+4. The client types the code. `verify_email` compares it with the hash (15 minutes, 5 tries) and marks the address as confirmed.
+5. `login` checks the password and stores the user's number, role and password version in the signed session cookie. Its answer tells the page which dashboard to open.
+
+### A client submits a journal
+
+{{fig:journal}}
+
+1. `submit_assessment` checks that this is the client's own record, and that the text is not empty and at most 10,000 characters.
+2. `RiskAnalyzer.analyze_journal` reads the text and returns the type probabilities and, if needed, a level with its reason.
+3. The text is encrypted and saved in `ClinicalAssessment`. The profile is encrypted and saved in `AIRiskProfile`.
+4. If there is a level, `_raise_client_risk` raises the client's level, and `_register_phase1_triage` opens a case or adds to the open one.
+5. `_route_counselor` picks the counselor: the client's own one, then their last one, and otherwise the shared queue.
+6. `log_triage_event` writes the timeline, and `alert_case` tells the counselors in the app and by email.
+7. One `commit` saves all of it. The client then reads a plain sentence (`journal_message`), with the crisis contacts if a case was opened. They are never told a level or a type.
+
+### A client submits a questionnaire
+
+1. The page shows every question without an answer selected. `collectAnswers` stops the submit until all are answered, so a skipped question can never count as "not at all".
+2. `submit_phq9`, `submit_gad7` or `submit_dass21` adds up the answers and finds the official band. No AI is used.
+3. Any answer above 0 on question 9 of the PHQ-9 (thoughts of self-harm) makes the result Severe, whatever the total is.
+4. Moderate and Severe results open a case in the same way as a journal.
+5. The client reads their band in plain words (`questionnaire_message`).
+
+### A counselor handles a case
+
+{{fig:case}}
+
+1. The dashboard loads the queue (`triage_list`) and refreshes it every 30 seconds.
+2. The counselor opens the client record (`client_detail`). `log_record_access` notes who opened it and when.
+3. If nobody owns the case yet, the record shows "Accept case" (`accept_client`). The database changes the owner only while there is none, so two counselors can never both take it.
+4. The counselor consults the client by chat, video call or session.
+5. The counselor completes Phase 2 (`validate_phase2_triage`). The server refuses it without a consultation (`case_consultation`), a level, a confirmed type and written notes.
+6. Later, `reclassify_patient_risk` can change the level with a written reason, and `archive_triage_alert` closes the case.
+
+### A session is booked and held
+
+1. A client with a counselor uses "Book a session". One without uses "Find a specialist", where `recommend_counselor_match` ranks the counselors with points.
+2. `counselor_busy_times` tells the page which start times are free that day.
+3. `request_counselor_match` checks the counselor's hours and leave, looks for overlapping sessions, and saves the request as `Pending Counselor`.
+4. The counselor accepts it (`counselor_respond_appointment`). The time is checked again, the session becomes `Scheduled`, and the client joins the counselor's caseload.
+5. `send_session_reminders` reminds both people about a day and an hour before.
+6. From 10 minutes before the start until the end, the Join button works (`session_timing`).
+7. Afterwards the counselor records Completed or No-show (`record_session_outcome`). The client can then rate a completed session (`submit_feedback`).
+
+### Two people send messages
+
+1. The client's Messages page opens a live connection and asks to join the room for this client and this counselor (`handle_join_chat` checks the access).
+2. A message is sent as a normal request. `chat_endpoint` checks access again, encrypts the text and saves it in `Chat`.
+3. `_broadcast_new_message` announces it in the room, so the client's open page shows it at once. The counselor's page looks for new messages every 10 seconds.
+
+### Two people make a video call
+
+{{fig:video}}
+
+1. Both open the video room. The browser asks for the camera and microphone (`initLocalStream`) and joins the room (`handle_rtc_join`).
+2. The first person waits. The other gets a notification, and a client with the Messages page open also sees a banner.
+3. When the second person joins, the two browsers exchange an offer, an answer and network addresses through the server.
+4. Sound and picture then travel directly between the two browsers, encrypted, without passing through the server.
+5. As soon as a client and a counselor are both in the room, `_log_video_call` records the call. That row counts as a consultation for Phase 2.
+
+### A client changes counselor
+
+1. `change_counselor` marks the old counselor's open cases as `Transferred`, which ends that counselor's access.
+2. Sessions with them that have not started are cancelled.
+3. A new case with the earlier notes and the client's reason goes to the shared queue. The old counselor can neither see nor accept it.
+4. The next counselor sees the assessments and notes, but not the earlier messages.
+
+### A counselor is away
+
+- **On leave:** `add_leave` saves the days. Clients cannot book them and new cases skip this counselor. A case that was already waiting for them, without any contact with the client, returns to the shared queue (`release_cases_on_leave`).
+- **Suspended by an admin:** `release_counselor_clients` returns their Phase 1 cases to the shared queue, cancels their coming sessions, and tells the clients and the other counselors.
+
+### A counselor writes a safety plan
+
+1. On the client record, the counselor opens the form (`openPlan`) and fills in the six parts together with the client.
+2. `safety_plan` encrypts the text and saves it as a new version in `SafetyPlan`. It also adds a line to the case timeline and tells the client.
+3. The client's menu now shows "My safety plan" (`has_safety_plan`), where they can read or print it (`my_safety_plan`).
+
+### An alert reaches someone outside the app
+
+1. `alert_case` writes the email into `EmailOutbox` in the same step that saves the case.
+2. Every 20 seconds the alert worker (`run_once`) sends the emails that are due. If the mail server refuses one, the worker tries again after 1, 5, 15, 60 and 240 minutes.
+3. A Severe case that nobody picks up is alerted again after 30 minutes, 2, 6 and 24 hours, and then daily (`alert_waiting_cases`).
+4. Emails never name the client and never give the reason.

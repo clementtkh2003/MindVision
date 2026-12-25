@@ -1,11 +1,12 @@
 import re
 import logging
 from flask import Blueprint, request, jsonify, render_template, redirect, url_for, session
-from datetime import datetime, timedelta
+from datetime import date as date_cls, datetime, timedelta
 from modules.common import (
     get_db, login_required, roles_required, check_client_access,
     check_appointment_access, check_assigned_counselor_access, encrypt_text,
-    FEEDBACK_ELIGIBLE_SQL, UPCOMING_SESSION_SQL, CLOSED_TRIAGE_SQL, log_triage_event
+    FEEDBACK_ELIGIBLE_SQL, UPCOMING_SESSION_SQL, CLOSED_TRIAGE_SQL, log_triage_event,
+    MEETING_TYPES, DEFAULT_MEETING_TYPE, session_timing, time_str, counselor_leave
 )
 
 logger = logging.getLogger('MindVision.Appointment')
@@ -43,6 +44,12 @@ NEEDS_OUTCOME_SQL = """
     AND a.appoint_date IS NOT NULL
     AND TIMESTAMP(a.appoint_date, COALESCE(a.appoint_start_time, '00:00:00')) <= NOW()
 """
+# A request, invitation or agreed session that has not started: it can still be cancelled or rescheduled
+CAN_CHANGE_SQL = """
+    a.appoint_status IN ('Pending Client', 'Pending Counselor', 'Scheduled', 'Confirmed')
+    AND NOT (a.appoint_date IS NOT NULL AND
+             TIMESTAMP(a.appoint_date, COALESCE(a.appoint_start_time, '00:00:00')) <= NOW())
+"""
 VALID_RESPONSES = {'Accept', 'Decline'}
 
 
@@ -52,6 +59,16 @@ def _client_account_active(cur, client_id):
         SELECT IFNULL(u.user_account_status, 'Active') AS account_status
         FROM Client c JOIN User u ON u.user_id = c.user_id WHERE c.client_id = %s
     """, (client_id,))
+    row = cur.fetchone()
+    return bool(row) and row['account_status'] == 'Active'
+
+
+def _counselor_account_active(cur, counselor_id):
+    """A suspended or deactivated counselor cannot sign in, so no session can be booked or moved with them."""
+    cur.execute("""
+        SELECT IFNULL(u.user_account_status, 'Active') AS account_status
+        FROM Counselor c JOIN User u ON u.user_id = c.user_id WHERE c.counselor_id = %s
+    """, (counselor_id,))
     row = cur.fetchone()
     return bool(row) and row['account_status'] == 'Active'
 
@@ -107,6 +124,20 @@ def _parse_duration(data, start_time_fmt):
     return minutes, None
 
 
+
+def _parse_meeting_type(data):
+    """How the session is held: 'Video call', 'Chat' or 'In person'. Missing means a video call. Returns (type, error)."""
+    kind = data.get('meeting_type')
+    if kind in (None, ''):
+        return DEFAULT_MEETING_TYPE, None
+    if kind not in MEETING_TYPES:
+        return None, 'meeting_type must be one of: ' + ', '.join(MEETING_TYPES) + '.'
+    return kind, None
+
+
+def _meeting_phrase(kind):
+    return {'Video call': 'a video call', 'Chat': 'a chat session', 'In person': 'an in-person session'}.get(kind, 'a session')
+
 def _calculate_end_time(start_time_str, duration_minutes=DEFAULT_APPOINTMENT_DURATION_MINUTES):
     """Calculates appointment end time (HH:MM:SS) from start time and duration."""
     parts = str(start_time_str).strip().split(':')
@@ -157,6 +188,276 @@ def _check_appointment_conflict(cur, counselor_id, client_id, appoint_date, star
     return False, "The requested appointment time slot conflicts with an existing booking."
 
 
+# Start times a client can pick when booking (design B of static/design_samples/booking_busy_times_designs.html,
+# since 20 Dec 2026): every 30 minutes within the counselor's working hours, sessions of
+# DEFAULT_APPOINTMENT_DURATION_MINUTES. A counselor who has not set working hours is offered every day within
+# DEFAULT_HOURS, which gives 09:00 to 17:30, and a client may still ask them for any other time. Counselors arranging
+# a session may pick any time.
+BOOKING_SLOT_STEP = 30
+DEFAULT_HOURS = (9 * 60, 18 * 60 + 30)
+WEEKDAYS = ('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday')
+
+
+def _minutes(value):
+    """'HH:MM[:SS]' or a TIME timedelta -> minutes after midnight."""
+    h, m = (int(x) for x in time_str(value).split(':')[:2])
+    return h * 60 + m
+
+
+def _clock(minutes):
+    return f'{minutes // 60:02d}:{minutes % 60:02d}'
+
+
+def _parse_date(value):
+    """'YYYY-MM-DD' -> date, or None."""
+    try:
+        return datetime.strptime(str(value or '').strip(), '%Y-%m-%d').date()
+    except ValueError:
+        return None
+
+
+def _working_hours(cur, counselor_id):
+    """{weekday: (start, end)} in minutes after midnight, Monday = 0. Empty when the counselor has not set any."""
+    cur.execute("SELECT hours_weekday, hours_start, hours_end FROM CounselorHours WHERE counselor_id = %s", (counselor_id,))
+    return {r['hours_weekday']: (_minutes(r['hours_start']), _minutes(r['hours_end'])) for r in cur.fetchall()}
+
+
+def _outside_working_time(cur, counselor_id, day, start_time, end_time):
+    """Why a client cannot ask for this time: the counselor is on leave or does not work then. None when they can."""
+    leave = counselor_leave(cur, counselor_id, day)
+    if leave:
+        return (f"This counselor is away until {leave['leave_end_date']:%d %b %Y}. "
+                'Please choose a later date or another counselor.')
+    hours = _working_hours(cur, counselor_id)
+    if not hours:
+        return None
+    weekday = _parse_date(day).weekday()
+    if weekday not in hours:
+        return f'This counselor does not work on {WEEKDAYS[weekday]}s. Please choose another date.'
+    first, last = hours[weekday]
+    if _minutes(start_time) < first or _minutes(end_time) > last:
+        return (f'This counselor works from {_clock(first)} to {_clock(last)} on {WEEKDAYS[weekday]}s. '
+                'Please choose a time within those hours.')
+    return None
+
+
+@appointment_bp.route('/api/counselor/<int:counselor_id>/busy', methods=['GET'])
+@roles_required('client')
+def counselor_busy_times(counselor_id):
+    """When the counselor (or the signed-in client) is taken on a date, and which start times are free.
+
+    Taken = the same sessions the clash check counts (agreed ones and requests still waiting). The counselor's
+    sessions carry no client name or id, only their times; the client's own sessions with anyone are 'yours'.
+    On a day the counselor is on leave or does not work, 'closed' says which ('leave' or 'off') and there are no slots."""
+    client_id = session.get('client_id')
+    day = (request.args.get('date') or '').strip()
+    moving = request.args.get('moving', type=int) or 0  # the client's own session being rescheduled, not counted
+    day_date = _parse_date(day)
+    if not day_date:
+        return jsonify({'error': 'date must be YYYY-MM-DD.'}), 400
+    conn = get_db()
+    try:
+        with conn.cursor() as cur:
+            cur.execute("SELECT counselor_id FROM Counselor WHERE counselor_id = %s", (counselor_id,))
+            if not cur.fetchone():
+                return jsonify({'error': 'Counselor not found.'}), 404
+            cur.execute("""
+                SELECT client_id, appoint_start_time,
+                       IFNULL(appoint_end_time, ADDTIME(appoint_start_time, '00:50:00')) AS end_time
+                FROM Appointment
+                WHERE appoint_date = %s AND (counselor_id = %s OR client_id = %s)
+                  AND appoint_status IN ('Scheduled', 'Pending Client', 'Pending Counselor', 'Confirmed')
+                  AND NOT (appoint_id = %s AND client_id = %s)
+                ORDER BY appoint_start_time
+            """, (day, counselor_id, client_id, moving, client_id))
+            rows = cur.fetchall()
+            leave = counselor_leave(cur, counselor_id, day)
+            hours = _working_hours(cur, counselor_id)
+    finally:
+        conn.close()
+
+    busy = [{'start': time_str(r['appoint_start_time'])[:5], 'end': time_str(r['end_time'])[:5],
+             'whose': 'yours' if r['client_id'] == client_id else 'counselor'} for r in rows]
+    now = datetime.now()
+    now_minutes = now.hour * 60 + now.minute if day_date == now.date() else (-1 if day_date > now.date() else 24 * 60)
+    closed = 'leave' if leave else 'off' if hours and day_date.weekday() not in hours else None
+    first, last = hours.get(day_date.weekday(), DEFAULT_HOURS)
+    slots = []
+    for start in range(first, last - DEFAULT_APPOINTMENT_DURATION_MINUTES + 1, BOOKING_SLOT_STEP) if not closed else ():
+        end = start + DEFAULT_APPOINTMENT_DURATION_MINUTES
+        clash = [b for b in busy if start < _minutes(b['end']) and end > _minutes(b['start'])]
+        reason = ('past' if start < now_minutes
+                  else 'yours' if any(b['whose'] == 'yours' for b in clash)
+                  else 'booked' if clash else None)
+        slots.append({'time': _clock(start), 'free': reason is None, 'reason': reason})
+    return jsonify({'date': day, 'session_minutes': DEFAULT_APPOINTMENT_DURATION_MINUTES, 'busy': busy, 'slots': slots,
+                    'closed': closed, 'away_until': str(leave['leave_end_date']) if leave else None,
+                    # Only when the counselor has set hours: a time outside them would be refused
+                    'hours': {'start': _clock(first), 'end': _clock(last)} if hours and not closed else None})
+
+
+# ---------------------------------------------------------------- the counselor's working hours and leave
+
+def _sessions_to_move(cur, counselor_id, doubtful):
+    """
+    The counselor's requested, offered and agreed sessions that have not started and for which doubtful(row) is true,
+    for the counselor to move: saving hours or leave never changes a session by itself.
+    """
+    cur.execute(f"""
+        SELECT a.appoint_id, a.client_id, a.appoint_date, a.appoint_start_time, a.appoint_status, u.user_full_name AS client_name,
+               IFNULL(a.appoint_end_time, ADDTIME(a.appoint_start_time, '00:50:00')) AS end_time
+        FROM Appointment a JOIN Client c ON c.client_id = a.client_id JOIN User u ON u.user_id = c.user_id
+        WHERE a.counselor_id = %s AND a.appoint_date IS NOT NULL AND a.appoint_start_time IS NOT NULL AND {CAN_CHANGE_SQL}
+        ORDER BY a.appoint_date, a.appoint_start_time
+    """, (counselor_id,))
+    return [{'appoint_id': r['appoint_id'], 'client_id': r['client_id'], 'client_name': r['client_name'],
+             'date': str(r['appoint_date']), 'time': time_str(r['appoint_start_time'])[:5], 'status': r['appoint_status']}
+            for r in cur.fetchall() if doubtful(r)]
+
+
+@appointment_bp.route('/api/counselor/schedule', methods=['GET'])
+@roles_required('counselor')
+def counselor_schedule():
+    """
+    The signed-in counselor's own working hours (empty when not set), leave that has not ended, and the sessions that
+    fall in that leave ('sessions'), which the counselor still has to move.
+    """
+    counselor_id = session.get('counselor_id')
+    conn = get_db()
+    try:
+        with conn.cursor() as cur:
+            hours = _working_hours(cur, counselor_id)
+            cur.execute("""
+                SELECT leave_id, leave_start_date, leave_end_date, leave_note, leave_start_date <= CURDATE() AS started
+                FROM CounselorLeave WHERE counselor_id = %s AND leave_end_date >= CURDATE()
+                ORDER BY leave_start_date
+            """, (counselor_id,))
+            leave = [{'leave_id': r['leave_id'], 'start_date': str(r['leave_start_date']),
+                      'end_date': str(r['leave_end_date']), 'note': r['leave_note'] or '', 'started': bool(r['started'])}
+                     for r in cur.fetchall()]
+            sessions = _sessions_to_move(cur, counselor_id, lambda row: any(
+                period['start_date'] <= str(row['appoint_date']) <= period['end_date'] for period in leave))
+        return jsonify({'status': 'success', 'leave': leave, 'sessions': sessions,
+                        'hours': [{'weekday': d, 'day': WEEKDAYS[d], 'start': _clock(s), 'end': _clock(e)}
+                                  for d, (s, e) in sorted(hours.items())]})
+    finally:
+        conn.close()
+
+
+@appointment_bp.route('/api/counselor/hours', methods=['POST'])
+@roles_required('counselor')
+def save_working_hours():
+    """Replaces the counselor's working week: 'hours' is a list of {'weekday': 0 (Monday) to 6, 'start', 'end'}."""
+    counselor_id = session.get('counselor_id')
+    days = (request.get_json(silent=True) or {}).get('hours')
+    if not isinstance(days, list) or not days:
+        return jsonify({'error': 'Choose at least one working day. To stop bookings for a while, add leave instead.'}), 400
+    week = {}
+    for day in days:
+        weekday = day.get('weekday') if isinstance(day, dict) else None
+        if isinstance(weekday, bool) or not isinstance(weekday, int) or not 0 <= weekday <= 6 or weekday in week:
+            return jsonify({'error': 'Each day must be given once, as a weekday from 0 (Monday) to 6 (Sunday).'}), 400
+        start, end = day.get('start'), day.get('end')
+        if not all(isinstance(t, str) and _TIME_RE.match(t.strip()) for t in (start, end)):
+            return jsonify({'error': f'Enter the start and end of {WEEKDAYS[weekday]} as HH:MM.'}), 400
+        first, last = _minutes(start.strip()), _minutes(end.strip())
+        if last - first < DEFAULT_APPOINTMENT_DURATION_MINUTES:
+            return jsonify({'error': f'{WEEKDAYS[weekday]} must be long enough for one session '
+                                     f'({DEFAULT_APPOINTMENT_DURATION_MINUTES} minutes).'}), 400
+        week[weekday] = (first, last)
+
+    conn = get_db()
+    try:
+        with conn.cursor() as cur:
+            cur.execute("SELECT counselor_id FROM Counselor WHERE counselor_id = %s FOR UPDATE", (counselor_id,))
+            cur.execute("DELETE FROM CounselorHours WHERE counselor_id = %s", (counselor_id,))
+            cur.executemany("INSERT INTO CounselorHours (counselor_id, hours_weekday, hours_start, hours_end) VALUES (%s, %s, %s, %s)",
+                            [(counselor_id, d, _clock(s), _clock(e)) for d, (s, e) in week.items()])
+
+            def outside(row):
+                first, last = week.get(row['appoint_date'].weekday(), (0, 0))
+                return _minutes(row['appoint_start_time']) < first or _minutes(row['end_time']) > last
+            sessions = _sessions_to_move(cur, counselor_id, outside)
+        conn.commit()
+        return jsonify({'status': 'success', 'message': 'Working hours saved.', 'sessions': sessions})
+    except Exception as e:
+        conn.rollback()
+        logger.exception(f"Error saving working hours for counselor_id={counselor_id}: {e}")
+        return jsonify({'error': 'Your working hours could not be saved.'}), 500
+    finally:
+        conn.close()
+
+
+@appointment_bp.route('/api/counselor/leave', methods=['POST'])
+@roles_required('counselor')
+def add_leave():
+    """
+    Adds days off. Clients cannot book them, and new triage cases go to the shared intake queue meanwhile
+    (counselor_leave in common.py). Sessions already in that period are returned for the counselor to move.
+    """
+    counselor_id = session.get('counselor_id')
+    data = request.get_json(silent=True) or {}
+    first, last = _parse_date(data.get('start_date')), _parse_date(data.get('end_date'))
+    note = (data.get('note') or '').strip()
+    if not first or not last:
+        return jsonify({'error': 'Enter the first and last day of your leave.'}), 400
+    if first < date_cls.today():
+        return jsonify({'error': 'The first day of your leave cannot be in the past.'}), 400
+    if last < first:
+        return jsonify({'error': 'The last day cannot be before the first day.'}), 400
+    if (last - first).days >= 366:
+        return jsonify({'error': 'Leave can be at most one year long.'}), 400
+    if len(note) > 255:
+        return jsonify({'error': 'The note can be at most 255 characters long.'}), 400
+
+    conn = get_db()
+    try:
+        with conn.cursor() as cur:
+            cur.execute("SELECT counselor_id FROM Counselor WHERE counselor_id = %s FOR UPDATE", (counselor_id,))
+            cur.execute("""
+                SELECT leave_start_date, leave_end_date FROM CounselorLeave
+                WHERE counselor_id = %s AND leave_start_date <= %s AND leave_end_date >= %s LIMIT 1
+            """, (counselor_id, last, first))
+            other = cur.fetchone()
+            if other:
+                return jsonify({'error': f"You already have leave from {other['leave_start_date']} to {other['leave_end_date']}. "
+                                         'Remove it first to change it.'}), 409
+            cur.execute("INSERT INTO CounselorLeave (counselor_id, leave_start_date, leave_end_date, leave_note) VALUES (%s, %s, %s, %s)",
+                        (counselor_id, first, last, note or None))
+            leave_id = cur.lastrowid
+            sessions = _sessions_to_move(cur, counselor_id, lambda row: first <= row['appoint_date'] <= last)
+        conn.commit()
+        return jsonify({'status': 'success', 'message': 'Leave added.', 'leave_id': leave_id, 'sessions': sessions})
+    except Exception as e:
+        conn.rollback()
+        logger.exception(f"Error adding leave for counselor_id={counselor_id}: {e}")
+        return jsonify({'error': 'Your leave could not be saved.'}), 500
+    finally:
+        conn.close()
+
+
+@appointment_bp.route('/api/counselor/leave/<int:leave_id>/delete', methods=['POST', 'DELETE'])
+@roles_required('counselor')
+def remove_leave(leave_id):
+    """Removes leave that has not ended, for example to come back early. Past leave stays on record."""
+    conn = get_db()
+    try:
+        with conn.cursor() as cur:
+            cur.execute("DELETE FROM CounselorLeave WHERE leave_id = %s AND counselor_id = %s AND leave_end_date >= CURDATE()",
+                        (leave_id, session.get('counselor_id')))
+            removed = cur.rowcount
+        conn.commit()
+        if not removed:
+            return jsonify({'error': 'This leave was not found or has already ended.'}), 404
+        return jsonify({'status': 'success', 'message': 'Leave removed.'})
+    except Exception as e:
+        conn.rollback()
+        logger.exception(f"Error removing leave_id={leave_id}: {e}")
+        return jsonify({'error': 'The leave could not be removed.'}), 500
+    finally:
+        conn.close()
+
+
 # ==========================================
 # 5. AI APPOINTMENT MATCHING & SCHEDULING
 # ==========================================
@@ -174,14 +475,16 @@ def recommend_counselor_match(client_id):
             c_row = cur.fetchone()
             risk_level = c_row['client_risk_level'] if c_row else 'Moderate'
             
-            cur.execute("""
+            cur.execute(f"""
                 SELECT c.counselor_id, u.user_full_name, c.counselor_specialization, 
                        c.counselor_years_experience, c.counselor_availability_status, c.counselor_bio,
                        (SELECT COUNT(*) FROM Appointment a WHERE a.counselor_id = c.counselor_id
-                          AND a.appoint_status IN ('Scheduled', 'Confirmed')) as active_caseload
+                          AND a.appoint_status IN ('Scheduled', 'Confirmed')
+                          AND {UPCOMING_SESSION_SQL}) as active_caseload
                 FROM Counselor c
                 JOIN User u ON c.user_id = u.user_id
                 WHERE c.counselor_availability_status = 'Available'
+                  AND IFNULL(u.user_account_status, 'Active') = 'Active'
             """)
             counselors = cur.fetchall()
             
@@ -215,7 +518,8 @@ def recommend_counselor_match(client_id):
             ranked.append(c_dict)
             
         ranked.sort(key=lambda x: x['match_score'], reverse=True)
-        return jsonify({'status': 'success', 'client_risk': risk_level, 'recommendations': ranked})
+        # The client's level weights the ranking but is not sent: clients never see their triage level
+        return jsonify({'status': 'success', 'recommendations': ranked})
     finally:
         conn.close()
 
@@ -234,6 +538,9 @@ def request_counselor_match():
 
     if not counselor_id:
         return jsonify({'error': 'counselor_id is required.'}), 400
+    meeting_type, mt_err = _parse_meeting_type(data)
+    if mt_err:
+        return jsonify({'error': mt_err}), 400
 
     valid_dt, dt_err = _validate_date_time(preferred_date, preferred_time)
     if not valid_dt:
@@ -253,8 +560,13 @@ def request_counselor_match():
             couns_user = cur.fetchone()
             if not couns_user:
                 return jsonify({'error': 'Selected counselor profile does not exist.'}), 404
+            if not _counselor_account_active(cur, counselor_id):
+                return jsonify({'error': 'This counselor is not taking sessions at the moment. Please choose another counselor.'}), 409
 
             cur.execute("SELECT client_id FROM Client WHERE client_id = %s FOR UPDATE", (client_id,))
+            not_working = _outside_working_time(cur, counselor_id, preferred_date, start_time_fmt, end_time_fmt)
+            if not_working:
+                return jsonify({'error': not_working}), 409
 
             # 2. Check for overlapping active appointments for counselor or client
             available, conflict_err = _check_appointment_conflict(
@@ -265,16 +577,17 @@ def request_counselor_match():
 
             # 3. Insert appointment with calculated end time
             cur.execute("""
-                INSERT INTO Appointment (client_id, counselor_id, appoint_date, appoint_start_time, appoint_end_time, appoint_status)
-                VALUES (%s, %s, %s, %s, %s, 'Pending Counselor')
-            """, (client_id, counselor_id, preferred_date, start_time_fmt, end_time_fmt))
+                INSERT INTO Appointment (client_id, counselor_id, appoint_date, appoint_start_time, appoint_end_time,
+                                         appoint_type, appoint_status)
+                VALUES (%s, %s, %s, %s, %s, %s, 'Pending Counselor')
+            """, (client_id, counselor_id, preferred_date, start_time_fmt, end_time_fmt, meeting_type))
             
             # Notify Counselor
             cur.execute("""
                 INSERT INTO Notification (user_id, notification_title, notification_message, notification_type)
                 VALUES (%s, 'New Appointment Request', %s, 'Appointment')
             """, (couns_user['user_id'],
-                  f'A client has requested a consultation on {preferred_date} at {start_time_fmt[:5]}. Accept or decline it from your appointments.'))
+                  f'A client has requested {_meeting_phrase(meeting_type)} on {preferred_date} at {start_time_fmt[:5]}. Accept or decline it from your appointments.'))
             
         conn.commit()
         return jsonify({
@@ -282,7 +595,8 @@ def request_counselor_match():
             'message': 'Matching appointment request sent successfully.',
             'appoint_date': preferred_date,
             'appoint_start_time': start_time_fmt,
-            'appoint_end_time': end_time_fmt
+            'appoint_end_time': end_time_fmt,
+            'meeting_type': meeting_type
         })
     except Exception as e:
         conn.rollback()
@@ -307,7 +621,8 @@ def get_counselor_appointments():
             conn.commit()
             cur.execute(f"""
                 SELECT a.*, u.user_full_name as client_name,
-                       ({NEEDS_OUTCOME_SQL}) AS needs_outcome
+                       ({NEEDS_OUTCOME_SQL}) AS needs_outcome,
+                       ({CAN_CHANGE_SQL}) AS can_cancel
                 FROM Appointment a
                 JOIN Client c ON a.client_id = c.client_id
                 JOIN User u ON c.user_id = u.user_id
@@ -320,14 +635,15 @@ def get_counselor_appointments():
             
             appointments = []
             for row in cur.fetchall():
-                row_dict = dict(row)
-                if row_dict.get('appoint_start_time'):
-                    row_dict['appoint_start_time'] = str(row_dict['appoint_start_time'])
-                if row_dict.get('appoint_end_time'):
-                    row_dict['appoint_end_time'] = str(row_dict['appoint_end_time'])
+                row_dict = session_timing(dict(row))
+                if row_dict.get('appoint_start_time') is not None:
+                    row_dict['appoint_start_time'] = time_str(row_dict['appoint_start_time'])
+                if row_dict.get('appoint_end_time') is not None:
+                    row_dict['appoint_end_time'] = time_str(row_dict['appoint_end_time'])
                 if row_dict.get('appoint_date'):
                     row_dict['appoint_date'] = str(row_dict['appoint_date'])
                 row_dict['needs_outcome'] = bool(row_dict.get('needs_outcome'))
+                row_dict['can_cancel'] = bool(row_dict.get('can_cancel'))
                 appointments.append(row_dict)
 
             # Only clients already in this counselor's caseload can be offered new sessions
@@ -366,6 +682,9 @@ def arrange_appointment():
 
     if not client_id or not date or not time_val:
         return jsonify({'error': 'client_id, date, and time are required.'}), 400
+    meeting_type, mt_err = _parse_meeting_type(data)
+    if mt_err:
+        return jsonify({'error': mt_err}), 400
         
     valid_dt, dt_err = _validate_date_time(date, time_val)
     if not valid_dt:
@@ -403,15 +722,16 @@ def arrange_appointment():
 
             # 3. Insert appointment with start time and end time
             cur.execute("""
-                INSERT INTO Appointment (client_id, counselor_id, appoint_date, appoint_start_time, appoint_end_time, appoint_status) 
-                VALUES (%s, %s, %s, %s, %s, 'Pending Client')
-            """, (client_id, counselor_id, date, start_time_fmt, end_time_fmt))
+                INSERT INTO Appointment (client_id, counselor_id, appoint_date, appoint_start_time, appoint_end_time,
+                                         appoint_type, appoint_status)
+                VALUES (%s, %s, %s, %s, %s, %s, 'Pending Client')
+            """, (client_id, counselor_id, date, start_time_fmt, end_time_fmt, meeting_type))
             
             # Notify client
             cur.execute("""
                 INSERT INTO Notification (user_id, notification_title, notification_message, notification_type)
                 VALUES (%s, 'New Appointment Invitation', %s, 'Appointment')
-            """, (client_user['user_id'], f'Your counselor arranged a consultation for {date} at {start_time_fmt}.'))
+            """, (client_user['user_id'], f'Your counselor arranged {_meeting_phrase(meeting_type)} for {date} at {start_time_fmt[:5]}.'))
                 
         conn.commit()
         return jsonify({
@@ -419,7 +739,8 @@ def arrange_appointment():
             'message': 'Appointment invitation sent to client.',
             'appoint_date': date,
             'appoint_start_time': start_time_fmt,
-            'appoint_end_time': end_time_fmt
+            'appoint_end_time': end_time_fmt,
+            'meeting_type': meeting_type
         })
     except Exception as e:
         conn.rollback()
@@ -445,9 +766,9 @@ def get_client_appointments():
             cur.execute(f"""
                 SELECT a.*, u.user_full_name as counselor_name,
                        ({FEEDBACK_ELIGIBLE_SQL}) AS feedback_eligible,
-                       (a.appoint_status IN ('Pending Client', 'Pending Counselor', 'Scheduled', 'Confirmed')
-                        AND NOT (a.appoint_date IS NOT NULL AND
-                                 TIMESTAMP(a.appoint_date, COALESCE(a.appoint_start_time, '00:00:00')) <= NOW())) AS can_cancel
+                       ({CAN_CHANGE_SQL}) AS can_cancel,
+                       (SELECT f.feedback_id FROM Feedback f WHERE f.appoint_id = a.appoint_id AND f.client_id = a.client_id
+                        ORDER BY f.feedback_id DESC LIMIT 1) AS feedback_id
                 FROM Appointment a
                 JOIN Counselor c ON a.counselor_id = c.counselor_id
                 JOIN User u ON c.user_id = u.user_id
@@ -457,16 +778,26 @@ def get_client_appointments():
             
             appointments = []
             for row in cur.fetchall():
-                row_dict = dict(row)
-                if row_dict.get('appoint_start_time'):
-                    row_dict['appoint_start_time'] = str(row_dict['appoint_start_time'])
-                if row_dict.get('appoint_end_time'):
-                    row_dict['appoint_end_time'] = str(row_dict['appoint_end_time'])
+                row_dict = session_timing(dict(row))
+                if row_dict.get('appoint_start_time') is not None:
+                    row_dict['appoint_start_time'] = time_str(row_dict['appoint_start_time'])
+                if row_dict.get('appoint_end_time') is not None:
+                    row_dict['appoint_end_time'] = time_str(row_dict['appoint_end_time'])
                 if row_dict.get('appoint_date'):
                     row_dict['appoint_date'] = str(row_dict['appoint_date'])
                 row_dict['feedback_eligible'] = bool(row_dict.get('feedback_eligible'))
                 row_dict['can_cancel'] = bool(row_dict.get('can_cancel'))
                 appointments.append(row_dict)
+
+            # The client's own ratings, so they can be read and edited from the past sessions list
+            cur.execute("""
+                SELECT feedback_id, feedback_rating, feedback_comment FROM Feedback WHERE client_id = %s
+            """, (client_id,))
+            ratings = {r['feedback_id']: r for r in cur.fetchall()}
+            for row_dict in appointments:
+                given = ratings.get(row_dict.pop('feedback_id', None))
+                row_dict['feedback'] = ({'feedback_id': given['feedback_id'], 'rating': given['feedback_rating'],
+                                         'comment': given['feedback_comment'] or ''} if given else None)
 
         return jsonify({'appointments': appointments})
     finally:
@@ -748,19 +1079,39 @@ def reschedule_appointment(appoint_id):
     try:
         with conn.cursor() as cur:
             # 1. Lock appointment row
-            cur.execute("SELECT appoint_status, client_id, counselor_id FROM Appointment WHERE appoint_id = %s FOR UPDATE", (appoint_id,))
+            cur.execute("""
+                SELECT appoint_status, client_id, counselor_id, appoint_date, appoint_start_time,
+                       (appoint_date IS NOT NULL AND
+                        TIMESTAMP(appoint_date, COALESCE(appoint_start_time, '00:00:00')) <= NOW()) AS has_started
+                FROM Appointment WHERE appoint_id = %s FOR UPDATE
+            """, (appoint_id,))
             row = cur.fetchone()
             if not row:
                 return jsonify({'error': 'Appointment not found.'}), 404
             if row['appoint_status'] not in RESCHEDULABLE_STATUSES:
                 return jsonify({'error': f"Cannot reschedule an appointment that is {row['appoint_status']}."}), 409
+            # A session that has started is closed as Completed or No-show instead, like cancelling
+            if row['has_started']:
+                return jsonify({'error': 'This session has already started and cannot be rescheduled.'}), 409
+            if (str(row['appoint_date']) == str(new_date).strip()
+                    and time_str(row['appoint_start_time']) == start_time_fmt):
+                return jsonify({'error': 'Choose a different date or time from the current one.'}), 400
 
             counselor_id = row['counselor_id']
             client_id = row['client_id']
+            if not _client_account_active(cur, client_id):
+                return jsonify({'error': "This client's account is not active, so the session cannot be rescheduled."}), 409
+            if not _counselor_account_active(cur, counselor_id):
+                return jsonify({'error': 'This counselor is not taking sessions at the moment, so the session cannot be rescheduled.'}), 409
 
             # 2. Lock Counselor and Client rows to prevent race condition bookings
             cur.execute("SELECT counselor_id FROM Counselor WHERE counselor_id = %s FOR UPDATE", (counselor_id,))
             cur.execute("SELECT client_id FROM Client WHERE client_id = %s FOR UPDATE", (client_id,))
+            # A client can only ask for a time the counselor works; the counselor may offer any time
+            if user_role == 'client':
+                not_working = _outside_working_time(cur, counselor_id, new_date, start_time_fmt, end_time_fmt)
+                if not_working:
+                    return jsonify({'error': not_working}), 409
 
             # 3. Check for overlapping active appointments (excluding current appointment)
             available, conflict_err = _check_appointment_conflict(
@@ -786,7 +1137,7 @@ def reschedule_appointment(appoint_id):
                     cur.execute("""
                         INSERT INTO Notification (user_id, appointment_id, notification_title, notification_message, notification_type)
                         VALUES (%s, %s, 'Appointment Rescheduled', %s, 'Appointment')
-                    """, (u['user_id'], appoint_id, f'Your counselor proposed rescheduling consultation to {new_date} at {start_time_fmt}.'))
+                    """, (u['user_id'], appoint_id, f'Your counselor proposed moving your session to {new_date} at {start_time_fmt[:5]}. Accept or decline it from your overview.'))
             else:
                 cur.execute("SELECT user_id FROM Counselor WHERE counselor_id = %s", (row['counselor_id'],))
                 u = cur.fetchone()
@@ -794,12 +1145,12 @@ def reschedule_appointment(appoint_id):
                     cur.execute("""
                         INSERT INTO Notification (user_id, appointment_id, notification_title, notification_message, notification_type)
                         VALUES (%s, %s, 'Appointment Reschedule Request', %s, 'Appointment')
-                    """, (u['user_id'], appoint_id, f'A client requested rescheduling consultation to {new_date} at {start_time_fmt}.'))
+                    """, (u['user_id'], appoint_id, f'A client asked to move their session to {new_date} at {start_time_fmt[:5]}. Accept or decline it from your appointments.'))
 
         conn.commit()
         return jsonify({
             'status': 'success',
-            'message': 'Appointment rescheduled successfully.',
+            'message': 'New time proposed. The session is confirmed again once the other person accepts it.',
             'new_status': new_status,
             'appoint_date': new_date,
             'appoint_start_time': start_time_fmt,
@@ -837,6 +1188,9 @@ def cancel_appointment(appoint_id):
             # Session history stays accurate: completed or already-started sessions cannot be cancelled
             if row['appoint_status'] == 'Completed' or row['has_started']:
                 return jsonify({'error': 'This session has already taken place and cannot be cancelled.'}), 409
+            # Only a request, an invitation or an agreed session is still open
+            if row['appoint_status'] not in RESCHEDULABLE_STATUSES:
+                return jsonify({'error': f"This session is already {str(row['appoint_status']).lower()} and cannot be cancelled."}), 409
 
             cur.execute("UPDATE Appointment SET appoint_status = 'Cancelled' WHERE appoint_id = %s", (appoint_id,))
 

@@ -38,11 +38,11 @@ CUT = apply_suicide_cutoff(MODEL_DIR)
 
 
 def post_result(an, text):
-    types, severity, _ = an._predict(clean_text(text))
+    types, severity, _, triage = an._predict_all(clean_text(text))
     terms, out = detect_crisis_language(text), []
     for cut in (9.0, CUT):                       # 9.0 = flag switched off
         cs.SUICIDE_REVIEW_PROBABILITY = cut
-        pr = cs.build_profile(text, types, severity, None, terms)
+        pr = cs.build_profile(text, types, severity, None, terms, triage_probs=triage)
         sr = next((p['tier'] for p in pr['profiles'] if p['type'] == 'Suicidal risk'), 'Minimal')
         out.append((cs.RANK[sr] >= 2, cs.RANK[pr['overall']['tier']] >= 2))
     cs.SUICIDE_REVIEW_PROBABILITY = CUT

@@ -1,0 +1,8 @@
+[2026-12-18 10:11:28] run 14 training (CORN severity, run 6 recipe)
+[2026-12-18 13:15:19] run 14 training exit 0
+[2026-12-18 13:15:20] run 14 keep rule
+[2026-12-18 13:21:02] run 14 keep rule exit 0
+[2026-12-18 13:21:02] run 15 training (R-Drop types, run 13 recipe)
+[2026-12-18 15:44:54] paused by the user during run 15 (last checkpoint: epoch 2, step 201 next)
+[2026-12-18 15:50:17] run 15 stopped for good at the user's choice (not to be resumed; no keep rule run)
+[2026-12-18 16:49:05] run 15 checkpoint and partial weights removed; the deployed model stays run 13

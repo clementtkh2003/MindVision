@@ -1,0 +1,6 @@
+{# One line with the two services that answer at any hour, numbers from CRISIS_SUPPORT (common.py).
+   Set `help_lead` before including it, e.g. 'Need help now?'. #}
+{% set emergency = helplines.contacts[0] %}{% set befrienders = helplines.contacts[1] %}
+<p class="help-line"><i class="ti ti-lifebuoy" aria-hidden="true"></i><span>{{ help_lead }} Call
+    <a href="tel:{{ emergency.number|replace(' ', '') }}">{{ emergency.number }}</a>, or Befrienders
+    <a href="tel:{{ befrienders.number|replace(' ', '') }}">{{ befrienders.number }}</a> (24 hours).</span></p>

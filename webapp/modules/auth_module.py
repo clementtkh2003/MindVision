@@ -12,7 +12,7 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from datetime import datetime
 from modules.common import (
     get_db, login_required, roles_required, check_client_access,
-    resolve_assigned_counselor, latest_checkins
+    resolve_assigned_counselor, latest_checkins, release_counselor_clients
 )
 from backend.crypto_service import migrate_legacy_plaintext_records
 from backend.mail_service import send_email, MailError
@@ -167,7 +167,7 @@ def index():
 @auth_bp.route('/login', methods=['GET', 'POST'])
 def login():
     if request.method == 'GET':
-        return render_template('login.html')
+        return render_template('login.html', show_demo_accounts=not _IS_PRODUCTION)
     
     data = request.get_json(silent=True) or {}
     email = (data.get('email') or '').strip().lower()
@@ -275,7 +275,7 @@ def register():
     if len(password) < 8:
         return jsonify({'status': 'error', 'message': 'Password must be at least 8 characters long.'}), 400
 
-    # Both apps send the password twice to catch typos
+    # The page sends the password twice to catch typos
     if 'confirm_password' in data and data.get('confirm_password') != password:
         return jsonify({'status': 'error', 'message': 'The two passwords do not match.'}), 400
 
@@ -770,6 +770,7 @@ def admin_change_user_status(user_id):
     conn = get_db()
     try:
         with conn.cursor() as cur:
+            released = None
             if new_status != 'Active':
                 # Never leave the system without an active administrator.
                 cur.execute("SELECT user_role, user_account_status FROM User WHERE user_id = %s", (user_id,))
@@ -794,13 +795,20 @@ def admin_change_user_status(user_id):
             if cur.rowcount == 0:
                 return jsonify({'status': 'error', 'message': 'User account not found.'}), 404
                 
+            # A counselor who can no longer sign in leaves nobody waiting on them
+            if new_status != 'Active':
+                cur.execute("SELECT counselor_id FROM Counselor WHERE user_id = %s", (user_id,))
+                couns = cur.fetchone()
+                if couns:
+                    released = release_counselor_clients(cur, couns['counselor_id'], admin_user_id)
+
             # Log admin action into incident/audit
             cur.execute("""
                 INSERT INTO SystemIncident (incident_code, affected_service, error_title, error_details, severity, incident_status)
                 VALUES (%s, 'User Management', 'Administrative User Status Change', %s, 'Medium', 'Resolved')
             """, (f"AUDIT-USER-{user_id}", f"Admin #{admin_user_id} updated User #{user_id} status to {new_status}."))
         conn.commit()
-        return jsonify({'status': 'success', 'new_status': new_status})
+        return jsonify({'status': 'success', 'new_status': new_status, 'released': released})
     except Exception as e:
         conn.rollback()
         logger.exception(f"Error changing status for user_id={user_id}: {e}")

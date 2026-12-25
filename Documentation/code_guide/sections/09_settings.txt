@@ -1,0 +1,50 @@
+### Commands
+
+Run these in PowerShell, in the `webapp` folder.
+
+| To | Command |
+|---|---|
+| Start the system on http://localhost:5000 | `venv\Scripts\python.exe app.py` |
+| Upgrade an existing database, keeping its data | `venv\Scripts\python.exe migrate_db.py` |
+| Create a new database with demo accounts. **This empties every table** | `venv\Scripts\python.exe init_db.py` |
+| Run one test script | `$env:MV_SKIP_EMAIL_VERIFICATION=1; venv\Scripts\python.exe tests\test_profiler_v2.py` |
+
+### Settings
+
+Settings are environment variables. On your own computer none of them is needed.
+
+| Setting | If it is not set | What it is for |
+|---|---|---|
+| `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | localhost, root, no password, mindvision | The MySQL database |
+| `PORT` | 5000 | The port the server listens on |
+| `FLASK_ENV` or `ENVIRONMENT` | Development | The value `production` turns on the strict rules below |
+| `SECRET_KEY` | A development value in the code. Production stops without it | Signs the session cookie |
+| `MINDVISION_AES_KEY` | A key file on this computer. Production stops without it | Encrypts and decrypts private text |
+| `CORS_ORIGIN` | localhost addresses | Which website addresses may call the server |
+| `MAIL_SERVER`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM`, `MAIL_USE_SSL` | Emails are written to `dev_mail_outbox.log` | The mail account that sends codes and alerts |
+| `MAIL_APP_URL` | Emails give no address | The address people open the system at |
+| `MV_TURN_URL`, `MV_TURN_USERNAME`, `MV_TURN_CREDENTIAL` | No relay | A relay for video calls when two networks block a direct connection |
+| `MV_SKIP_EMAIL_VERIFICATION` | Codes are required | Lets the tests register clients without a code. Ignored in production |
+
+### Python libraries
+
+| Library | What it does here |
+|---|---|
+| Flask, Werkzeug, itsdangerous | The web framework, password hashing, and the signature on the session cookie |
+| flask-cors | Allows only the listed website addresses |
+| Flask-SocketIO, python-socketio, python-engineio, simple-websocket | The live connection for chat and video |
+| PyMySQL | Talks to the MySQL database |
+| cryptography | AES-256-GCM encryption |
+| tensorflow, keras, tf_keras, transformers, tokenizers, numpy | Run and train the AI model |
+| pandas, scikit-learn | Used only by the training and checking scripts |
+
+### Libraries in the browser
+
+| Library | Used on |
+|---|---|
+| Inter font and Tabler icons | Every page |
+| Chart.js | Client record, My progress, System health |
+| FullCalendar | Counselor dashboard |
+| Socket.IO | Messages and the video call room |
+
+The browser loads these from the internet. Without an internet connection the pages still open, but icons, charts, the calendar, live messages and video calls do not work.

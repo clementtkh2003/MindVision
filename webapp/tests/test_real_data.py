@@ -6,7 +6,7 @@ import pymysql
 
 TEST_DB = 'mindvision_mockcheck_test'
 os.environ['DB_NAME'] = TEST_DB
-WEBAPP = r'D:\Project Development\MindVision\webapp'
+WEBAPP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, WEBAPP)
 
 admin = pymysql.connect(host='localhost', user='root', password='')
@@ -37,7 +37,8 @@ try:
 
     from app import app
     from backend.risk_analyzer import RiskAnalyzer
-    check('benchmark: Female delta is 0.000', RiskAnalyzer.DEMOGRAPHIC_BENCHMARKS['gender']['Female']['delta'] == 0.0)
+    # The demographic adjustment was removed with the journal risk index on 13 Dec 2026: no benchmark values remain
+    check('no demographic benchmarks in the analyzer', not hasattr(RiskAnalyzer, 'DEMOGRAPHIC_BENCHMARKS'))
 
     def login(email, pw):
         cl = app.test_client()

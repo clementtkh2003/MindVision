@@ -1,0 +1,11 @@
+@file webapp/backend/language_check.py
+@title Check: journals that are not in plain English
+@purpose Counts how many of fifty short journals about suicide open a case when written in English, Malay, mixed Malay and English, Chinese or internet slang.
+@about
+The same ten meanings are written in five ways, and each journal is read exactly as the app reads a submitted one. It shows that a gap exists. Ten journals per language are too few to say how large the gap is for real clients. The result is saved in `language_check.json` in the model folder.
+@fn main
+Reads the fifty journals, counts the cases and saves the result.
+@const JOURNALS
+The fifty journals, ten per way of writing.
+@const OUT
+Where the result is saved.

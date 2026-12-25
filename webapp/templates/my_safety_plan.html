@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% set active_page = 'plan' %}
+{% block title %}My safety plan{% endblock %}
+{% block page_title %}My safety plan{% endblock %}
+{% block page_subtitle %}What to do when things get hard{% endblock %}
+
+{% block content %}
+    <section class="card plan-page">
+        {% if parts %}
+        <h2 class="print-only">My safety plan</h2>
+        <div class="section-header" style="align-items: flex-start;">
+            <p class="muted" style="font-size: 0.86rem; margin: 0;">Take the steps in order. If one does not help, go to the next one.<br>
+                Written with {{ plan.saved_by }} · {{ saved_on }} · version {{ plan.version }}</p>
+            <button class="btn btn-secondary btn-sm no-print" type="button" onclick="window.print()"><i class="ti ti-printer" aria-hidden="true"></i>Print</button>
+        </div>
+        <ol class="plan-parts">
+            {% for title, text in parts %}
+            <li><strong>{{ title }}</strong><p>{{ text }}</p></li>
+            {% endfor %}
+        </ol>
+        {% elif plan %}
+        <div class="empty-state">Your safety plan can no longer be read. Please ask your counselor to write it with you again.</div>
+        {% else %}
+        <div class="empty-state">You do not have a safety plan yet. Your counselor can write one together with you.</div>
+        {% endif %}
+        {% set help_lead = 'In danger now?' %}{% include '_help_line.html' %}
+    </section>
+{% endblock %}

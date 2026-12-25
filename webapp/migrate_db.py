@@ -21,6 +21,9 @@ NEW_COLUMNS = [
     ('AIRiskProfile', 'risk_primary_condition', 'risk_primary_condition VARCHAR(40)'),
     ('AIRiskProfile', 'risk_profile_detail', 'risk_profile_detail MEDIUMTEXT'),
     ('AIRiskProfile', 'risk_model_version', 'risk_model_version VARCHAR(20)'),
+    # Phase 2 validation confirms the type of issue (17 Dec 2026)
+    ('TriageRecord', 'triage_confirmed_type', 'triage_confirmed_type TEXT'),
+    ('TriageHistory', 'history_confirmed_type', 'history_confirmed_type TEXT'),
 ]
 
 

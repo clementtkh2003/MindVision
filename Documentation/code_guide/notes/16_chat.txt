@@ -1,0 +1,78 @@
+@file webapp/modules/chat_module.py
+@module 7
+@title Chat and video calls
+@purpose Messages between a client and their counselor, and the set-up of a video call between their two browsers.
+@about
+**How a message travels.** The pages send it as a normal request (`POST /api/chat/<client_id>`). The server checks access, encrypts the text, saves it in `Chat` and then announces it on the live connection. The client's Messages page listens there, so it shows the message at once. The counselor's client record page asks for new messages every 10 seconds instead. (The server also accepts a message over the live connection itself, `send_chat_message`, but no page uses that now.)
+
+**One conversation per pair.** A conversation belongs to one client and one counselor. After a change of counselor, the new counselor starts an empty conversation and cannot read the old one.
+
+**Sound and picture do not pass through the server.** They go directly from browser to browser. The server only passes on the short set-up messages the two browsers need to find each other: an offer, an answer and network addresses. This is called *signalling*.
+
+**A video call counts as a consultation.** When both people are in the room, a `Video call` row is added to their conversation. Phase 2 validation looks for that row.
+@group Which conversation
+@fn _resolve_assigned_counselor
+A short name for the shared rule in `common.py` that answers "who is this client's counselor?".
+@fn _thread_counselor
+Decides which conversation the signed-in person may see: a counselor their own, a client the one with their current counselor.
+@fn _fetch_thread
+Loads and decrypts the messages of that conversation, leaving out retracted ones.
+@fn _mark_thread_read
+Marks the other person's messages as read.
+@fn _chat_room
+The name of the live room for one client and one counselor.
+@fn _broadcast_new_message
+Announces a saved message on the live connection, so an open Messages page shows it at once.
+@who chat_view the client or their own counselor
+@who video_consult the client or their own counselor
+@group Pages and requests
+@fn my_chat
+The client's Messages page.
+@fn chat_view
+An address that sends each role to the page where they chat.
+@fn chat_endpoint
+Reading: returns the conversation and marks it read. Writing: saves a new message (up to 3,000 characters).
+@fn delete_chat_message
+Retracts a message. The row stays, but its text is replaced and it is no longer shown. Only the sender or an admin can do this.
+@fn mark_chat_read
+Marks the conversation as read without loading it again.
+@fn video_consult
+The video room page.
+@fn get_ice_servers
+The list of helper servers given to the browser for a video call: a public STUN server from Google, plus a TURN relay if one is configured.
+@group Live events
+@fn register_socketio_events
+Called once by `app.py`. It connects all the live events below to the socket server.
+@fn register_socketio_events._socket_account_ok
+Checks on every event that the account is still active, because live events skip the checks that normal routes have.
+@fn register_socketio_events.handle_join_chat
+`join_chat`: puts the browser in the live room for this client and counselor.
+@fn register_socketio_events.handle_chat_message
+`send_chat_message`: checks, encrypts, saves and announces a message. No page uses this event now; they send messages as normal requests.
+@group Live events for video
+@fn register_socketio_events._rtc_room
+The name of the video room.
+@fn register_socketio_events._rtc_client_id
+Reads the client number from an event, or nothing if it is not a number.
+@fn register_socketio_events._rtc_authorized
+Only the client and their own counselor may enter.
+@fn register_socketio_events._notify_incoming_call
+When the first person is waiting, shows a banner on the other's open Messages page and leaves a notification (at most one unread in 10 minutes).
+@fn register_socketio_events._log_video_call
+Records that both people joined, so the call counts as a consultation. A reconnect within 10 minutes is the same call.
+@fn register_socketio_events.handle_rtc_join
+`rtc_join`: enters the room, which holds two people at most. The person already waiting is told to start the connection.
+@fn register_socketio_events._relay
+Passes a set-up message to the other person in the room, after checking that the sender is really in it.
+@fn register_socketio_events.handle_rtc_offer
+`rtc_offer`: the first browser's proposal for the connection.
+@fn register_socketio_events.handle_rtc_answer
+`rtc_answer`: the second browser's reply.
+@fn register_socketio_events.handle_rtc_ice
+`rtc_ice_candidate`: a network address one browser can be reached at.
+@fn register_socketio_events._rtc_leave
+Removes a person from the room and tells the other.
+@fn register_socketio_events.handle_rtc_leave
+`rtc_leave`: the person pressed Leave.
+@fn register_socketio_events.handle_rtc_disconnect
+`disconnect`: the page was closed or the connection was lost.

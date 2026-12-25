@@ -1,0 +1,74 @@
+{
+  "date": "2026-12-19T04:50:04",
+  "runs": 50,
+  "texts": {
+    "short (4 words)": {
+      "primary_type": "Depression",
+      "severity": "Minimal",
+      "triage_level": "Moderate",
+      "with_severity": {
+        "mean_ms": 123.17,
+        "min_ms": 111.48,
+        "max_ms": 143.3,
+        "p95_ms": 141.8
+      },
+      "types_only": {
+        "mean_ms": 61.6,
+        "min_ms": 56.0,
+        "max_ms": 73.47,
+        "p95_ms": 71.16
+      }
+    },
+    "medium (16 words)": {
+      "primary_type": "Anxiety",
+      "severity": null,
+      "triage_level": null,
+      "with_severity": {
+        "mean_ms": 65.12,
+        "min_ms": 60.23,
+        "max_ms": 69.52,
+        "p95_ms": 67.4
+      },
+      "types_only": {
+        "mean_ms": 65.1,
+        "min_ms": 61.26,
+        "max_ms": 68.8,
+        "p95_ms": 67.68
+      }
+    },
+    "long (42 words)": {
+      "primary_type": "Depression",
+      "severity": "Moderate",
+      "triage_level": null,
+      "with_severity": {
+        "mean_ms": 146.08,
+        "min_ms": 137.67,
+        "max_ms": 186.51,
+        "p95_ms": 165.47
+      },
+      "types_only": {
+        "mean_ms": 72.68,
+        "min_ms": 68.3,
+        "max_ms": 83.35,
+        "p95_ms": 78.78
+      }
+    },
+    "Figure 5.2a journal (66 words)": {
+      "primary_type": "Depression",
+      "severity": "Moderate",
+      "triage_level": null,
+      "with_severity": {
+        "mean_ms": 170.06,
+        "min_ms": 159.06,
+        "max_ms": 214.94,
+        "p95_ms": 193.24
+      },
+      "types_only": {
+        "mean_ms": 84.84,
+        "min_ms": 78.48,
+        "max_ms": 108.04,
+        "p95_ms": 96.84
+      }
+    }
+  }
+}

@@ -1,0 +1,14 @@
+# Keep rule, training script and data fixed before training, 2026-12-18 10:11:19; check with: grep -v '^#' rule_fingerprint.txt | sha256sum -c (from the repository root)
+# Dry run with run 13 standing in: 12 measures, all differences 0; run 13 rebuilt by read_app_way equals its cache exactly (rule_dryrun_run13.json)
+1d307bf75a4dbf0cd786a9b50fa51c8e87e20829995b80cf0858f26a9c22bd29 *webapp/backend/compare_run15_candidate.py
+2faee7d31a5f4f0ee497ec84972f64a5331324d25701359a8afbfa41046a4158 *webapp/backend/compare_run13_candidate.py
+d6a647b2567405ee5255325f9078349a1342e377a1c2c049e7914799935610de *webapp/backend/train_profiling_model.py
+c4bf68aebeefbaa012ec46b040c0fc00504a600966942dfd141bfe968ab9f64b *webapp/backend/loss_formula_screen.py
+3e413eacbbb5f59d93b61f2edbaae0b23cc87e41f321e9ac753e08332755f450 *webapp/backend/models/loss_formula_study/run_training.sh
+04b94382fa01367bd27d96a1048c374a916f49e2227dae555254ff71b084bcb2 *dataset/processed_types_v3/train.csv
+498c2cbff89d4ae5ac062d1ff0bdd693334fe3bafebed45f22b7d48d7ed234b0 *dataset/processed_types_v3/val.csv
+1b457ffb2820c2138f100511230b2b80716a29639b198de125e67bd30f8f3641 *dataset/processed_types_v3/summary.json
+4c22c8179184c5689bb4382cf5f9b6b93d189a2454198d13f5e514ea16c67f18 *webapp/backend/models/loss_formula_study/screen_type.json
+5ac4ac124d33d1fe9c039ea19757a77a5dc0539e58a18bb7bbcad68ed84e5c7f *webapp/backend/models/mindvision_profiler_v3_run13_types256/validation_probabilities.npz
+b0912b5a0c198e8aa1fc0c8f0d9ce5dbab69e97e9017d119fbc02b5a11b54812 *webapp/backend/models/mindvision_profiler_v3_run13_types256/labels.json
+97a1986c33e75ac81c84c81f03c937fae0a8b5656f29ea0491c4fec44bf45bf0 *webapp/backend/models/mindvision_profiler_v3_run13_types256/heads.npz

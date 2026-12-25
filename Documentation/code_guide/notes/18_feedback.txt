@@ -1,0 +1,14 @@
+@file webapp/modules/feedback_module.py
+@module 9
+@title Session feedback
+@purpose Star ratings and comments that clients give after a session.
+@about
+A session can be rated once, by its own client, after it has taken place. The rule for "has taken place" is `FEEDBACK_ELIGIBLE_SQL` in `common.py`, shared with the dashboard, so the page and the server always agree.
+@fn submit_feedback
+Saves a rating from 1 to 5 with an optional comment.
+@fn edit_feedback
+The client changes their own rating or comment.
+@fn get_feedback_reports
+The feedback list: a counselor sees feedback on their own sessions, an admin sees all of it.
+@fn delete_feedback
+An admin removes a feedback entry, for example an abusive comment.

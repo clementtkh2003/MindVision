@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Triage table - design samples - MindVision</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+  :root { --primary:#B19CD9; --primary-strong:#8a6fbd; --primary-soft:#f5f1fc; --border:#ebe4f7; --border-strong:#d9cdef;
+          --text-main:#333; --text-muted:#666; --text-faint:#8a8a99;
+          --minimal-bg:#ecfdf5; --minimal:#047857; --mild-bg:#eff6ff; --mild:#1d4ed8;
+          --moderate-bg:#fffbeb; --moderate:#b45309; --severe-bg:#fef2f2; --severe:#b91c1c; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', system-ui, sans-serif; background: #fff; color: var(--text-main); padding: 28px 16px 80px; font-size: 15px; }
+  .wrap { max-width: 1100px; margin: 0 auto; }
+  h1 { font-size: 1.45rem; margin-bottom: 4px; }
+  .intro { color: var(--text-muted); margin-bottom: 28px; line-height: 1.55; max-width: 900px; }
+  .intro b { color: var(--text-main); }
+  .sample { margin-bottom: 60px; }
+  .lbl { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .tag { background: var(--primary-soft); color: var(--primary-strong); border: 1px solid var(--border); padding: 3px 11px; border-radius: 999px; font-weight: 650; font-size: 0.78rem; }
+  .lbl b { font-size: 1rem; }
+  .note { color: var(--text-muted); font-size: 0.84rem; margin: 0 0 14px; line-height: 1.5; max-width: 900px; }
+  .frame { background: #faf8fe; border: 1px solid var(--border); border-radius: 18px; padding: 20px; }
+  .card { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 16px 18px; box-shadow: 0 1px 2px rgba(80,56,128,.06); }
+  .card h3 { font-size: 1rem; display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .card h3 i { color: var(--primary-strong); }
+  .muted { color: var(--text-muted); font-size: 0.82rem; line-height: 1.5; }
+  .faint { color: var(--text-faint); font-size: 0.74rem; line-height: 1.45; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: none; border-radius: 10px; padding: 9px 14px; font: inherit; font-size: 0.84rem; font-weight: 600; cursor: pointer; background: var(--primary); color: #fff; white-space: nowrap; }
+  .btn.secondary { background: #fff; color: var(--primary-strong); border: 1px solid var(--border-strong); }
+  .btn.sm { padding: 6px 11px; font-size: 0.78rem; }
+  .btn[disabled] { opacity: .5; cursor: not-allowed; }
+  .btn.full { width: 100%; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 650; white-space: nowrap; background: var(--primary-soft); color: var(--primary-strong); }
+  .badge.minimal { background: var(--minimal-bg); color: var(--minimal); } .badge.mild { background: var(--mild-bg); color: var(--mild); }
+  .badge.moderate { background: var(--moderate-bg); color: var(--moderate); } .badge.severe { background: var(--severe-bg); color: var(--severe); }
+  .pros { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; font-size: 0.8rem; line-height: 1.45; }
+  .pros div { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px; }
+  .pros b { display: block; font-size: 0.74rem; text-transform: uppercase; letter-spacing: .05em; color: var(--text-faint); margin-bottom: 3px; }
+  @media (max-width: 760px) { .pros { grid-template-columns: 1fr; } }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.82rem; background: #fff; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+  th { background: var(--primary-soft); color: var(--primary-strong); font-size: 0.7rem; text-transform: uppercase; letter-spacing: .05em; text-align: left; padding: 10px 12px; }
+  td { padding: 11px 12px; border-top: 1px solid var(--border); vertical-align: top; }
+  .av { width: 32px; height: 32px; border-radius: 50%; background: var(--primary-soft); color: var(--primary-strong); display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.76rem; flex-shrink: 0; }
+  .who { display: flex; gap: 10px; align-items: center; }
+  .next { font-size: 0.8rem; display: flex; gap: 6px; align-items: flex-start; }
+  .next i { margin-top: 2px; } .next.wait { color: var(--moderate); } .next.ready { color: var(--primary-strong); } .next.done { color: var(--minimal); }
+  .acts { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+  .more { position: relative; }
+  .menu { position: absolute; right: 0; top: 34px; background: #fff; border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 10px 30px rgba(60,40,100,.15); padding: 4px; width: 190px; z-index: 2; font-size: 0.8rem; }
+  .menu div { padding: 7px 10px; border-radius: 7px; display: flex; gap: 8px; align-items: center; } .menu div:hover { background: var(--primary-soft); }
+  tr.open td { background: #fcfaff; }
+  .detail td { background: #fcfaff; border-top: none; padding-top: 0; }
+  .detail .box { border-left: 3px solid var(--primary); padding: 8px 12px; font-size: 0.8rem; line-height: 1.5; color: var(--text-muted); background: #fff; border-radius: 0 8px 8px 0; }
+  .case { background: #fff; border: 1px solid var(--border); border-left: 4px solid var(--primary); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
+  .case.sev { border-left-color: var(--severe); } .case.mod { border-left-color: var(--moderate); }
+  .case .r1 { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .case .r1 .acts { margin-left: auto; }
+  .case .notes { margin-top: 8px; font-size: 0.8rem; color: var(--text-muted); line-height: 1.5; }
+  .split { display: grid; grid-template-columns: 330px 1fr; gap: 14px; }
+  @media (max-width: 860px) { .split { grid-template-columns: 1fr; } }
+  .li { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; display: flex; gap: 10px; align-items: center; }
+  .li.on { border-color: var(--primary-strong); background: var(--primary-soft); }
+  .li .t { flex: 1; min-width: 0; } .li .t div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+  .tabs span { padding: 5px 12px; border-radius: 999px; font-size: 0.78rem; border: 1px solid var(--border); background: #fff; }
+  .tabs span.on { background: var(--primary-strong); color: #fff; border-color: var(--primary-strong); }
+
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>A less cramped triage queue</h1>
+  <p class="intro">Today the queue has five columns and the notes column squeezes the consultation rule into narrow lines, cuts the Phase 1 notes to two lines,
+  and two buttons are icons only. In every design: <b>one "Next step" line</b> says what the counselor has to do (consult first, ready to validate, or validated),
+  the level and phase sit together, every button has a word on it, and "Vitals" becomes "Observations". The same server fields
+  (<code>can_validate</code>, <code>needs_consultation</code>, <code>owns_case</code>) decide which buttons show.</p>
+
+  <section class="sample">
+    <div class="lbl"><span class="tag">Design A</span><b>Four columns, notes on click</b></div>
+    <p class="note">Client · Level and phase · Next step · Actions. Clicking a row opens its notes under it (Farah’s row is open). Triage notes, video call and chat move into a labelled "More" menu (open on James’s row).</p>
+    <div class="frame">
+      <div class="tabs"><span class="on">All 3</span><span>Phase 1 · awaiting 2</span><span>Phase 2 · validated 1</span></div>
+      <table><thead><tr><th>Client</th><th>Level · phase</th><th>Next step</th><th style="text-align:right">Actions</th></tr></thead><tbody>
+          <tr class=""><td><div class="who"><span class="av">JT</span><div><b>James Tan</b><div class="faint">client@mindvision.com</div></div></div></td>
+            <td><span class="badge severe">Severe</span> <span class="badge moderate"><i class="ti ti-hourglass"></i>Phase 1</span></td><td><div class="next wait"><i class="ti ti-message-circle"></i><span>Consult first: a two-way chat, a video call, or a session marked Completed</span></div></td><td><div class="acts"><button class="btn sm" disabled title="Consult the client first"><i class="ti ti-clipboard-check"></i>Validate</button><button class="btn sm secondary"><i class="ti ti-user-search"></i>Review</button><span class="more"><button class="btn sm secondary"><i class="ti ti-dots"></i>More</button><div class="menu"><div><i class="ti ti-notes"></i>Triage notes</div><div><i class="ti ti-video"></i>Start video call</div><div><i class="ti ti-message-circle"></i>Open chat</div></div></span></div></td></tr>
+          <tr class="open"><td><div class="who"><span class="av">FA</span><div><b>Farah Aziz</b><div class="faint">farah@example.com</div></div></div></td>
+            <td><span class="badge moderate">Moderate</span> <span class="badge moderate"><i class="ti ti-hourglass"></i>Phase 1</span></td><td><div class="next ready"><i class="ti ti-clipboard-check"></i><span>Ready to validate: chatted on 19 Dec</span></div></td><td><div class="acts"><button class="btn sm"><i class="ti ti-clipboard-check"></i>Validate</button><button class="btn sm secondary"><i class="ti ti-user-search"></i>Review</button><span class="more"><button class="btn sm secondary"><i class="ti ti-dots"></i>More</button></span></div></td></tr>
+          <tr class="detail"><td colspan="4"><div class="box"><b>Phase 1 notes.</b> Automated Phase 1 alert from a journal: warning sign, PTSD, reliving the trauma ("flashbacks"). Awaiting Phase 2 clinical validation.</div></td></tr>
+          <tr class=""><td><div class="who"><span class="av">LW</span><div><b>Lee Wei</b><div class="faint">lee@example.com</div></div></div></td>
+            <td><span class="badge mild">Mild</span> <span class="badge minimal"><i class="ti ti-circle-check"></i>Phase 2</span></td><td><div class="next done"><i class="ti ti-circle-check"></i><span>Validated 18 Dec · Anxiety · Mild</span></div></td><td><div class="acts"><button class="btn sm secondary"><i class="ti ti-adjustments"></i>Re-classify</button><button class="btn sm secondary"><i class="ti ti-user-search"></i>Review</button><span class="more"><button class="btn sm secondary"><i class="ti ti-dots"></i>More</button></span></div></td></tr>
+      </tbody></table>
+      <div class="pros"><div><b>Good</b>Still a table: easy to scan down many clients, and nothing is cut off.</div><div><b>Cost</b>Notes need a click; one more menu to open.</div></div>
+    </div>
+  </section>
+
+  <section class="sample">
+    <div class="lbl"><span class="tag">Design B</span><b>One card per case</b></div>
+    <p class="note">Each case is a card: name, level, phase and buttons on the first line, then the next step and the full notes. The card edge takes the level colour.</p>
+    <div class="frame">
+      <div class="tabs"><span class="on">All 3</span><span>Phase 1 · awaiting 2</span><span>Phase 2 · validated 1</span></div>
+      <div class="case sev"><div class="r1"><span class="av">JT</span><div><b>James Tan</b><div class="faint">client@mindvision.com</div></div><span class="badge severe">Severe</span> <span class="badge moderate"><i class="ti ti-hourglass"></i>Phase 1</span><div class="acts"><button class="btn sm" disabled title="Consult the client first"><i class="ti ti-clipboard-check"></i>Validate</button><button class="btn sm secondary"><i class="ti ti-user-search"></i>Review</button><span class="more"><button class="btn sm secondary"><i class="ti ti-dots"></i>More</button></span></div></div>
+        <div style="margin-top:8px" class="next wait"><i class="ti ti-message-circle"></i><span>Consult first: a two-way chat, a video call, or a session marked Completed</span></div><div class="notes">Automated Phase 1 alert from a journal: crisis wording ("hang myself"). Awaiting Phase 2 clinical validation.</div></div>
+      <div class="case mod"><div class="r1"><span class="av">FA</span><div><b>Farah Aziz</b><div class="faint">farah@example.com</div></div><span class="badge moderate">Moderate</span> <span class="badge moderate"><i class="ti ti-hourglass"></i>Phase 1</span><div class="acts"><button class="btn sm"><i class="ti ti-clipboard-check"></i>Validate</button><button class="btn sm secondary"><i class="ti ti-user-search"></i>Review</button><span class="more"><button class="btn sm secondary"><i class="ti ti-dots"></i>More</button></span></div></div>
+        <div style="margin-top:8px" class="next ready"><i class="ti ti-clipboard-check"></i><span>Ready to validate: chatted on 19 Dec</span></div><div class="notes">Automated Phase 1 alert from a journal: warning sign, PTSD, reliving the trauma ("flashbacks"). Awaiting Phase 2 clinical validation.</div></div>
+      <div class="case "><div class="r1"><span class="av">LW</span><div><b>Lee Wei</b><div class="faint">lee@example.com</div></div><span class="badge mild">Mild</span> <span class="badge minimal"><i class="ti ti-circle-check"></i>Phase 2</span><div class="acts"><button class="btn sm secondary"><i class="ti ti-adjustments"></i>Re-classify</button><button class="btn sm secondary"><i class="ti ti-user-search"></i>Review</button><span class="more"><button class="btn sm secondary"><i class="ti ti-dots"></i>More</button></span></div></div>
+        <div style="margin-top:8px" class="next done"><i class="ti ti-circle-check"></i><span>Validated 18 Dec · Anxiety · Mild</span></div><div class="notes">Observations: calm over video, sleeping better. Plan: weekly sessions, GAD-7 in two weeks.</div></div>
+
+      <div class="pros"><div><b>Good</b>Everything visible at once, and it works on a phone without sideways scrolling.</div><div><b>Cost</b>Taller: about three cases per screen instead of six.</div></div>
+    </div>
+  </section>
+
+  <section class="sample">
+    <div class="lbl"><span class="tag">Design C</span><b>List and detail</b></div>
+    <p class="note">A narrow list of clients on the left (name, next step, level); the chosen case on the right with its notes and every action.</p>
+    <div class="frame">
+      <div class="tabs"><span class="on">All 3</span><span>Phase 1 · awaiting 2</span><span>Phase 2 · validated 1</span></div>
+      <div class="split"><div>
+          <div class="li on"><span class="av">JT</span><div class="t"><b>James Tan</b><div class="faint">Consult first: a two-way chat, a video call, or a session marked Completed</div></div><span class="badge severe">Severe</span></div>
+          <div class="li "><span class="av">FA</span><div class="t"><b>Farah Aziz</b><div class="faint">Ready to validate: chatted on 19 Dec</div></div><span class="badge moderate">Moderate</span></div>
+          <div class="li "><span class="av">LW</span><div class="t"><b>Lee Wei</b><div class="faint">Validated 18 Dec · Anxiety · Mild</div></div><span class="badge mild">Mild</span></div>
+        </div>
+        <div class="card">
+          <div class="who" style="margin-bottom:10px;"><span class="av">JT</span><div><b>James Tan</b><div class="faint">client@mindvision.com</div></div><span style="margin-left:auto"><span class="badge severe">Severe</span> <span class="badge moderate"><i class="ti ti-hourglass"></i>Phase 1</span></span></div>
+          <div class="next wait"><i class="ti ti-message-circle"></i><span>Consult first: a two-way chat, a video call, or a session marked Completed</span></div>
+          <div class="muted" style="margin:10px 0;"><b>Phase 1 notes.</b> Automated Phase 1 alert from a journal: crisis wording ("hang myself"). Awaiting Phase 2 clinical validation.</div>
+          <div class="acts" style="justify-content:flex-start"><button class="btn sm" disabled><i class="ti ti-clipboard-check"></i>Validate</button><button class="btn sm secondary"><i class="ti ti-user-search"></i>Review</button><button class="btn sm secondary"><i class="ti ti-notes"></i>Triage notes</button><button class="btn sm secondary"><i class="ti ti-video"></i>Video call</button><button class="btn sm secondary"><i class="ti ti-message-circle"></i>Chat</button></div>
+        </div></div>
+      <div class="pros"><div><b>Good</b>The most room for notes and actions.</div><div><b>Cost</b>Only one case’s details at a time; on a phone the detail moves below the list.</div></div>
+    </div>
+  </section>
+
+</div>
+</body>
+</html>

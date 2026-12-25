@@ -1,0 +1,25 @@
+MindVision is one web application, written in Python with the Flask framework. Clients write journals and answer questionnaires. An AI model estimates which type of issue a journal is about, and a counselor reviews every serious result. This guide explains what each part of the code does, how the parts connect, and what happens inside the system when somebody uses it.
+
+{{fig:map}}
+
+### Who uses the system
+
+| Role | What they do | Their main page |
+|---|---|---|
+| Client | Writes journals, answers questionnaires, books sessions, talks to a counselor | `client_dashboard.html` |
+| Counselor | Reviews cases, confirms them after a consultation, holds sessions | `counselor_dashboard.html` |
+| Admin | Creates counselor accounts, watches the health of the system | `admin_dashboard.html` |
+
+### Four ideas that explain most of the code
+
+1. **The server decides, the page only shows.** A page hides a button that may not be used, but the server checks the same rule again when the request arrives.
+2. **The AI suggests, the counselor decides.** An automated result can open a case or raise a level. Only a counselor can lower it.
+3. **A case is saved completely or not at all.** The journal, its AI result, the case and its alert are saved in one step. If anything fails, nothing is saved.
+4. **Private text is encrypted before it is stored.** Journals, messages and notes cannot be read from the database without the key.
+
+### How to use this guide
+
+- To find a file, open [Folders and files](#structure).
+- To see how files work together, read [How the parts connect](#connect) and [What happens when…](#flows).
+- To study one file, open it under [Part by part](#parts). Every function has a short explanation. **Show code** opens the code itself, with the functions it uses and the ones that use it.
+- To answer a question quickly, use [Where to look](#lookup) or the search box.

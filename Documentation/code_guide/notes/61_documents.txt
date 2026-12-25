@@ -1,0 +1,30 @@
+@file Documentation/diagrams/src/figures.py
+@purpose The boxes and arrows of the report's flow diagrams (Figures 5.1 to 5.10 and 6.1).
+@file Documentation/diagrams/src/figgen.py
+@purpose Turns those boxes and arrows into web pages, which are then photographed.
+@file Documentation/diagrams/src/erd.py
+@purpose Draws the database diagram (Figure 4.18) from `schema.sql`.
+@file Documentation/diagrams/src/capture_client_page.py
+@purpose Takes the report's screenshots of a journal on the client record.
+@file Documentation/diagrams/src/swap_into_report.py
+@purpose Puts the new pictures into the Word report.
+@file Submission/sources/build_poster.py
+@purpose Builds the A0 poster from the faculty's template.
+@file Submission/sources/build_article.py
+@purpose Builds the article from the IEEE template.
+@file Submission/sources/article_text.py
+@purpose The text, tables and references of the article.
+@file Submission/sources/capture_poster_shots.py
+@purpose Takes the poster's screenshots of the running system.
+@file Submission/sources/fill_submission_form.py
+@purpose Fills in Part A of the submission form.
+@file Submission/sources/package_source.py
+@purpose Builds the source-code zip, and stops if a secret or private file would be included.
+@file Submission/sources/render_pdf.py
+@purpose Turns PDF pages into pictures for checking.
+@file Documentation/Presentation/build_exhibition_deck.py
+@purpose Builds the exhibition slides from the viva slides.
+@file Documentation/Presentation/video_scripts/recorder.py
+@purpose Records two browser windows side by side for the demonstration videos.
+@file Documentation/Presentation/video_scripts/v14_phase1_consult.py
+@purpose Acts out the Phase 1 demonstration for that recorder.

@@ -1,0 +1,57 @@
+@file webapp/backend/profiling_data.py
+@title Building the first data set
+@purpose Collects labelled posts from several public data sets, cleans them and splits them into training, validation and test.
+@about
+The type of a post comes from its source: for example, a post from a PTSD forum is labelled PTSD. Each post passes through `clean_text`, very short ones are left out, and each type is capped at 3,000 posts so no type dominates.
+
+**One correction matters most.** Many posts labelled Stress in one data set had been rated as depressed by experts in another. Such posts are trained as Depression, or left out when the rating was only mild.
+
+**No text appears in more than one split.** Otherwise the test would be too easy.
+
+Two of its sources, DepSeverity and DepSign, were moved to the project archive on 13 December 2026. They are needed to run this script again.
+@const PER_TYPE_CAP
+At most 3,000 posts per type.
+@fn _key
+A shortened form of a text, used to recognise the same post twice.
+@fn _low
+Reads one forum's file from the Low et al. (2020) data set.
+@fn _depseverity_ratings
+The expert ratings, looked up by text.
+@fn _type_rows
+Collects the posts for each type, including the correction above.
+@fn _type_rows.add
+Cleans a list of posts and adds it with its label, up to a limit.
+@fn _type_rows.resolve
+Moves or leaves out the posts whose expert rating disagrees with their label.
+@fn _severity_frames
+Collects the posts with an expert severity rating.
+@fn _severity_frames.frame
+Puts such posts in the common format.
+@fn _severity_frames.depsign
+Reads one part of the DepSign data set.
+@fn _dedupe
+Removes repeated posts, and posts that carry two different labels.
+@fn build
+Does everything and writes the three files plus a summary.
+
+@file webapp/backend/build_severity_data.py
+@title Data for run 6
+@purpose Adds more posts rated Moderate, so the severity output learns that level better.
+@fn counts
+Counts the posts per label.
+@fn main
+Builds the new files from run 4's files.
+
+@file webapp/backend/build_8issue_data.py
+@title Data for run 8
+@purpose Keeps only Normal and the 8 issues, leaving out four types the system no longer uses.
+@fn convert
+Leaves out the four types and renumbers the rest.
+@fn main
+Writes the three files and a summary.
+
+@file webapp/backend/build_type_data.py
+@title Data for run 13 (the deployed model)
+@purpose The same posts as run 8, without any severity rows: 20,074 for training, 2,383 for validation and 2,394 for testing.
+@fn main
+Writes the three files and a summary. Every post stays in the split it was in before, so all runs can be compared fairly.

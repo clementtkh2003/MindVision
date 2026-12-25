@@ -1,0 +1,117 @@
+@file webapp/backend/profiling_data_v3.py
+@title Run 7: data for one model per issue
+@purpose Labels every post for all 8 issues at once: yes, no or unknown.
+@about
+Run 7 tried eight separate models, one for each issue, so that several issues could be high at the same time. This needs a different kind of label.
+
+A post from a depression forum is "yes" for depression and "no" for most others. Where two issues often occur together, such as PTSD and anxiety, the label is "unknown" and the post is not used for that issue.
+
+It reads the expert ratings of DepSeverity, which are now in the project archive.
+@const UNKNOWN
+Which issues are unknown for which kind of post, with the reason.
+@const CONFUSABLE
+For each issue, the kinds of posts that are easiest to confuse with it. Half of its "no" examples come from these.
+@const POS_CAP / NEG_PER_POS
+At most 8,000 "yes" posts per issue, and two "no" posts for each of them.
+@fn key
+A shortened form of a text, used to recognise the same post twice.
+@fn _low
+Reads one forum's file from the Low et al. data set.
+@fn _new_sources
+Goes through every source, with the group each belongs to.
+@fn _expert_labels
+The expert labels for stress (Dreaddit) and depression (DepSeverity), looked up by text.
+@fn _labels
+The eight labels of one post.
+@fn build_posts
+Puts all posts together. Posts already used in run 6 stay in the same split.
+@fn _issue_files
+Chooses the "yes" and "no" posts for one issue's model.
+@fn _issue_files.take
+Takes a fair share of "no" posts from each group.
+@fn build
+Writes all files and a summary.
+
+@file webapp/backend/train_issue_model.py
+@title Run 7: training the eight models
+@purpose Trains one yes-or-no model per issue, one after the other. The depression model also learns a severity.
+@fn issue_name
+Checks the issue given on the command line.
+@fn is_done
+True when that issue's model is already finished.
+@fn run_all
+Trains all eight in turn, and continues where it stopped.
+@fn main
+Trains one model and keeps its best epoch.
+@usedby main.IssueModel.__init__ main, when it builds the model
+@fn main.IssueModel.__init__
+The layers of the model: DistilBERT, one shared layer and the yes-or-no output.
+@usedby main.IssueModel.call TensorFlow, each time the model reads a batch of texts
+@fn main.IssueModel.call
+How a text passes through them.
+@fn main.class_weights
+Gives the rarer answer more weight.
+@fn main.masked_loss
+The loss, leaving out posts whose label is unknown.
+@fn main.encode
+Turns texts into token numbers.
+@fn main.predict
+Runs the model on many texts.
+@fn main.scores
+F1, AUC and accuracy on the validation posts.
+@fn main.save
+Writes the model folder.
+@fn main.log
+Writes a line to the screen and the log file.
+@fn main.train_step
+One training step on 16 posts.
+@fn main.checkpoint
+Saves the position so training can continue.
+
+@file webapp/backend/issue_models.py
+@title Run 7: using the eight models together
+@purpose Reads one text with all eight models and returns eight separate probabilities.
+@about
+These models were not deployed. Overall they were worse than run 6, and almost eight times slower.
+@fn _softmax
+Turns raw outputs into probabilities.
+@fn IssueModels.__init__
+Loads all eight models.
+@fn IssueModels._windows
+Splits a long text into overlapping windows.
+@fn IssueModels._run
+Runs one issue's model on the windows.
+@usedby IssueModels.predict compare_issue_models.py
+@fn IssueModels.predict
+The eight probabilities for one text.
+@usedby IssueModels.predict_many compare_issue_models.py
+@fn IssueModels.predict_many
+The same for many texts, in batches.
+
+@file webapp/backend/compare_issue_models.py
+@title Run 7: keep it or not
+@purpose Compares the eight models with run 6 by rules written before training. Result: not kept.
+@fn _digest
+A fingerprint of the texts, so saved results are only reused for the same posts.
+@fn run6_probabilities
+Run 6's answers, saved for reuse.
+@fn run7_probabilities
+The eight models' answers, saved for reuse.
+@fn f_beta
+The F-score, where beta says how much more finding a case counts than a false alarm.
+@fn cross_fit
+Chooses a cut-off on one half of the posts and tests it on the other half, so it is not judged on the posts it was chosen from.
+@fn halves
+Splits the posts into two similar halves.
+@fn boot
+Repeats a calculation on 2,000 random re-draws of the posts, to see how much it varies.
+@fn paired
+The difference between the two systems with its 95% confidence interval.
+@fn weighted_macro_f1
+Macro-F1 for one re-draw.
+@fn weighted_auc
+AUC for one re-draw.
+@fn main
+Runs every check and writes the decision.
+@fn main.issue_macro
+The average F1 over the eight issues.

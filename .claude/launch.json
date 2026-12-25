@@ -4,25 +4,46 @@
     {
       "name": "mindvision",
       "runtimeExecutable": "webapp/venv/Scripts/python.exe",
-      "runtimeArgs": ["webapp/app.py"],
+      "runtimeArgs": [
+        "webapp/app.py"
+      ],
       "port": 5000
     },
     {
       "name": "mindvision-walkthrough",
       "runtimeExecutable": "cmd",
-      "runtimeArgs": ["/c", "set DB_NAME=mindvision_walkthrough&& set PORT=5050&& webapp\\venv\\Scripts\\python.exe webapp\\app.py"],
+      "runtimeArgs": [
+        "/c",
+        "set DB_NAME=mindvision_walkthrough&& set PORT=5050&& webapp\\venv\\Scripts\\python.exe webapp\\app.py"
+      ],
       "port": 5050
     },
     {
       "name": "design-samples",
       "runtimeExecutable": "webapp/venv/Scripts/python.exe",
-      "runtimeArgs": ["-m", "http.server", "8077", "--bind", "127.0.0.1", "--directory", "webapp/static"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8077",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "webapp/static"
+      ],
       "port": 8077
     },
     {
       "name": "pdf-view",
       "runtimeExecutable": "webapp/venv/Scripts/python.exe",
-      "runtimeArgs": ["-m", "http.server", "8078", "--bind", "127.0.0.1", "--directory", "C:/Users/cleme/AppData/Local/Temp/claude/ab929559b9c976a9/3d4706a0-f53f-4acc-8dc6-c001bc40e7c6/scratchpad/pdfview"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8078",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "C:/Users/cleme/AppData/Local/Temp/claude/ab929559b9c976a9/3d4706a0-f53f-4acc-8dc6-c001bc40e7c6/scratchpad/pdfview"
+      ],
       "port": 8078
     }
   ]

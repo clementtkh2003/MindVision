@@ -2,15 +2,15 @@ import logging
 from flask import Blueprint, request, jsonify, session
 from modules.common import (
     get_db, login_required, roles_required, check_client_access,
-    risk_analyzer_model
+    risk_analyzer_model, log_record_access
 )
 
 logger = logging.getLogger('MindVision.AIProfiling')
 ai_profiling_bp = Blueprint('ai_profiling_module', __name__)
 
 CLINICAL_DISCLAIMER = (
-    "MindVision AI risk profiling provides automated screening and clinical decision support. "
-    "Algorithmic risk scores are not definitive psychiatric diagnoses and must be reviewed "
+    "MindVision AI profiling provides automated screening and clinical decision support. "
+    "Type probabilities and questionnaire scores are not definitive psychiatric diagnoses and must be reviewed "
     "and confirmed by a licensed clinician."
 )
 
@@ -18,7 +18,7 @@ CLINICAL_DISCLAIMER = (
 @ai_profiling_bp.route('/api/analyze', methods=['POST'])
 @roles_required('admin', 'counselor')
 def analyze_text():
-    # Counselors and admins only: clients never see AI tiers, probabilities or scores
+    # Counselors and admins only: clients never see AI probabilities or triage levels
     data = request.get_json(silent=True) or {}
     text = data.get('text', '')
     
@@ -49,16 +49,20 @@ def analyze_text():
 def recalculate_longitudinal_profile(client_id):
     if not check_client_access(client_id):
         return jsonify({'error': 'Unauthorized: Caseload access restricted.'}), 403
-        
+    log_record_access(client_id)
+
     conn = get_db()
     try:
         with conn.cursor() as cur:
+            # Questionnaire scores only (PHQ-9, GAD-7, DASS-21, each scaled 0-1): journals have no score since
+            # 13 Dec 2026 (only type probabilities), and older journal risk indices are left out with them.
             cur.execute("""
                 SELECT ap.risk_score, ap.risk_sentiment_result, ca.ca_submitted_at, ca.ca_type
                 FROM ClinicalAssessment ca
                 JOIN AIRiskProfile ap ON ca.ca_id = ap.ca_id
                 WHERE ca.client_id = %s AND ca.ca_status = 'Completed'
-                ORDER BY ca.ca_submitted_at ASC
+                  AND ca.ca_type <> 'NLP_Journal' AND ap.risk_score IS NOT NULL
+                ORDER BY ca.ca_submitted_at ASC, ca.ca_id ASC
             """, (client_id,))
             assessments = cur.fetchall()
             cur.execute("SELECT client_risk_level FROM Client WHERE client_id = %s", (client_id,))
@@ -66,10 +70,10 @@ def recalculate_longitudinal_profile(client_id):
             current_level = current['client_risk_level'] if current else None
 
             if not assessments:
-                return jsonify({'status': 'error', 'message': 'No completed assessments available for longitudinal computation.'}), 400
+                return jsonify({'status': 'error', 'message': 'No completed questionnaires (PHQ-9, GAD-7 or DASS-21) available for longitudinal computation.'}), 400
 
             # Group assessments by instrument type to preserve clinical integrity
-            breakdown = {'NLP_Journal': [], 'PHQ-9': [], 'GAD-7': [], 'DASS-21': [], 'Other': []}
+            breakdown = {'PHQ-9': [], 'GAD-7': [], 'DASS-21': [], 'Other': []}
             all_scores = []
             
             for a in assessments:
@@ -88,16 +92,24 @@ def recalculate_longitudinal_profile(client_id):
                 weighted_score = alpha * s + (1 - alpha) * weighted_score
             weighted_score = round(weighted_score, 2)
             
-            if len(all_scores) >= 2:
-                delta = all_scores[-1] - all_scores[0]
-                if delta < -0.15:
-                    trajectory = "Improving"
-                elif delta > 0.15:
-                    trajectory = "Deteriorating"
-                else:
-                    trajectory = "Stable"
-            else:
+            # Trajectory per questionnaire: its first and latest score. Comparing a PHQ-9 with a later GAD-7
+            # would read a change of questionnaire as a change in the client. Overall, any questionnaire that
+            # rose counts first (safety first), then any that fell.
+            trajectories = {}
+            for name in ('PHQ-9', 'GAD-7', 'DASS-21'):
+                scores = breakdown[name]
+                if len(scores) >= 2:
+                    delta = scores[-1] - scores[0]
+                    trajectories[name] = ("Improving" if delta < -0.15
+                                          else "Deteriorating" if delta > 0.15 else "Stable")
+            if not trajectories:
                 trajectory = "Baseline Active"
+            elif "Deteriorating" in trajectories.values():
+                trajectory = "Deteriorating"
+            elif "Improving" in trajectories.values():
+                trajectory = "Improving"
+            else:
+                trajectory = "Stable"
                 
             if weighted_score >= 0.7:
                 new_risk = "Severe"
@@ -118,6 +130,7 @@ def recalculate_longitudinal_profile(client_id):
             'client_risk_level': current_level,
             'applied': False,
             'trajectory': trajectory,
+            'trajectories': trajectories,
             'total_assessments_analyzed': len(all_scores),
             'instrument_breakdown': {
                 k: len(v) for k, v in breakdown.items() if len(v) > 0

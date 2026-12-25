@@ -1,0 +1,44 @@
+@file webapp/modules/triage_module.py
+@module 4
+@title Triage
+@purpose Everything a counselor does with a case: the queue, accepting, Phase 2 validation, re-classifying, archiving, and the client record page.
+@about
+**The two phases.** Phase 1 is automatic: a result opened the case and gave it a first level. Phase 2 is the counselor's own judgement after consulting the client.
+
+**A case moves through these states:** Pending or Pending Validation (waiting) → Accepted (a counselor took it) → Validated (Phase 2 done) → Archived (closed). If the client changes counselor, the old case becomes Transferred.
+
+**Phase 2 cannot be skipped.** The server checks for a real consultation (`case_consultation`), an explicit level (Mild, Moderate or Severe), a confirmed type of issue, and written clinical notes. The page only greys out the button; the rule itself is enforced here.
+
+Every step is written to `TriageHistory`, so the timeline shows who did what and why.
+@group Checks
+@const COUNSELOR_LEVELS
+The levels a counselor may choose. Minimal is missing on purpose: it only comes from automated screening.
+@const CONFIRMABLE_TYPES
+The types a counselor may confirm: Normal, or one of the 8 issues.
+@fn _validate_notes
+Checks a note: it must be text, not too long and, where required, not empty.
+@fn _get_authorized_triage
+Loads a case and refuses it if it does not exist, is closed, or belongs to another counselor. Used by the notes, Phase 2 and archive routes.
+@group The queue and a case
+@fn triage_list
+The triage queue. One row per client, the most serious first. Counselors see their own cases and the shared queue; admins see every client. Each row says whether Validate is allowed yet.
+@fn accept_client
+A counselor takes a waiting case. The update only succeeds if nobody owns the case yet, so two counselors cannot both accept it.
+@fn update_triage_notes
+Saves the counselor's triage notes (encrypted) and records the change in the timeline.
+@fn validate_phase2_triage
+Completes Phase 2: checks the consultation, the level, the type and the notes, marks the case Validated, updates the client's level and closes older open cases of the same client and counselor.
+@fn reclassify_patient_risk
+Changes the level of a case that is already validated, with a written reason. It refuses a Phase 1 case, so it cannot be used to skip Phase 2.
+@fn archive_triage_alert
+Closes a case. A Severe case must be validated first. Closing it ends the counselor's access to the client.
+@fn triage_history
+The timeline of the client's cases, newest first, with the notes decrypted.
+@group Changing counselor
+@fn change_counselor
+The client leaves their counselor. Open cases become Transferred, sessions that have not started are cancelled, and a new case carrying the earlier notes goes to the shared queue. The old counselor cannot see or accept it.
+@group The client record page
+@const LEVEL_REFERENCE
+The text of the level guide, made once from `clinical_standards.py` when the server starts.
+@fn client_detail
+Builds `client_detail.html`. It works out in advance which buttons the server would allow (accept, validate, re-classify, archive, message) and passes them to the page as `can_...` and `show_...` values. Phone and emergency contact are passed only to the client's own counselor or an admin.

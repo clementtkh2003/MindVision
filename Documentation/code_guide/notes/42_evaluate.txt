@@ -1,0 +1,41 @@
+@file webapp/backend/evaluate_profiler.py
+@title Scoring a model on the test set
+@purpose Accuracy, macro-F1, top-2 and the score of each type on the held-out test posts. These are the numbers used in the report.
+@about
+The test posts were never used to train the model or to choose anything. Each post is read in two ways: only its first 256 tokens (as in training), and in windows over the whole text (as the live system does).
+@fn batch_predict
+Reads the first part of each text, many at a time.
+@fn report
+Accuracy, macro-F1, the score per type and the table of mix-ups.
+@fn scored
+Adds the top-2 score and the accuracy per source.
+@fn main
+Scores the model in both ways and writes `evaluation.json`.
+
+@file webapp/backend/choose_suicide_cutoff.py
+@title Choosing the suicide review cut-off
+@purpose Finds from which Suicidal risk probability a journal should be sent to a counselor.
+@about
+It tries 17 values on the validation posts and takes the one with the highest *F2* score. F2 counts a missed person as worse than an unnecessary review. For the deployed model it chose 0.15. This must be done again after every new training.
+@fn probabilities
+The Suicidal risk probability of every post in a split.
+@fn score
+How many suicidal posts one cut-off finds, and how many false alarms it gives.
+@fn main
+Compares the values, picks one and writes `suicide_review_cutoff.json`.
+
+@file webapp/backend/measure_profiler.py
+@title Measuring speed
+@purpose Times the journal analysis on a short, a medium and a long text, 50 times each, and reads six example journals for the report.
+@fn stats
+Average, fastest, slowest and 95th percentile.
+@fn main
+Runs the measurements and writes `measurements.json`.
+
+@file webapp/backend/measure_severity_latency.py
+@title Speed with and without the severity reading
+@purpose Times the same journals with and without the second model, taking turns so both meet the same conditions.
+@fn stats
+Average, fastest, slowest and 95th percentile.
+@fn main
+Runs the comparison and writes `latency.json`.

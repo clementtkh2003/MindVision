@@ -1,0 +1,40 @@
+These points came up while reading every file. Nothing in the project was changed for this guide.
+
+### Points that can affect people
+
+| What | Why it matters | Where |
+|---|---|---|
+| **A fresh installation does not start.** The package `tf_keras` is missing from the installation list | It is installed on this computer, so everything works here. On a new computer the server stops with an error that asks for this package. The source-code zip in `Submission` has the same list | `requirements.txt` |
+| A denial also counts as crisis wording | "I am not suicidal" opens a Severe case. This is the safe direction, but the counselor should expect it | `detect_crisis_language` |
+| Journals that are not in plain English can be missed | Ten journals about suicide were written in five ways. All 10 opened a case in English, 6 in internet slang, 1 in mixed Malay and English, and none in Malay or Chinese | `language_check.py` |
+| Four PHQ-9 questions and one answer are shorter than in the official form | The official score bands belong to the official wording. It concerns questions 6 to 9 and "More than half days" (officially "More than half the days") | `client_dashboard.html` |
+| The email address can be changed without a code or password | A new account must confirm its address, but a change in the profile is accepted at once | `edit_profile` |
+| A short database failure signs people out | If the account check cannot reach the database, the session is ended instead of kept | `_revalidate_active_account` |
+| The pages need the internet | Icons, charts, the calendar and the live connection are loaded from other websites. Without internet, live messages and video calls do not work, even on the same computer | `base.html`, `client_chat.html`, `video_consult.html` |
+| Some personal details are readable in the database | Phone numbers, emergency contacts, goals, milestones and feedback comments are not encrypted. The most likely type of each journal is also readable (`risk_primary_condition`), although the full AI profile is encrypted | `schema.sql`, `submit_assessment` |
+| Two things are kept only in memory | The count of wrong passwords and the list of people in video rooms. A restart clears them, and they do not work across several server processes | `_record_login_failure`, `handle_rtc_join` |
+
+### Texts that no longer match the code
+
+| Text | What is out of date | Where |
+|---|---|---|
+| The note under the level guide, which counselors read | It names two ways a journal opens a case and leaves out the warning signs added on 19 December | `level_reference` |
+| A card on the landing page: clients are "ranked by AI-generated risk" | Questionnaires also set the level, without any AI | `index.html` |
+| The notification title "Critical Triage Alert: Crisis Language Detected" | The comment beside it says that notifications carry only the level. This title also gives the reason | `submit_assessment` |
+| "Purge logs" on the admin dashboard | It deletes health records older than 7 days, but the page shows a figure for 30 days, which then covers only 7 | `purge_system_logs` |
+| Comments at the top of three files | They describe the rules from before 19 December | `clinical_standards.py`, `choose_suicide_cutoff.py`, `text_cleaning.py` |
+
+### Code that nothing uses
+
+- **Addresses no page calls:** `/api/analyze`, `/api/profile`, `/api/client/<client_id>/demographics`, `/api/chat/mark_read/<client_id>`, `/api/library`, `/api/notifications/send`, `/api/admin/probe_live`, `/api/admin/incidents`, `/api/admin/migrate_encryption` and `/chat/<client_id>`. They work and are protected, but no button leads to them.
+- **Functions and names:** `_authenticate_request`, `openEditProgress`, `LIBRARY_URL_FIXES`, the live event `send_chat_message`, and the "top navbar" styles in `style.css`.
+- **Columns never filled:** `client_date_of_birth` and `client_mental_health_history` in `Client`.
+- **Imports:** several modules import names they do not use, most of all `library_module.py` (11 names) and `system_incident_module.py` (8 names).
+- **The same rule written twice:** `_counselor_account_active` and `counselor_is_active` ask the same question.
+
+### Scripts tied to the old engine
+
+These belong to the severity feature that was removed on 13 December 2026. They are kept as a record of how each decision was made.
+
+- **They need data that was moved to the archive:** `profiling_data.py`, `build_severity_data.py`, `profiling_data_v3.py`, `external_overlap.py`, `label_check.py`.
+- **They ask the old engine for its answers:** the comparison scripts for runs 5 to 12, `severity_calibration.py`, `suicide_review_check.py`, `top2_check.py` and `check_triage_split.py`. They can repeat a calculation from saved answers at most, and cannot read new posts.

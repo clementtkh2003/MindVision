@@ -1,0 +1,209 @@
+{
+  "candidate": "mindvision_profiler_v3_run13_types256",
+  "candidate_type_loss": "ce",
+  "candidate_rdrop_alpha": null,
+  "type_posts": 2383,
+  "type_accuracy": {
+    "run13": 0.8154,
+    "candidate": 0.8154,
+    "difference": 0.0,
+    "difference_ci": [
+      0.0,
+      0.0
+    ]
+  },
+  "type_macro_f1": {
+    "run13": 0.8014,
+    "candidate": 0.8014,
+    "difference": 0.0,
+    "difference_ci": [
+      0.0,
+      0.0
+    ]
+  },
+  "type_f1": {
+    "Normal": {
+      "run13": 0.907,
+      "candidate": 0.907,
+      "difference": 0.0,
+      "difference_ci": [
+        0.0,
+        0.0
+      ]
+    },
+    "Depression": {
+      "run13": 0.5961,
+      "candidate": 0.5961,
+      "difference": 0.0,
+      "difference_ci": [
+        0.0,
+        0.0
+      ]
+    },
+    "Anxiety": {
+      "run13": 0.8457,
+      "candidate": 0.8457,
+      "difference": 0.0,
+      "difference_ci": [
+        0.0,
+        0.0
+      ]
+    },
+    "Stress": {
+      "run13": 0.7097,
+      "candidate": 0.7097,
+      "difference": 0.0,
+      "difference_ci": [
+        0.0,
+        0.0
+      ]
+    },
+    "Suicidal risk": {
+      "run13": 0.7319,
+      "candidate": 0.7319,
+      "difference": 0.0,
+      "difference_ci": [
+        0.0,
+        0.0
+      ]
+    },
+    "Substance use": {
+      "run13": 0.9205,
+      "candidate": 0.9205,
+      "difference": 0.0,
+      "difference_ci": [
+        0.0,
+        0.0
+      ]
+    },
+    "Psychosis": {
+      "run13": 0.8297,
+      "candidate": 0.8297,
+      "difference": 0.0,
+      "difference_ci": [
+        0.0,
+        0.0
+      ]
+    },
+    "Bipolar": {
+      "run13": 0.8109,
+      "candidate": 0.8109,
+      "difference": 0.0,
+      "difference_ci": [
+        0.0,
+        0.0
+      ]
+    },
+    "PTSD": {
+      "run13": 0.8614,
+      "candidate": 0.8614,
+      "difference": 0.0,
+      "difference_ci": [
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "suicidal_risk_auc": {
+    "run13": 0.9623,
+    "candidate": 0.9623,
+    "difference": 0.0,
+    "difference_ci": [
+      0.0,
+      0.0
+    ]
+  },
+  "suicidal_flagged_at_cutoff": {
+    "cutoff": 0.15,
+    "posts": 299,
+    "run13": 270,
+    "candidate": 270,
+    "allowed_minimum": 267.01
+  },
+  "type_recall": {
+    "Normal": {
+      "run13": 0.9286,
+      "candidate": 0.9286
+    },
+    "Depression": {
+      "run13": 0.5702,
+      "candidate": 0.5702
+    },
+    "Anxiety": {
+      "run13": 0.8543,
+      "candidate": 0.8543
+    },
+    "Stress": {
+      "run13": 0.7333,
+      "candidate": 0.7333
+    },
+    "Suicidal risk": {
+      "run13": 0.7759,
+      "candidate": 0.7759
+    },
+    "Substance use": {
+      "run13": 0.9067,
+      "candidate": 0.9067
+    },
+    "Psychosis": {
+      "run13": 0.82,
+      "candidate": 0.82
+    },
+    "Bipolar": {
+      "run13": 0.7732,
+      "candidate": 0.7732
+    },
+    "PTSD": {
+      "run13": 0.86,
+      "candidate": 0.86
+    }
+  },
+  "normal_posts_with_an_issue_at_15pct": {
+    "run13": 0.1667,
+    "candidate": 0.1667
+  },
+  "type_accuracy_reaches_80pct": {
+    "run13": true,
+    "candidate": true
+  },
+  "checks": {
+    "1 type accuracy better": false,
+    "2 type macro-F1 not worse": true,
+    "3 no type clearly worse": true,
+    "4 suicidal AUC not worse": true,
+    "5 suicidal flag within 1 point": true
+  },
+  "keep_candidate": false,
+  "first_256_tokens_accuracy": {
+    "run13": 0.8154,
+    "candidate": 0.8154
+  },
+  "by_length": {
+    "<=126 tokens": {
+      "type_posts": 1268,
+      "type_accuracy": {
+        "run13": 0.7768,
+        "candidate": 0.7768
+      }
+    },
+    "127-254 tokens": {
+      "type_posts": 658,
+      "type_accuracy": {
+        "run13": 0.8784,
+        "candidate": 0.8784
+      }
+    },
+    ">254 tokens": {
+      "type_posts": 457,
+      "type_accuracy": {
+        "run13": 0.8315,
+        "candidate": 0.8315
+      }
+    }
+  },
+  "seconds_per_text": {
+    "run13": 0.131,
+    "candidate": 0.2306,
+    "note": "from the caches, not timed back to back"
+  }
+}

@@ -1,0 +1,159 @@
+{
+  "copied_from": "models/mindvision_profiler_v2/suicide_review_cutoff.json (run 6, deployed) on 13 Dec 2026: the review flag reads only the type output, which here is run 6 unchanged",
+  "criterion": "highest F2 on the validation split",
+  "validation": {
+    "n": 3566,
+    "suicidal": 299,
+    "table": [
+      {
+        "cutoff": 0.15,
+        "precision": 0.439,
+        "recall": 0.903,
+        "f2": 0.7454,
+        "false_alarm_rate": 0.1056
+      },
+      {
+        "cutoff": 0.2,
+        "precision": 0.5058,
+        "recall": 0.8796,
+        "f2": 0.7663,
+        "false_alarm_rate": 0.0787
+      },
+      {
+        "cutoff": 0.25,
+        "precision": 0.5538,
+        "recall": 0.8261,
+        "f2": 0.7521,
+        "false_alarm_rate": 0.0609
+      },
+      {
+        "cutoff": 0.3,
+        "precision": 0.5907,
+        "recall": 0.806,
+        "f2": 0.7512,
+        "false_alarm_rate": 0.0511
+      },
+      {
+        "cutoff": 0.35,
+        "precision": 0.6267,
+        "recall": 0.7525,
+        "f2": 0.7235,
+        "false_alarm_rate": 0.041
+      },
+      {
+        "cutoff": 0.4,
+        "precision": 0.6562,
+        "recall": 0.7023,
+        "f2": 0.6926,
+        "false_alarm_rate": 0.0337
+      },
+      {
+        "cutoff": 0.45,
+        "precision": 0.6726,
+        "recall": 0.6321,
+        "f2": 0.6398,
+        "false_alarm_rate": 0.0282
+      },
+      {
+        "cutoff": 0.5,
+        "precision": 0.7039,
+        "recall": 0.5485,
+        "f2": 0.5738,
+        "false_alarm_rate": 0.0211
+      },
+      {
+        "cutoff": 0.55,
+        "precision": 0.7094,
+        "recall": 0.4816,
+        "f2": 0.5147,
+        "false_alarm_rate": 0.0181
+      },
+      {
+        "cutoff": 0.6,
+        "precision": 0.7326,
+        "recall": 0.4582,
+        "f2": 0.4953,
+        "false_alarm_rate": 0.0153
+      },
+      {
+        "cutoff": 0.65,
+        "precision": 0.7667,
+        "recall": 0.3846,
+        "f2": 0.4272,
+        "false_alarm_rate": 0.0107
+      },
+      {
+        "cutoff": 0.7,
+        "precision": 0.7521,
+        "recall": 0.3043,
+        "f2": 0.3455,
+        "false_alarm_rate": 0.0092
+      },
+      {
+        "cutoff": 0.75,
+        "precision": 0.7727,
+        "recall": 0.2274,
+        "f2": 0.2648,
+        "false_alarm_rate": 0.0061
+      },
+      {
+        "cutoff": 0.8,
+        "precision": 0.7419,
+        "recall": 0.1538,
+        "f2": 0.1828,
+        "false_alarm_rate": 0.0049
+      },
+      {
+        "cutoff": 0.85,
+        "precision": 0.7667,
+        "recall": 0.0769,
+        "f2": 0.0938,
+        "false_alarm_rate": 0.0021
+      },
+      {
+        "cutoff": 0.9,
+        "precision": 0.6667,
+        "recall": 0.0134,
+        "f2": 0.0166,
+        "false_alarm_rate": 0.0006
+      },
+      {
+        "cutoff": 0.95,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f2": 0.0,
+        "false_alarm_rate": 0.0
+      }
+    ]
+  },
+  "chosen": {
+    "cutoff": 0.2,
+    "precision": 0.5058,
+    "recall": 0.8796,
+    "f2": 0.7663,
+    "false_alarm_rate": 0.0787
+  },
+  "test_at_chosen": {
+    "n": 3578,
+    "suicidal": 299,
+    "cutoff": 0.2,
+    "precision": 0.4903,
+    "recall": 0.8495,
+    "f2": 0.741,
+    "false_alarm_rate": 0.0805,
+    "other_types_flagged": {
+      "Depression": 125,
+      "Personality disorder": 40,
+      "Psychosis": 21,
+      "Bipolar": 18,
+      "PTSD": 16,
+      "Substance use": 14,
+      "Normal": 10,
+      "Eating disorder": 5,
+      "Stress": 4,
+      "Autism": 4,
+      "ADHD": 4,
+      "Anxiety": 3
+    }
+  }
+}

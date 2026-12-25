@@ -1,0 +1,64 @@
+{
+  "model": "MindVision profiling model v2",
+  "version": "2.0",
+  "base_model": "distilbert-base-uncased",
+  "type_labels": [
+    "Normal",
+    "Depression",
+    "Anxiety",
+    "Stress",
+    "Suicidal risk",
+    "Bipolar",
+    "Personality disorder",
+    "PTSD",
+    "Eating disorder",
+    "Substance use",
+    "ADHD",
+    "Autism",
+    "Psychosis"
+  ],
+  "severity_labels": [
+    "Minimal",
+    "Mild",
+    "Moderate",
+    "Severe"
+  ],
+  "max_len": 128,
+  "learning_rate": 3e-05,
+  "loss_norm": "weights",
+  "severity_loss": "corn",
+  "severity_output": "CORN: severity_W/b give K-1 logits z_k, P(level > k | level > k-1) = sigmoid(z_k); P(level > k) = running product; level = median of the distribution",
+  "trained_at": "2026-12-18T13:15:17",
+  "training_minutes": 183.5,
+  "epochs": 3,
+  "best_epoch": 3,
+  "rows": {
+    "train": 37788,
+    "val": 5227,
+    "test": 7004
+  },
+  "validation_history": [
+    {
+      "type_accuracy": 0.7630398205272013,
+      "type_macro_f1": 0.748043657278944,
+      "severity_accuracy": 0.6249247441300422,
+      "severity_macro_f1": 0.39965503202708286,
+      "epoch": 1
+    },
+    {
+      "type_accuracy": 0.7826696578799776,
+      "type_macro_f1": 0.7702464556512292,
+      "severity_accuracy": 0.6441902468392534,
+      "severity_macro_f1": 0.48896950780362936,
+      "epoch": 2
+    },
+    {
+      "type_accuracy": 0.7891194615816041,
+      "type_macro_f1": 0.7759060360360274,
+      "severity_accuracy": 0.6484045755568935,
+      "severity_macro_f1": 0.48572971962079037,
+      "epoch": 3
+    }
+  ],
+  "test": null
+}

@@ -7,7 +7,7 @@ from datetime import date, timedelta
 sys.stdout.reconfigure(encoding='utf-8')
 TEST_DB = 'mindvision_change_test'
 os.environ['DB_NAME'] = TEST_DB
-WEBAPP = r'D:\Project Development\MindVision\webapp'
+WEBAPP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, WEBAPP)
 os.chdir(WEBAPP)
 
@@ -75,7 +75,7 @@ try:
     A.post(f'/api/chat/{cid}', json={'message': 'Private message from Dr. Smith'})
     xc.post(f'/api/chat/{cid}', json={'message': 'Private reply to Dr. Smith'})
     tid = [x for x in A.get('/api/triage_list').get_json()['clients'] if x['client_id'] == cid][0]['triage_id']
-    A.post(f'/api/triage/{tid}/validate_phase2', json={'validated_priority': 'Severe', 'vital_notes': 'HR 104, poor sleep', 'clinical_notes': 'Safety plan agreed'})
+    A.post(f'/api/triage/{tid}/validate_phase2', json={'confirmed_type': 'Suicidal risk', 'validated_priority': 'Severe', 'vital_notes': 'HR 104, poor sleep', 'clinical_notes': 'Safety plan agreed'})
     day = (date.today() + timedelta(days=5)).isoformat()
     xc.post('/api/matching/request', json={'counselor_id': 1, 'date': day, 'time': '10:00'})
     aid = [a for a in A.get('/api/counselor/appointments').get_json()['appointments'] if a['client_id'] == cid][0]['appoint_id']
@@ -110,7 +110,7 @@ try:
     notes = [p['cp_activity_notes'] for p in B.get(f'/api/progress/{cid}').get_json()['progress']]
     check('B sees the previous progress notes', 'Progress note by Dr. Smith' in notes, notes)
     journals = B.get(f'/api/journals/{cid}').get_json()['journals']
-    check('B sees previous assessments with scores', len(journals) >= 1 and journals[0]['risk_score'] is not None)
+    check('B sees previous assessments with their levels', len(journals) >= 1 and journals[0]['risk_sentiment_result'] is not None)
     detail = B.get(f'/client/{cid}').get_data(as_text=True)
     check('B sees the earlier case notes and the reason',
           'Safety plan agreed' in detail and 'HR 104, poor sleep' in detail and 'specialises in anxiety' in detail)
@@ -133,7 +133,9 @@ try:
 
     # B validates and archives; the next result returns to B, never to A
     open_tid = [x for x in B.get('/api/triage_list').get_json()['clients'] if x['client_id'] == cid][0]['triage_id']
-    B.post(f'/api/triage/{open_tid}/validate_phase2', json={'validated_priority': 'Moderate', 'vital_notes': 'ok', 'clinical_notes': 'ok'})
+    B.post(f'/api/chat/{cid}', json={'message': 'Hello from Dr. B'})
+    xc.post(f'/api/chat/{cid}', json={'message': 'Hello Dr. B'})
+    B.post(f'/api/triage/{open_tid}/validate_phase2', json={'confirmed_type': 'Depression', 'validated_priority': 'Moderate', 'vital_notes': 'ok', 'clinical_notes': 'ok'})
     check('B archives', B.post(f'/api/triage/archive/{open_tid}').status_code == 200)
     xc.post(f'/api/assessments/{cid}', json={'journal': CRISIS})
     check('after B archives, a new result returns to B (not A, not shared)',

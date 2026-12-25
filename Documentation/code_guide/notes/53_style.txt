@@ -1,0 +1,18 @@
+@file webapp/static/style.css
+@title The look of every page
+@purpose One stylesheet for the whole system: colours, spacing, cards, buttons, forms, dialogs and the layout on a phone.
+@about
+**Colours are named once, at the top of the file,** and used by name everywhere else. Changing `--primary` changes the lavender on every page.
+
+| Name | Colour | Used for |
+|---|---|---|
+| `--primary` | #B19CD9 | Buttons, the active menu item, the type bars |
+| `--primary-strong` | #8a6fbd | Text and icons in lavender |
+| `--primary-soft` | #f5f1fc | Light backgrounds |
+| `--border` | #ebe4f7 | Lines around cards and tables |
+| `--level-minimal` / `-mild` / `-moderate` / `-severe` | green, blue, amber, red | The four risk levels |
+| `--chart-phq9` / `-gad7` / `-dass21` | purple, teal, orange | The three lines of the score trend |
+
+**The rest of the file follows the pages:** the side menu and top bar, public pages, cards, forms, buttons, badges, tables, notifications, chat, dialogs, questionnaires, and then the newer parts (type bars, level guide, severity strip, booking times, My journal, triage cards).
+
+No CSS framework is used. Icons come from the Tabler icon font and the text font is Inter.

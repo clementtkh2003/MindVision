@@ -1,0 +1,15 @@
+@file webapp/backend/warning_wording.py
+@title Warning wording
+@purpose The phrases, per type of issue, that open a case whatever the AI model says.
+@about
+Each type has one or more groups of phrases, and each group has a level. A **Severe** group (harm to others, more suicide wording, voices that give orders) counts as crisis wording. A **Moderate** group (for example "flashbacks" for PTSD) opens a case for review.
+
+The phrases were chosen by comparing how often words appear in the training posts of each type, then picked by hand against the signs in the published standards.
+
+**Known limit:** a phrase search does not understand "not". "I don't hear voices" also matches.
+@const CANT / DONT / IM / HAVENT / DAYS
+Small building blocks, so each phrase matches both "can't" and "cannot", and so on.
+@const WORDING
+The phrases: type → group → level and patterns.
+@fn detect_warning_wording
+Returns the first match of each group: the type, the group, the level and the phrase itself.

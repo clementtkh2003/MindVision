@@ -1,0 +1,26 @@
+[00:05:49] 1 suicide review cut-off on run 13's validation split (processed_types_v3)
+{'cutoff': 0.15, 'precision': 0.5637, 'recall': 0.903, 'f2': 0.806, 'false_alarm_rate': 0.1003} <-- chosen
+saved suicide_review_cutoff.json
+[00:16:30] 2 the app's reader equals the keep rule's reader (first 200 validation posts, difference < 1e-5)
+[reader] {"posts": 200, "largest_difference": 0.0, "where": null, "passes": true, "model_version": "2.0"}
+[00:17:09] 3 test split (2,394 posts, Normal + 8): run 13, then run 6 on the same posts
+webapp/backend/models/mindvision_profiler_v3_run13_types256/post_keep_logs/3_evaluate_run13.log:[1] test split, first 256 tokens (n=2394): type accuracy 0.7966, macro-F1 0.7796, top-2 0.9069
+webapp/backend/models/mindvision_profiler_v3_run13_types256/post_keep_logs/3_evaluate_run13.log:[2] test split, app path (windows over the whole post): type accuracy 0.8045, macro-F1 0.7864, top-2 0.9094
+webapp/backend/models/mindvision_profiler_v3_run13_types256/post_keep_logs/3_evaluate_run13.log:saved D:\Project Development\MindVision\webapp\backend\models\mindvision_profiler_v3_run13_types256\evaluation.json
+webapp/backend/models/mindvision_profiler_v3_run13_types256/post_keep_logs/3_evaluate_run6.log:[1] test split, first 128 tokens (n=2394): type accuracy 0.7757, macro-F1 0.7594, top-2 0.8855
+webapp/backend/models/mindvision_profiler_v3_run13_types256/post_keep_logs/3_evaluate_run6.log:[2] test split, app path (windows over the whole post): type accuracy 0.7652, macro-F1 0.7481, top-2 0.8826
+webapp/backend/models/mindvision_profiler_v3_run13_types256/post_keep_logs/3_evaluate_run6.log:saved D:/Project Development/MindVision/webapp/backend/models/mindvision_profiler_v3_run13_types256/evaluation_run6_same_test.json
+[00:32:01] 4 latency back to back: run 6, then run 13 (150 ms journal-analysis target)
+webapp/backend/models/mindvision_profiler_v3_run13_types256/post_keep_logs/4_latency_run6.log:[latency] short (4 words): model 68.31 ms, full 61.62 ms
+webapp/backend/models/mindvision_profiler_v3_run13_types256/post_keep_logs/4_latency_run6.log:[latency] medium (16 words): model 64.71 ms, full 65.02 ms
+webapp/backend/models/mindvision_profiler_v3_run13_types256/post_keep_logs/4_latency_run6.log:[latency] long (42 words): model 73.85 ms, full 75.43 ms
+webapp/backend/models/mindvision_profiler_v3_run13_types256/post_keep_logs/4_latency_run13.log:[latency] short (4 words): model 60.0 ms, full 59.44 ms
+webapp/backend/models/mindvision_profiler_v3_run13_types256/post_keep_logs/4_latency_run13.log:[latency] medium (16 words): model 66.22 ms, full 65.43 ms
+webapp/backend/models/mindvision_profiler_v3_run13_types256/post_keep_logs/4_latency_run13.log:[latency] long (42 words): model 74.74 ms, full 74.39 ms
+[00:33:23] 5 Hasan & Saquer sets, tag _run13 (gate: suicidal posts opening a case >= 88.57%)
+saved D:\Project Development\MindVision\webapp\backend\models\mindvision_profiler_v3_run13_types256\external_validation_run13.json 74.5 minutes
+[01:48:03] 6 gates
+test-split type accuracy 0.7966 (run 6 0.7757; gate >= 0.8000): FAIL
+Hasan suicidal posts opening a case 0.8917 at cut-off 0.15 (gate >= 0.8857): PASS
+Hasan multi-class accuracy 0.7505, macro-F1 0.7903 (run 6 0.7127 / 0.7731; reported only)
+[01:48:03] done

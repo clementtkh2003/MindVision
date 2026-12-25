@@ -1,0 +1,18 @@
+# Keep rule, training script and data fixed before training, 2026-12-13 21:04:24; check with: grep -v '^#' rule_fingerprint.txt | sha256sum -c (from the repository root)
+# Dry run with run 6 standing in: 26 measures, all differences 0; the rule's reader reproduces run 6's cached probabilities exactly
+# Date correction (13 Dec 2026, 21:16, after training had started): the docstrings of compare_run13_candidate.py and build_type_data.py and the note in dataset/processed_types_v3/summary.json say 14 Dec 2026; they were written on 13 Dec 2026. The files were left unchanged so these checksums still hold.
+2faee7d31a5f4f0ee497ec84972f64a5331324d25701359a8afbfa41046a4158 *webapp/backend/compare_run13_candidate.py
+b23896fcecb45ea8cc0f48f223d7b095796f8e1d80daa1e4ff9c552fc9829e55 *webapp/backend/train_profiling_model.py
+89e63d6e44d3cc4b2d3d48a29964b7a151f5fe95e851589b25cf4a6b6be61169 *webapp/backend/build_type_data.py
+04b94382fa01367bd27d96a1048c374a916f49e2227dae555254ff71b084bcb2 *dataset/processed_types_v3/train.csv
+498c2cbff89d4ae5ac062d1ff0bdd693334fe3bafebed45f22b7d48d7ed234b0 *dataset/processed_types_v3/val.csv
+55131192556aa92cc1f2e865015b221d7140f71780efa89366b84037bca10abe *dataset/processed_types_v3/test.csv
+1b457ffb2820c2138f100511230b2b80716a29639b198de125e67bd30f8f3641 *dataset/processed_types_v3/summary.json
+9a6130c07c774ed68fed7662875661ae4d43c6f0b117a81c81163e7b961917e6 *dataset/processed_profiler_v2_sev/val.csv
+f29c0bc686ea0b8198314b17f6f373c5d5500224c502075884ce859155807bfc *webapp/backend/models/mindvision_profiler_v2_run6_sev/validation_probabilities.npz
+8b460b186c6b88f08bfb40c8773a698ce9be87091c4b997f8fdcd9161bdb85dc *webapp/backend/models/mindvision_profiler_v2_run6_sev/labels.json
+807c32c1b50bbd96481d41ffe6715418e135bb93ff3502bab42ac02bcaf2cd42 *webapp/backend/models/mindvision_profiler_v2_run6_sev/heads.npz
+e8ce20520e3cd3bc20c3e2bca7e4dde318043c3d18f2c62ea071d2cbc42787dc *Testing Dataset/External validation/clean/predictions_hasan_suicidality_run6.csv
+# Added 13 Dec 2026 21:38, during run 13's training and before its keep rule ran: the after-keep checks.
+f50f460a681d9989c11526c87bc8310b6b8bca2666e23a2a51f2d18c239b8999 *webapp/backend/models/mindvision_profiler_v3_run13_types256/post_keep_logs/run_checks.sh
+fbe548e45394f41d6ec9e3f4d166e7f44a150ea16516be4d3574275f3e423f0b *webapp/backend/models/mindvision_profiler_v3_run13_types256/post_keep_logs/check_app_reader.py

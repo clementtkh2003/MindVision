@@ -1,0 +1,49 @@
+{
+ "split": "D:\\Project Development\\MindVision\\webapp\\backend\\models\\mindvision_profiler_v2_run12_shown_run6_rules",
+ "base": "D:\\Project Development\\MindVision\\webapp\\backend\\models\\mindvision_profiler_v2_run6_sev",
+ "split_version": "2.5",
+ "base_version": "2.0",
+ "suicide_review_cutoff": 0.2,
+ "sets": {
+  "validation": {
+   "posts": 500,
+   "level_differs": 0,
+   "case_differs": 0,
+   "graded_types_differ": 0,
+   "deciding_type_differs_mild_up": 0,
+   "index_differs_mild_up": 0,
+   "index_differs_minimal": 40,
+   "cases": 218,
+   "shown_top_type_differs": 110,
+   "shown_types_not_from_member": 0,
+   "flag_with_bar_under_20pct": 32,
+   "flags": 88,
+   "depression_raise_with_bar_under_15pct": 33,
+   "depression_raises": 121,
+   "examples_of_differences": []
+  },
+  "hasan_suicidality": {
+   "posts": 500,
+   "level_differs": 0,
+   "case_differs": 0,
+   "graded_types_differ": 0,
+   "deciding_type_differs_mild_up": 0,
+   "index_differs_mild_up": 0,
+   "index_differs_minimal": 43,
+   "cases": 294,
+   "shown_top_type_differs": 112,
+   "shown_types_not_from_member": 0,
+   "flag_with_bar_under_20pct": 27,
+   "flags": 121,
+   "depression_raise_with_bar_under_15pct": 51,
+   "depression_raises": 164,
+   "examples_of_differences": []
+  }
+ },
+ "seconds_per_text": {
+  "split": 0.5053,
+  "base": 0.258
+ },
+ "note": "seconds per text: the two folders alternate post by post, so they share the laptop's state",
+ "equal_where_required": true
+}

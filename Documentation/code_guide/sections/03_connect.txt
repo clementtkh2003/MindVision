@@ -1,0 +1,18 @@
+A request enters at the top of the first picture and travels down; the answer comes back the same way. The tables below show the exact connections, read from the code by a script.
+
+### Which module uses which shared part
+
+{{matrix:shared}}
+
+**The route modules hardly use each other's code.** Only `auth_module.py` does: it takes the lists of allowed background answers from `assessment_module.py`, so registration and the dashboard accept the same answers. Otherwise they connect in two ways:
+
+- **Through `common.py`.** Every rule that more than one module needs is written there once, for example "who is this client's counselor?" (`resolve_assigned_counselor`).
+- **Through the database.** One module writes a row and another reads it. `assessment_module.py` writes a case in `TriageRecord`, and `triage_module.py` shows it in the queue.
+
+### Which part reads and writes which table
+
+{{matrix:tables}}
+
+### Which page talks to which module
+
+{{matrix:pages}}

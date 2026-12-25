@@ -1,0 +1,141 @@
+{
+  "candidate": "mindvision_profiler_v2_run6_sev",
+  "split": "val",
+  "candidate_corn": false,
+  "severity_posts": 1661,
+  "type_posts": 2383,
+  "severity_accuracy": {
+    "run6": 0.6544,
+    "candidate": 0.6544,
+    "difference": 0.0,
+    "difference_ci": [
+      0.0,
+      0.0
+    ]
+  },
+  "severity_macro_f1": {
+    "run6": 0.534,
+    "candidate": 0.534,
+    "difference": 0.0,
+    "difference_ci": [
+      0.0,
+      0.0
+    ]
+  },
+  "type_macro_f1": {
+    "run6": 0.7667,
+    "candidate": 0.7667,
+    "difference": 0.0,
+    "difference_ci": [
+      0.0,
+      0.0
+    ]
+  },
+  "suicidal_risk_auc": {
+    "run6": 0.9546,
+    "candidate": 0.9546,
+    "difference": 0.0,
+    "difference_ci": [
+      0.0,
+      0.0
+    ]
+  },
+  "type_accuracy": {
+    "run6": 0.7797,
+    "candidate": 0.7797
+  },
+  "severity_within_one_level": {
+    "run6": 0.7417,
+    "candidate": 0.7417
+  },
+  "severity_mae_levels": {
+    "run6": 0.6177,
+    "candidate": 0.6177
+  },
+  "severity_per_level": {
+    "Minimal": {
+      "run6": {
+        "f1": 0.6671,
+        "recall": 0.6098,
+        "predicted_share": 0.3769
+      },
+      "candidate": {
+        "f1": 0.6671,
+        "recall": 0.6098,
+        "predicted_share": 0.3769
+      }
+    },
+    "Mild": {
+      "run6": {
+        "f1": 0.3175,
+        "recall": 0.3448,
+        "predicted_share": 0.0205
+      },
+      "candidate": {
+        "f1": 0.3175,
+        "recall": 0.3448,
+        "predicted_share": 0.0205
+      }
+    },
+    "Moderate": {
+      "run6": {
+        "f1": 0.6833,
+        "recall": 0.7401,
+        "predicted_share": 0.5322
+      },
+      "candidate": {
+        "f1": 0.6833,
+        "recall": 0.7401,
+        "predicted_share": 0.5322
+      }
+    },
+    "Severe": {
+      "run6": {
+        "f1": 0.4681,
+        "recall": 0.4661,
+        "predicted_share": 0.0704
+      },
+      "candidate": {
+        "f1": 0.4681,
+        "recall": 0.4661,
+        "predicted_share": 0.0704
+      }
+    }
+  },
+  "severity_by_source": {
+    "DepSeverity": {
+      "posts": 228,
+      "run6": {
+        "accuracy": 0.7675,
+        "macro_f1": 0.3933
+      },
+      "candidate": {
+        "accuracy": 0.7675,
+        "macro_f1": 0.3933
+      }
+    },
+    "DepSign:dev": {
+      "posts": 1433,
+      "run6": {
+        "accuracy": 0.6364,
+        "macro_f1": 0.4421
+      },
+      "candidate": {
+        "accuracy": 0.6364,
+        "macro_f1": 0.4421
+      }
+    }
+  },
+  "severity_accuracy_reaches_80pct": {
+    "run6": false,
+    "candidate": false
+  },
+  "majority_level_accuracy": 0.4564,
+  "checks": {
+    "1 severity accuracy better": false,
+    "2 severity macro-F1 not worse": true,
+    "3 type macro-F1 not worse": true,
+    "4 suicidal AUC not worse": true
+  },
+  "keep_candidate": false
+}

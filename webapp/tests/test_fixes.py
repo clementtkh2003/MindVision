@@ -11,7 +11,7 @@ def _day(n):
 
 TEST_DB = 'mindvision_review_test'
 os.environ['DB_NAME'] = TEST_DB
-WEBAPP = r'D:\Project Development\MindVision\webapp'
+WEBAPP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, WEBAPP)
 os.chdir(r'C:\Windows\Temp')  # prove init_db no longer depends on the working directory
 

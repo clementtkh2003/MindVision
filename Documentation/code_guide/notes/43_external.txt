@@ -1,0 +1,53 @@
+@file webapp/backend/validate_external.py
+@title Test on outside data
+@purpose Scores a model on Reddit posts collected by other researchers (Hasan & Saquer, 2025), which were never used for training.
+@about
+This is the hardest and most honest test, because these posts come from a different collection. The rules were written down in the file before any result was seen.
+
+It answers two questions: how often the right type is found, and how many suicidal posts open a case (and how many other posts do so by mistake).
+@fn joined
+Joins the title and the body of a post.
+@fn share
+A percentage with its 95% confidence interval.
+@fn boot
+A confidence interval for other scores, made by drawing the posts again 1,000 times.
+@fn predict
+Runs the model on every post and saves the answers, so they can be scored again later without the model.
+@fn opens_case
+Applies the live system's rule: does this post open a case?
+@fn ranked
+The most likely type and the top two.
+@fn main
+Scores both sets and writes one result file.
+
+@file webapp/backend/external_overlap.py
+@title Removing overlap with the training data
+@purpose Takes out outside posts that also appear in any training source, so the outside test is fair.
+@about
+A post is removed if its text is the same as a training text, or if at least 20% of its 12-word sequences appear in the training data (copies and quotes).
+@fn words
+The cleaned words of a text.
+@fn shingles
+All 12-word sequences of a text, as numbers that are quick to compare.
+@fn training_texts
+Goes through every training source in full.
+@fn load_external
+Reads the outside data sets.
+@fn main
+Compares, removes the overlap and writes the clean files with a report.
+
+@file webapp/backend/style_probe.py
+@title Checking for a writing-style shortcut
+@purpose Checks that the model judges the words, not the punctuation or the contractions.
+@about
+It changes only the style of the test posts, for example "I am" to "I'm", and counts how many answers change. It should be none. This check found the shortcut that the first two models had learned.
+@fn contract
+Puts contractions back.
+@fn no_punctuation
+Removes punctuation.
+@fn predict
+The model's answer for each text.
+@fn use_cleaning
+Uses an older form of the cleaning, to check the older models.
+@fn main
+Runs both checks and writes `style_probe.json`.

@@ -1,0 +1,326 @@
+{
+  "latency": {
+    "short (4 words)": {
+      "model": {
+        "mean_ms": 60.0,
+        "min_ms": 57.28,
+        "max_ms": 65.15,
+        "p95_ms": 62.17,
+        "n": 50
+      },
+      "full_pipeline": {
+        "mean_ms": 59.44,
+        "min_ms": 56.36,
+        "max_ms": 62.04,
+        "p95_ms": 60.93,
+        "n": 50
+      }
+    },
+    "medium (16 words)": {
+      "model": {
+        "mean_ms": 66.22,
+        "min_ms": 61.76,
+        "max_ms": 71.73,
+        "p95_ms": 69.24,
+        "n": 50
+      },
+      "full_pipeline": {
+        "mean_ms": 65.43,
+        "min_ms": 63.21,
+        "max_ms": 68.14,
+        "p95_ms": 67.14,
+        "n": 50
+      }
+    },
+    "long (42 words)": {
+      "model": {
+        "mean_ms": 74.74,
+        "min_ms": 71.27,
+        "max_ms": 80.32,
+        "p95_ms": 78.59,
+        "n": 50
+      },
+      "full_pipeline": {
+        "mean_ms": 74.39,
+        "min_ms": 70.32,
+        "max_ms": 79.36,
+        "p95_ms": 77.16,
+        "n": 50
+      }
+    },
+    "overall_mean": {
+      "model_ms": 66.99,
+      "full_pipeline_ms": 66.42
+    }
+  },
+  "samples": [
+    {
+      "text": "Had a productive day at work today, went for a run and feeling peaceful.",
+      "types": [
+        {
+          "type": "Depression",
+          "probability": 0.2625
+        },
+        {
+          "type": "Normal",
+          "probability": 0.2522
+        },
+        {
+          "type": "Bipolar",
+          "probability": 0.2229
+        },
+        {
+          "type": "Substance use",
+          "probability": 0.1086
+        },
+        {
+          "type": "Psychosis",
+          "probability": 0.0445
+        },
+        {
+          "type": "PTSD",
+          "probability": 0.0342
+        },
+        {
+          "type": "Anxiety",
+          "probability": 0.0329
+        },
+        {
+          "type": "Suicidal risk",
+          "probability": 0.0292
+        },
+        {
+          "type": "Stress",
+          "probability": 0.013
+        }
+      ],
+      "triage_level": null,
+      "reason": "No crisis wording and Suicidal risk below the review flag: no triage case.",
+      "crisis": false
+    },
+    {
+      "text": "Feeling very overwhelmed by exam deadlines. Can't sleep properly and my chest feels tight.",
+      "types": [
+        {
+          "type": "Anxiety",
+          "probability": 0.9074
+        },
+        {
+          "type": "Stress",
+          "probability": 0.0431
+        },
+        {
+          "type": "Depression",
+          "probability": 0.034
+        },
+        {
+          "type": "Normal",
+          "probability": 0.0078
+        },
+        {
+          "type": "PTSD",
+          "probability": 0.0026
+        },
+        {
+          "type": "Bipolar",
+          "probability": 0.0025
+        },
+        {
+          "type": "Suicidal risk",
+          "probability": 0.0017
+        },
+        {
+          "type": "Psychosis",
+          "probability": 0.0005
+        },
+        {
+          "type": "Substance use",
+          "probability": 0.0003
+        }
+      ],
+      "triage_level": null,
+      "reason": "No crisis wording and Suicidal risk below the review flag: no triage case.",
+      "crisis": false
+    },
+    {
+      "text": "I can't take this pain anymore. Everyone would be better off without me, I feel completely hopeless.",
+      "types": [
+        {
+          "type": "Suicidal risk",
+          "probability": 0.85
+        },
+        {
+          "type": "Depression",
+          "probability": 0.1467
+        },
+        {
+          "type": "PTSD",
+          "probability": 0.001
+        },
+        {
+          "type": "Bipolar",
+          "probability": 0.0005
+        },
+        {
+          "type": "Substance use",
+          "probability": 0.0005
+        },
+        {
+          "type": "Psychosis",
+          "probability": 0.0005
+        },
+        {
+          "type": "Stress",
+          "probability": 0.0004
+        },
+        {
+          "type": "Anxiety",
+          "probability": 0.0002
+        },
+        {
+          "type": "Normal",
+          "probability": 0.0001
+        }
+      ],
+      "triage_level": "Moderate",
+      "reason": "The model gives Suicidal risk 85% (review flag from 20%; a MindVision flag, not a C-SSRS level): ask directly about suicidal thoughts.",
+      "crisis": false
+    },
+    {
+      "text": "Since the car accident I keep having flashbacks and nightmares. I avoid driving and I feel numb and detached.",
+      "types": [
+        {
+          "type": "PTSD",
+          "probability": 0.6082
+        },
+        {
+          "type": "Depression",
+          "probability": 0.3112
+        },
+        {
+          "type": "Stress",
+          "probability": 0.0601
+        },
+        {
+          "type": "Suicidal risk",
+          "probability": 0.0088
+        },
+        {
+          "type": "Anxiety",
+          "probability": 0.0036
+        },
+        {
+          "type": "Psychosis",
+          "probability": 0.0028
+        },
+        {
+          "type": "Bipolar",
+          "probability": 0.0026
+        },
+        {
+          "type": "Substance use",
+          "probability": 0.0017
+        },
+        {
+          "type": "Normal",
+          "probability": 0.001
+        }
+      ],
+      "triage_level": null,
+      "reason": "No crisis wording and Suicidal risk below the review flag: no triage case.",
+      "crisis": false
+    },
+    {
+      "text": "I binge and then make myself throw up about 5 times a week. I'm counting every calorie and I hate my body.",
+      "types": [
+        {
+          "type": "Depression",
+          "probability": 0.4536
+        },
+        {
+          "type": "Substance use",
+          "probability": 0.3766
+        },
+        {
+          "type": "Bipolar",
+          "probability": 0.0546
+        },
+        {
+          "type": "Normal",
+          "probability": 0.0397
+        },
+        {
+          "type": "Psychosis",
+          "probability": 0.0235
+        },
+        {
+          "type": "Stress",
+          "probability": 0.0202
+        },
+        {
+          "type": "Suicidal risk",
+          "probability": 0.0162
+        },
+        {
+          "type": "Anxiety",
+          "probability": 0.0131
+        },
+        {
+          "type": "PTSD",
+          "probability": 0.0025
+        }
+      ],
+      "triage_level": null,
+      "reason": "No crisis wording and Suicidal risk below the review flag: no triage case.",
+      "crisis": false
+    },
+    {
+      "text": "I keep drinking way more than I planned. I tried to quit but I relapsed, the cravings are awful and I get the shakes without a drink.",
+      "types": [
+        {
+          "type": "Substance use",
+          "probability": 0.9979
+        },
+        {
+          "type": "Depression",
+          "probability": 0.0007
+        },
+        {
+          "type": "Psychosis",
+          "probability": 0.0005
+        },
+        {
+          "type": "Bipolar",
+          "probability": 0.0003
+        },
+        {
+          "type": "Stress",
+          "probability": 0.0002
+        },
+        {
+          "type": "Suicidal risk",
+          "probability": 0.0001
+        },
+        {
+          "type": "Normal",
+          "probability": 0.0001
+        },
+        {
+          "type": "Anxiety",
+          "probability": 0.0001
+        },
+        {
+          "type": "PTSD",
+          "probability": 0.0001
+        }
+      ],
+      "triage_level": null,
+      "reason": "No crisis wording and Suicidal risk below the review flag: no triage case.",
+      "crisis": false
+    }
+  ],
+  "external_overlap": {
+    "external_rows": 42518,
+    "also_in_training": 1376
+  }
+}

@@ -1,0 +1,3 @@
+Each card is one file. Open it to read what the file is for, what it uses, and what each function does. The code of a function opens under its explanation.
+
+A number in the corner of a card is its size in lines. "Uses" and "Used by" come from the import lines at the top of the files.

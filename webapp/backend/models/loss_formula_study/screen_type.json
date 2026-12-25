@@ -1,0 +1,175 @@
+{
+  "labels": [
+    "Normal",
+    "Depression",
+    "Anxiety",
+    "Stress",
+    "Suicidal risk",
+    "Substance use",
+    "Psychosis",
+    "Bipolar",
+    "PTSD"
+  ],
+  "rows": {
+    "train": 20074,
+    "val": 2383
+  },
+  "val_class_counts": [
+    336,
+    242,
+    247,
+    90,
+    299,
+    300,
+    300,
+    269,
+    300
+  ],
+  "majority_class_val_accuracy": 0.1409987410826689,
+  "formulas": {
+    "ce_weighted": {
+      "A_train_to_val": {
+        "accuracy": 0.8014,
+        "macro_f1": 0.7854
+      },
+      "A_sd": {
+        "accuracy": 0.0014,
+        "macro_f1": 0.0011
+      },
+      "B_val_2fold": {
+        "accuracy": 0.7864,
+        "macro_f1": 0.7718
+      },
+      "B_sd": {
+        "accuracy": 0.003,
+        "macro_f1": 0.0022
+      }
+    },
+    "ce": {
+      "A_train_to_val": {
+        "accuracy": 0.7977,
+        "macro_f1": 0.7825
+      },
+      "A_sd": {
+        "accuracy": 0.0045,
+        "macro_f1": 0.002
+      },
+      "B_val_2fold": {
+        "accuracy": 0.7877,
+        "macro_f1": 0.7738
+      },
+      "B_sd": {
+        "accuracy": 0.0048,
+        "macro_f1": 0.0034
+      }
+    },
+    "label_smooth": {
+      "A_train_to_val": {
+        "accuracy": 0.8058,
+        "macro_f1": 0.7905
+      },
+      "A_sd": {
+        "accuracy": 0.0042,
+        "macro_f1": 0.0033
+      },
+      "B_val_2fold": {
+        "accuracy": 0.7874,
+        "macro_f1": 0.773
+      },
+      "B_sd": {
+        "accuracy": 0.0009,
+        "macro_f1": 0.0015
+      }
+    },
+    "focal": {
+      "A_train_to_val": {
+        "accuracy": 0.7948,
+        "macro_f1": 0.7808
+      },
+      "A_sd": {
+        "accuracy": 0.0059,
+        "macro_f1": 0.0041
+      },
+      "B_val_2fold": {
+        "accuracy": 0.7877,
+        "macro_f1": 0.7746
+      },
+      "B_sd": {
+        "accuracy": 0.0039,
+        "macro_f1": 0.0035
+      }
+    },
+    "class_bal": {
+      "A_train_to_val": {
+        "accuracy": 0.7996,
+        "macro_f1": 0.7842
+      },
+      "A_sd": {
+        "accuracy": 0.0044,
+        "macro_f1": 0.0041
+      },
+      "B_val_2fold": {
+        "accuracy": 0.7863,
+        "macro_f1": 0.7714
+      },
+      "B_sd": {
+        "accuracy": 0.0041,
+        "macro_f1": 0.0024
+      }
+    },
+    "logit_adjust": {
+      "A_train_to_val": {
+        "accuracy": 0.7968,
+        "macro_f1": 0.7809
+      },
+      "A_sd": {
+        "accuracy": 0.0064,
+        "macro_f1": 0.0039
+      },
+      "B_val_2fold": {
+        "accuracy": 0.7861,
+        "macro_f1": 0.7696
+      },
+      "B_sd": {
+        "accuracy": 0.002,
+        "macro_f1": 0.0008
+      }
+    },
+    "ldam": {
+      "A_train_to_val": {
+        "accuracy": 0.8075,
+        "macro_f1": 0.7912
+      },
+      "A_sd": {
+        "accuracy": 0.0028,
+        "macro_f1": 0.0029
+      },
+      "B_val_2fold": {
+        "accuracy": 0.7839,
+        "macro_f1": 0.7697
+      },
+      "B_sd": {
+        "accuracy": 0.0033,
+        "macro_f1": 0.004
+      }
+    },
+    "poly1": {
+      "A_train_to_val": {
+        "accuracy": 0.8046,
+        "macro_f1": 0.7889
+      },
+      "A_sd": {
+        "accuracy": 0.0013,
+        "macro_f1": 0.0008
+      },
+      "B_val_2fold": {
+        "accuracy": 0.7853,
+        "macro_f1": 0.7707
+      },
+      "B_sd": {
+        "accuracy": 0.0035,
+        "macro_f1": 0.002
+      }
+    }
+  }
+}

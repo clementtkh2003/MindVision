@@ -1,0 +1,75 @@
+{
+  "validation_posts": 1661,
+  "level_shares": [
+    0.4551,
+    0.0175,
+    0.4564,
+    0.071
+  ],
+  "run6_argmax": {
+    "accuracy": 0.654425045153522,
+    "macro_f1": 0.5340018790160794,
+    "within_one_level": 0.7417218543046358,
+    "mae_levels": 0.6177001806140879
+  },
+  "decision_rule_in_sample": {
+    "accuracy": 0.6647,
+    "offsets": [
+      0.0,
+      -1.4,
+      0.0,
+      -0.3
+    ],
+    "macro_f1": 0.5276,
+    "within_one_level": 0.7363,
+    "mae_levels": 0.6117
+  },
+  "decision_rule_2fold": {
+    "accuracy": 0.6478,
+    "macro_f1": 0.4839,
+    "within_one_level": 0.7261,
+    "mae_levels": 0.6364
+  },
+  "learning_curve": {
+    "25%": {
+      "rows": 2062,
+      "accuracy": 0.5862,
+      "macro_f1": 0.4738,
+      "within_one_level": 0.718,
+      "mae_levels": 0.7325
+    },
+    "50%": {
+      "rows": 4124,
+      "accuracy": 0.5964,
+      "macro_f1": 0.4665,
+      "within_one_level": 0.7202,
+      "mae_levels": 0.7174
+    },
+    "75%": {
+      "rows": 6186,
+      "accuracy": 0.5986,
+      "macro_f1": 0.4793,
+      "within_one_level": 0.7186,
+      "mae_levels": 0.7152
+    },
+    "100%": {
+      "rows": 8248,
+      "accuracy": 0.6016,
+      "macro_f1": 0.4879,
+      "within_one_level": 0.7237,
+      "mae_levels": 0.706
+    }
+  },
+  "learning_curve_fit": {
+    "accuracy_per_doubling": 0.0076,
+    "expected_with_2x_rows": 0.6098,
+    "expected_with_4x_rows": 0.6174,
+    "note": "frozen run 6 encoder, output layers only; a straight line in log(rows)"
+  },
+  "annotator_ceiling": {
+    "kappa": 0.686,
+    "expected_agreement": 0.4356,
+    "raw_agreement": 0.8228,
+    "source": "Kayalvizhi & Thenmozhi (2022), two annotators; p_e from the validation level shares without Mild, both annotators assumed to share them"
+  }
+}

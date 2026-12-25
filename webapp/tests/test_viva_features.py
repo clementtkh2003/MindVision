@@ -11,7 +11,7 @@ sys.stdout.reconfigure(encoding='utf-8')
 TEST_DB = 'mindvision_viva_test'
 os.environ['DB_NAME'] = TEST_DB
 os.environ.pop('MV_SKIP_EMAIL_VERIFICATION', None)
-WEBAPP = r'D:\Project Development\MindVision\webapp'
+WEBAPP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, WEBAPP)
 os.chdir(WEBAPP)
 OUTBOX = os.path.join(WEBAPP, 'dev_mail_outbox.log')
@@ -179,22 +179,26 @@ try:
     check('Phase 1 opening is in the history (automated)', h and h[0]['action'] in ('Phase 1 opened', 'Phase 1 priority raised') and h[0]['actor_name'] == 'Automated screening', h[:1])
     check('A accepts', A.post(f'/api/accept_client/{cid}').status_code == 200)
     tid = [t for t in A.get('/api/triage_list').get_json()['clients'] if t['client_id'] == cid][0]['triage_id']
-    A.post(f'/api/triage/{tid}/validate_phase2', json={'validated_priority': 'Severe', 'vital_notes': 'HR 102, poor sleep', 'clinical_notes': 'Safety plan agreed with client'})
+    A.post(f'/api/chat/{cid}', json={'message': 'Hello, I have read your journal.'})
+    x.post(f'/api/chat/{cid}', json={'message': 'Thank you for writing.'})
+    A.post(f'/api/triage/{tid}/validate_phase2', json={'confirmed_type': 'Suicidal risk', 'validated_priority': 'Severe', 'vital_notes': 'HR 102, poor sleep', 'clinical_notes': 'Safety plan agreed with client'})
     A.post(f'/api/triage/reclassify/{cid}', json={'risk_level': 'Moderate', 'notes': 'Improved after two sessions'})
     h = hist(A)
     actions = [e['action'] for e in h]
     check('history lists accept, validation and re-classification', {'Accepted', 'Phase 2 validated', 'Re-classified'} <= set(actions), actions)
     v = [e for e in h if e['action'] == 'Phase 2 validated'][0]
-    check('validation entry: who, level, vitals, notes',
-          v['actor_name'] == 'Dr. Smith' and v['to_level'] == 'Severe' and v['vital_notes'] == 'HR 102, poor sleep' and v['notes'] == 'Safety plan agreed with client', v)
+    check('validation entry: who, level, type, vitals, notes',
+          v['actor_name'] == 'Dr. Smith' and v['to_level'] == 'Severe' and v['confirmed_type'] == 'Suicidal risk'
+          and v['vital_notes'] == 'HR 102, poor sleep' and v['notes'] == 'Safety plan agreed with client', v)
     rc_ = [e for e in h if e['action'] == 'Re-classified'][0]
     check('re-classification entry: who, from, to, reason',
           rc_['actor_name'] == 'Dr. Smith' and rc_['from_level'] == 'Severe' and rc_['to_level'] == 'Moderate' and rc_['notes'] == 'Improved after two sessions', rc_)
     check('newest entry first', h[0]['action'] == 'Re-classified')
     with db().cursor() as c:
-        c.execute("SELECT history_notes, history_vital_notes FROM TriageHistory WHERE history_action = 'Phase 2 validated' AND client_id = %s", (cid,))
+        c.execute("SELECT history_notes, history_vital_notes, history_confirmed_type FROM TriageHistory WHERE history_action = 'Phase 2 validated' AND client_id = %s", (cid,))
         raw = c.fetchone()
-    check('history notes are stored encrypted', raw['history_notes'].startswith('ENC::GCM::v1::') and raw['history_vital_notes'].startswith('ENC::GCM::v1::'))
+    check('history notes and confirmed type are stored encrypted', raw['history_notes'].startswith('ENC::GCM::v1::')
+          and raw['history_vital_notes'].startswith('ENC::GCM::v1::') and raw['history_confirmed_type'].startswith('ENC::GCM::v1::'))
     check('other counselor cannot read the history (403)', B.get(f'/api/triage/history/{cid}').status_code == 403)
     check('client cannot read the history (403)', x.get(f'/api/triage/history/{cid}').status_code == 403)
     check('admin can read the history', len(hist(admin)) == len(h))

@@ -1,0 +1,113 @@
+@file webapp/backend/crisis_wording_study.py
+@title Choosing the warning wording
+@purpose Finds phrases typical of each type of post, and measures what opening a case on them would cost.
+@about
+`mine` lists the phrases that set one type apart from the others, from the training posts only. The final wording was then chosen by hand from this list and from the signs in the clinical standards. `measure` counts how many posts of each kind would open a case with that wording.
+@fn mine
+Finds the typical phrases with a statistical method (weighted log-odds, Monroe et al., 2008).
+@fn hits
+Which posts match each group of wording.
+@fn measure
+The share of posts that open a case before and after adding the wording.
+
+@file webapp/backend/loss_formula_screen.py
+@title Trying different loss formulas
+@purpose A quick test of 20 formulas for learning, before spending hours on a full training run.
+@about
+A full training run takes hours. So this script keeps the language model fixed and trains only the small last layers, which takes minutes. The result was that a different formula alone changes little.
+@fn features
+Reads every post once with the trained model and saves its output.
+@fn make_loss
+Builds the chosen formula.
+@fn make_loss.onehot
+Writes a label as a row of zeros with a single one.
+@fn make_loss.ce_w
+The standard formula with weights per type.
+@fn make_loss.cdf
+Running total of the probabilities, for formulas that respect the order of levels.
+@fn make_loss.binomial_logp
+Probabilities that have a single peak, for one of the ordered formulas.
+@fn make_loss.loss
+Calculates how wrong the answers are under the chosen formula.
+@fn predict_classes
+Reads the final answer from the outputs, which differs by formula.
+@fn train_head
+Trains the small last layers.
+@fn scores
+Accuracy and macro-F1.
+@fn screen
+Tries every formula three times and writes the results.
+
+@file webapp/backend/severity_ceiling.py
+@title How good can severity get?
+@purpose Estimates the best severity accuracy possible with these data.
+@about
+It tries the best possible adjustment of run 6's answers, checks how much more data would help, and compares with how often two human annotators agreed. The conclusion was that 80% cannot be reached with these data.
+@fn best_offsets
+Searches for the adjustment that gives the highest accuracy.
+@fn main
+Runs the three estimates and saves them.
+
+@file webapp/backend/severity_calibration.py
+@title Correcting the severity output
+@purpose Tried to correct run 4's severity without training again. Not kept, because severe posts opened a case less often. It was written for the older engine and is kept as a record.
+@fn corrected
+Applies a correction to the probabilities.
+@fn macro
+Macro-F1 over the four levels.
+@fn fit
+Searches for the best correction.
+@fn opens_case
+Whether the old rule would open a case.
+@fn measure
+Scores before and after the correction.
+@fn passes
+Checks the result against the rules written in advance.
+@fn test_probabilities
+The model's answers on the test posts, saved for reuse.
+@fn main
+Runs the study and writes the decision.
+
+@file webapp/backend/label_check.py
+@title Checking for wrong labels
+@purpose Counts posts labelled Stress that experts had rated as depressed, and shows how a model reads such posts. This is why the training data was corrected. It was written for the older engine and is kept as a record.
+
+@file webapp/backend/top2_check.py
+@title The second most likely type
+@purpose Counts how often a post shows two or more types, for a paragraph in the report. It was written for the older engine and is kept as a record.
+@fn share
+A number and its percentage.
+@fn main
+Counts and writes the result.
+
+@file webapp/backend/suicide_review_check.py
+@title The suicide review flag on rated users
+@purpose Measured the flag on 500 Reddit users rated by psychiatrists (Gaur et al., 2019). That set is no longer used, and the script was written for the older engine.
+@fn post_result
+Whether one post is flagged, with and without the flag.
+@fn rates
+Recall, precision and false alarm rate.
+@fn main
+Goes through all users and writes the result.
+
+@file webapp/backend/check_triage_split.py
+@title Showing one model, deciding with another
+@purpose Checked that a combination of run 12 and run 6 gave exactly the same cases as run 6 alone. It was never deployed, and the script was written for the older engine.
+@fn joined
+Joins the title and the body of a post.
+@fn graded
+The types a result graded Mild or higher.
+@fn main
+Compares both on 1,000 posts.
+
+@file webapp/backend/train_bert_model.py
+@title The first model (history)
+@purpose The original model of Project 1. It gave only Low, Medium or Severe, and is kept to show where the project started.
+@about
+Its levels were made from the names of the data sets, for example every Suicidal post became Severe and every angry tweet Medium, not from any clinical rating. This is the main reason it was replaced.
+@fn load_and_preprocess_data
+Reads three data sets and turns their labels into three levels.
+@fn encode_texts
+Turns texts into token numbers.
+@fn main
+Trains on 3,000 posts and saves the model.

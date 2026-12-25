@@ -88,7 +88,7 @@
                         <button class="tab-btn active" id="btnIncActive" onclick="switchIncidentTab('active')">Active Incidents (0)</button>
                         <button class="tab-btn" id="btnIncResolved" onclick="switchIncidentTab('resolved')">Resolved History (0)</button>
                     </div>
-                    <span class="badge" style="background: rgba(16, 185, 129, 0.15); color: var(--success); border: 1px solid rgba(16, 185, 129, 0.3); font-weight: 700; " id="incidentCountBadge">0 Active Incidents</span>
+                    <button class="btn btn-sm" onclick="openIncidentModal()"><i class="ti ti-plus" aria-hidden="true"></i>Log incident</button>
                 </div>
             </div>
 
@@ -97,8 +97,55 @@
             </div>
         </section>
 
-        
-    
+{% endblock %}
+
+{% block modals %}
+    <div id="incidentModal" class="modal">
+        <div class="modal-content" style="max-width: 600px;">
+            <div class="modal-header">
+                <h3 id="incidentModalTitle">Log incident</h3>
+                <button class="close-btn" type="button" aria-label="Close" onclick="closeIncidentModal()"><i class="ti ti-x" aria-hidden="true"></i></button>
+            </div>
+            <form id="incidentForm">
+                <input type="hidden" id="incId">
+                <div class="form-group">
+                    <label for="incTitle">What happened *</label>
+                    <input type="text" id="incTitle" maxlength="255" required placeholder="e.g. Database connection refused">
+                </div>
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label for="incService">Affected service *</label>
+                        <input type="text" id="incService" maxlength="100" required placeholder="e.g. MySQL Relational Database">
+                    </div>
+                    <div class="form-group">
+                        <label for="incDuration">Duration</label>
+                        <input type="text" id="incDuration" maxlength="50" placeholder="e.g. 12 minutes">
+                    </div>
+                    <div class="form-group">
+                        <label for="incSeverity">Severity</label>
+                        <select id="incSeverity"><option>Low</option><option>Medium</option><option>High</option><option>Critical</option></select>
+                    </div>
+                    <div class="form-group">
+                        <label for="incStatus">Status</label>
+                        <select id="incStatus"><option>Investigating</option><option>Mitigated</option><option>Monitoring</option><option>Resolved</option></select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="incDetails">Error details</label>
+                    <textarea id="incDetails" maxlength="5000" rows="2"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="incCause">Root cause</label>
+                    <textarea id="incCause" maxlength="2000" rows="2" placeholder="Under investigation"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="incResolution">Resolution</label>
+                    <textarea id="incResolution" maxlength="2000" rows="2"></textarea>
+                </div>
+                <button type="submit" class="btn" id="incSubmit" style="width: 100%;">Save incident</button>
+            </form>
+        </div>
+    </div>
 {% endblock %}
 
 {% block scripts %}
@@ -167,12 +214,16 @@
                         </div>
                     </div>
 
-                    <div class="error-log-code">
+                    ${inc.error_details ? `<div class="error-log-code">
                         ${escapeHtml(inc.error_details)}
-                    </div>
+                    </div>` : ''}
 
                     <div class="resolution-box">
                         <strong>Resolution & Recovery Action:</strong> ${escapeHtml(inc.resolution)}
+                    </div>
+                    <div style="display: flex; justify-content: flex-end; gap: 6px; margin-top: 10px;">
+                        <button class="btn btn-secondary btn-sm" onclick="openIncidentModal(${Number(inc.incident_id)})"><i class="ti ti-edit" aria-hidden="true"></i>Edit</button>
+                        <button class="btn btn-secondary btn-sm" style="color: var(--danger);" onclick="deleteIncident(${Number(inc.incident_id)})"><i class="ti ti-trash" aria-hidden="true"></i>Delete</button>
                     </div>
                 </div>
             `;
@@ -190,20 +241,6 @@
             const downtimes = chartDataCache.downtimes || [];
             const activeList = downtimes.filter(inc => (inc.status || '').toLowerCase() !== 'resolved');
             const resolvedList = downtimes.filter(inc => (inc.status || '').toLowerCase() === 'resolved');
-
-            // Update badge text and style
-            const badge = document.getElementById('incidentCountBadge');
-            if (activeList.length === 0) {
-                badge.textContent = '0 Active Incidents';
-                badge.style.background = 'rgba(16, 185, 129, 0.15)';
-                badge.style.color = 'var(--success)';
-                badge.style.border = '1px solid rgba(16, 185, 129, 0.3)';
-            } else {
-                badge.textContent = `${activeList.length} Active Incident${activeList.length > 1 ? 's' : ''}`;
-                badge.style.background = 'rgba(239, 68, 68, 0.15)';
-                badge.style.color = 'var(--danger)';
-                badge.style.border = '1px solid rgba(239, 68, 68, 0.3)';
-            }
 
             // Update tab button counts
             document.getElementById('btnIncActive').textContent = `Active Incidents (${activeList.length})`;
@@ -396,7 +433,52 @@
             }
         }
 
+        // Log, edit and delete incidents
+        function openIncidentModal(id) {
+            const inc = ((chartDataCache && chartDataCache.downtimes) || []).find(i => i.incident_id === id);
+            const set = (field, value) => { document.getElementById(field).value = value || ''; };
+            document.getElementById('incidentForm').reset();
+            set('incId', inc ? inc.incident_id : '');
+            document.getElementById('incidentModalTitle').textContent = inc ? `Edit incident ${inc.id}` : 'Log incident';
+            set('incTitle', inc && inc.error_title);
+            set('incService', inc && inc.affected_service);
+            set('incDuration', inc && inc.duration !== 'Not recorded' ? inc.duration : '');
+            document.getElementById('incSeverity').value = inc ? inc.severity : 'Medium';
+            document.getElementById('incStatus').value = inc ? inc.status : 'Investigating';
+            set('incDetails', inc && inc.error_details);
+            set('incCause', inc && inc.root_cause);
+            set('incResolution', inc && inc.resolution);
+            document.getElementById('incidentModal').style.display = 'flex';
+        }
+
+        function closeIncidentModal() {
+            document.getElementById('incidentModal').style.display = 'none';
+        }
+
+        document.getElementById('incidentForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const value = id => document.getElementById(id).value.trim();
+            const id = value('incId');
+            const saved = await postAction(id ? `/api/admin/incidents/edit/${id}` : '/api/admin/incidents/add', {
+                error_title: value('incTitle'), affected_service: value('incService'), duration_text: value('incDuration'),
+                severity: value('incSeverity'), incident_status: value('incStatus'), error_details: value('incDetails'),
+                root_cause: value('incCause'), resolution: value('incResolution')
+            }, 'The incident could not be saved.');
+            if (!saved) return;
+            closeIncidentModal();
+            currentIncidentTab = value('incStatus') === 'Resolved' ? 'resolved' : 'active';
+            await fetchUptimeData();
+            switchIncidentTab(currentIncidentTab);
+        });
+
+        async function deleteIncident(id) {
+            if (!confirm('Delete this incident record? This cannot be undone.')) return;
+            await postAction(`/api/admin/incidents/delete/${id}`, undefined, 'The incident could not be deleted.');
+            fetchUptimeData();
+        }
+
         window.onclick = (e) => {
+            if (e.target == document.getElementById('incidentModal')) closeIncidentModal();
         };
 
         document.addEventListener('DOMContentLoaded', () => {

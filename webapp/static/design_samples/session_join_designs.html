@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Joining a booked session - design samples - MindVision</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+  :root { --primary:#B19CD9; --primary-strong:#8a6fbd; --primary-soft:#f5f1fc; --border:#ebe4f7; --border-strong:#d9cdef;
+          --text-main:#333; --text-muted:#666; --text-faint:#8a8a99;
+          --ok-bg:#ecfdf5; --ok:#047857; --warn-bg:#fffbeb; --warn:#b45309; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', system-ui, sans-serif; background: #fff; color: var(--text-main); padding: 28px 16px 80px; font-size: 15px; }
+  .wrap { max-width: 1100px; margin: 0 auto; }
+  h1 { font-size: 1.45rem; margin-bottom: 4px; }
+  .intro { color: var(--text-muted); margin-bottom: 28px; line-height: 1.55; max-width: 900px; }
+  .intro b { color: var(--text-main); }
+  .sample { margin-bottom: 60px; }
+  .lbl { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .tag { background: var(--primary-soft); color: var(--primary-strong); border: 1px solid var(--border); padding: 3px 11px; border-radius: 999px; font-weight: 650; font-size: 0.78rem; }
+  .lbl b { font-size: 1rem; }
+  .note { color: var(--text-muted); font-size: 0.84rem; margin: 0 0 14px; line-height: 1.5; max-width: 900px; }
+  .frame { background: #faf8fe; border: 1px solid var(--border); border-radius: 18px; padding: 20px; }
+  .cols { display: grid; grid-template-columns: 320px 1fr; gap: 18px; align-items: start; }
+  @media (max-width: 860px) { .cols { grid-template-columns: 1fr; } }
+  .who { font-size: 0.72rem; font-weight: 700; color: var(--text-faint); letter-spacing: .07em; text-transform: uppercase; margin-bottom: 8px; }
+  .card { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 16px 18px; box-shadow: 0 1px 2px rgba(80,56,128,.06); }
+  .card h3 { font-size: 1rem; display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .card h3 i { color: var(--primary-strong); }
+  .muted { color: var(--text-muted); font-size: 0.82rem; line-height: 1.5; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: none; border-radius: 10px; padding: 9px 14px; font: inherit; font-size: 0.84rem; font-weight: 600; cursor: pointer; background: var(--primary); color: #fff; }
+  .btn.strong { background: var(--primary-strong); }
+  .btn.secondary { background: #fff; color: var(--primary-strong); border: 1px solid var(--border-strong); }
+  .btn.sm { padding: 6px 11px; font-size: 0.78rem; }
+  .btn[disabled] { opacity: .5; cursor: not-allowed; }
+  .btn.full { width: 100%; }
+  .badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 650; }
+  .badge.ok { background: var(--ok-bg); color: var(--ok); } .badge.warn { background: var(--warn-bg); color: var(--warn); }
+  .badge.via { background: var(--primary-soft); color: var(--primary-strong); border: 1px solid var(--border); }
+  .item { border: 1px solid var(--border); border-left: 3px solid var(--primary); border-radius: 12px; padding: 11px 13px; margin-bottom: 10px; }
+  .item .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .item .meta { font-size: 0.8rem; color: var(--text-muted); margin: 5px 0 9px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .item .acts { display: flex; gap: 8px; flex-wrap: wrap; }
+  .item .hint { font-size: 0.74rem; color: var(--text-faint); margin-top: 6px; }
+  .live { border-left-color: var(--ok); background: #fbfffd; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+  th { text-align: left; font-size: 0.7rem; letter-spacing: .06em; color: var(--primary-strong); background: var(--primary-soft); padding: 9px 10px; text-transform: uppercase; }
+  td { padding: 10px; border-bottom: 1px solid #f3effa; vertical-align: middle; }
+  td .acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .kpi { display: flex; gap: 12px; align-items: center; }
+  .kpi .ic { width: 40px; height: 40px; border-radius: 12px; background: var(--primary-soft); display: grid; place-items: center; color: var(--primary-strong); font-size: 1.2rem; }
+  .kpi .v { font-size: 1.15rem; font-weight: 700; }
+  .kpi .s { font-size: 0.76rem; color: var(--text-muted); }
+
+  /* B: banner */
+  .banner { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; background: linear-gradient(90deg, #f5f1fc, #fff); border: 1px solid var(--border-strong); border-radius: 14px; padding: 12px 16px; margin-bottom: 14px; }
+  .banner .dot { width: 10px; height: 10px; border-radius: 50%; background: #10b981; box-shadow: 0 0 0 5px rgba(16,185,129,.15); flex-shrink: 0; }
+  .banner .txt { flex: 1; min-width: 220px; font-size: 0.88rem; }
+  .banner .txt b { display: block; font-size: 0.95rem; }
+
+  /* C: booking choice */
+  .modal { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 18px; box-shadow: 0 8px 30px rgba(80,56,128,.12); }
+  .modal h4 { font-size: 1rem; margin-bottom: 8px; }
+  .field { margin-top: 10px; }
+  .field label { display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 5px; }
+  .input { border: 1px solid var(--border-strong); border-radius: 10px; padding: 8px 10px; font-size: 0.84rem; color: var(--text-muted); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .mode { border: 1px solid var(--border-strong); border-radius: 12px; padding: 10px 8px; text-align: center; font-size: 0.78rem; color: var(--text-muted); }
+  .mode i { display: block; font-size: 1.3rem; color: var(--primary-strong); margin-bottom: 4px; }
+  .mode.on { border: 2px solid var(--primary-strong); background: var(--primary-soft); color: var(--text-main); font-weight: 650; }
+  .common { margin-top: 26px; }
+  .common li { margin: 4px 0 4px 18px; font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Item 6: joining a booked session</h1>
+  <p class="intro">Today a booked session shows only its date and status. Neither side is told whether it is a chat or a video call, and the video call is reached only from Messages (or the client record for counselors), or from a notification once the other side calls.
+    Since Phase 2 now needs a consultation, both sides should see <b>where to go at session time</b>. In every sample the join button opens the existing video room (<code>/video_consult/&lt;client&gt;</code>), which already counts as a consultation once both have joined.
+    Times below assume it is now 09:52 and the session is at 10:00.</p>
+
+  <!-- ================= A ================= -->
+  <div class="sample">
+    <div class="lbl"><span class="tag">A</span><b>"Join video call" on the session itself</b></div>
+    <p class="note">The session card (client) and the schedule row (counselor) get a Join button. It turns on 10 minutes before the start and stays on until the session ends.
+      Before that it is greyed out and says when it opens; after the end it disappears and the counselor's "Past sessions to close" takes over. The "Next session" card at the top shows the time and the same button. Smallest change; no new data.</p>
+    <div class="frame">
+      <div class="cols">
+        <div>
+          <div class="who">Client dashboard</div>
+          <div class="card" style="margin-bottom:12px">
+            <div class="kpi"><div class="ic"><i class="ti ti-calendar-event"></i></div><div><div class="s">Next session</div><div class="v">Today 10:00</div><div class="s">with Dr. Smith · starts in 8 min</div></div></div>
+            <button class="btn strong full" style="margin-top:12px"><i class="ti ti-video"></i>Join video call</button>
+          </div>
+          <div class="card">
+            <h3><i class="ti ti-calendar"></i>Consultations</h3>
+            <div class="item live">
+              <div class="top"><b>Dr. Smith</b><span class="badge ok">Scheduled</span></div>
+              <div class="meta"><span><i class="ti ti-calendar"></i> 2026-12-21 at 10:00</span></div>
+              <div class="acts"><button class="btn strong sm"><i class="ti ti-video"></i>Join video call</button><button class="btn secondary sm">Cancel</button></div>
+            </div>
+            <div class="item">
+              <div class="top"><b>Dr. Smith</b><span class="badge ok">Scheduled</span></div>
+              <div class="meta"><span><i class="ti ti-calendar"></i> 2026-12-28 at 15:00</span></div>
+              <div class="acts"><button class="btn sm" disabled title="Opens 10 minutes before the start"><i class="ti ti-video"></i>Join video call</button><button class="btn secondary sm">Cancel</button></div>
+              <div class="hint">You can join from 14:50 on 28 Dec.</div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="who">Counselor dashboard: Consultation schedule</div>
+          <div class="card">
+            <table>
+              <tr><th>Client</th><th>When</th><th>Status</th><th style="text-align:right">Actions</th></tr>
+              <tr><td><b>John Doe</b></td><td>Today 10:00<br><span class="muted">starts in 8 min</span></td><td><span class="badge ok">Scheduled</span></td><td><div class="acts"><button class="btn strong sm"><i class="ti ti-video"></i>Join video call</button><button class="btn secondary sm">Record</button></div></td></tr>
+              <tr><td><b>Farah Aziz</b></td><td>21 Dec 14:00</td><td><span class="badge ok">Scheduled</span></td><td><div class="acts"><button class="btn sm" disabled><i class="ti ti-video"></i>Opens 13:50</button><button class="btn secondary sm">Record</button></div></td></tr>
+              <tr><td><b>Aina W.</b></td><td>22 Dec 09:00</td><td><span class="badge warn">Pending Client</span></td><td><div class="acts"><span class="muted">Waiting for the client</span></div></td></tr>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= B ================= -->
+  <div class="sample">
+    <div class="lbl"><span class="tag">B</span><b>A "session starting" banner at the top of every page</b></div>
+    <p class="note">From 10 minutes before the start until the end, a banner sits under the page title on every signed-in page, for the client and the counselor, with "Join video call" and "Message instead".
+      Nobody has to be on the dashboard to see it. The session cards themselves stay as they are, apart from a "Video call" label. Easy to notice, but it repeats on every page during the session.</p>
+    <div class="frame">
+      <div class="cols">
+        <div>
+          <div class="who">Client, any page</div>
+          <div class="banner">
+            <span class="dot"></span>
+            <div class="txt"><b>Your session with Dr. Smith starts at 10:00</b><span class="muted">In 8 minutes. Join from here when you are ready.</span></div>
+            <button class="btn strong sm"><i class="ti ti-video"></i>Join video call</button>
+            <button class="btn secondary sm"><i class="ti ti-message-circle"></i>Message instead</button>
+          </div>
+          <div class="card">
+            <h3><i class="ti ti-calendar"></i>Consultations</h3>
+            <div class="item">
+              <div class="top"><b>Dr. Smith</b><span class="badge ok">Scheduled</span></div>
+              <div class="meta"><span><i class="ti ti-calendar"></i> 2026-12-21 at 10:00</span><span class="badge via"><i class="ti ti-video"></i> Video call</span></div>
+              <div class="acts"><button class="btn secondary sm">Cancel</button></div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="who">Counselor, any page</div>
+          <div class="banner">
+            <span class="dot"></span>
+            <div class="txt"><b>Session with John Doe at 10:00</b><span class="muted">In 8 minutes · open case: Phase 1, Severe. Joining both counts as the consultation for Phase 2.</span></div>
+            <button class="btn strong sm"><i class="ti ti-video"></i>Join video call</button>
+            <button class="btn secondary sm"><i class="ti ti-user-search"></i>Client record</button>
+          </div>
+          <div class="card">
+            <table>
+              <tr><th>Client</th><th>When</th><th>Status</th><th style="text-align:right">Actions</th></tr>
+              <tr><td><b>John Doe</b></td><td>Today 10:00</td><td><span class="badge ok">Scheduled</span></td><td><div class="acts"><button class="btn secondary sm">Record</button></div></td></tr>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= C ================= -->
+  <div class="sample">
+    <div class="lbl"><span class="tag">C</span><b>Choose how to meet when booking, then join that way</b></div>
+    <p class="note">The booking dialog (client and counselor) asks "How would you like to meet?": Video call, Chat or In person. The choice is saved in the session's existing but unused <code>appoint_type</code> column.
+      The card shows the choice and the matching button from 10 minutes before: Join video call, Open chat, or for In person just the time (the counselor marks it Completed afterwards, which already counts as a consultation). Clearest for both sides, but booking gains a question.</p>
+    <div class="frame">
+      <div class="cols">
+        <div>
+          <div class="who">Booking dialog</div>
+          <div class="modal">
+            <h4>Book a session</h4>
+            <p class="muted">Request a session with your counselor, <b>Dr. Smith</b>. It is confirmed once they accept.</p>
+            <div class="field"><div class="two"><div><label>Date</label><div class="input">21/12/2026</div></div><div><label>Time</label><div class="input">10:00 AM</div></div></div></div>
+            <div class="field"><label>How would you like to meet?</label>
+              <div class="modes"><div class="mode on"><i class="ti ti-video"></i>Video call</div><div class="mode"><i class="ti ti-message-circle"></i>Chat</div><div class="mode"><i class="ti ti-building"></i>In person</div></div>
+            </div>
+            <button class="btn full" style="margin-top:14px"><i class="ti ti-send"></i>Send request</button>
+          </div>
+        </div>
+        <div>
+          <div class="who">Client dashboard: Consultations</div>
+          <div class="card">
+            <div class="item live">
+              <div class="top"><b>Dr. Smith</b><span class="badge ok">Scheduled</span></div>
+              <div class="meta"><span><i class="ti ti-calendar"></i> Today at 10:00</span><span class="badge via"><i class="ti ti-video"></i> Video call</span></div>
+              <div class="acts"><button class="btn strong sm"><i class="ti ti-video"></i>Join video call</button><button class="btn secondary sm">Cancel</button></div>
+            </div>
+            <div class="item">
+              <div class="top"><b>Dr. Smith</b><span class="badge ok">Scheduled</span></div>
+              <div class="meta"><span><i class="ti ti-calendar"></i> 28 Dec at 15:00</span><span class="badge via"><i class="ti ti-message-circle"></i> Chat</span></div>
+              <div class="acts"><button class="btn sm" disabled><i class="ti ti-message-circle"></i>Open chat</button><button class="btn secondary sm">Cancel</button></div>
+              <div class="hint">You can open the chat from 14:50 on 28 Dec.</div>
+            </div>
+            <div class="item">
+              <div class="top"><b>Dr. Smith</b><span class="badge ok">Scheduled</span></div>
+              <div class="meta"><span><i class="ti ti-calendar"></i> 4 Jan at 11:00</span><span class="badge via"><i class="ti ti-building"></i> In person</span></div>
+              <div class="hint">At the counseling centre. Your counselor marks it completed afterwards.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="common">
+    <b>Same for every sample</b>
+    <ul>
+      <li>The button follows the session's date and times (10 minutes before the start until the end). The video room itself stays open at any time, as now, so the Video call button in Messages keeps working outside sessions.</li>
+      <li>The video room, the "both joined" consultation record and the incoming-call notification work as now; nothing changes in the Phase 2 rule.</li>
+      <li>The page shows times with the existing local-time helper, so chat and session times stay in Malaysia time.</li>
+    </ul>
+  </div>
+</div>
+</body>
+</html>

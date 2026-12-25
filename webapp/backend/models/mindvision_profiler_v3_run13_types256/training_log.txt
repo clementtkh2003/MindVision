@@ -1,0 +1,28 @@
+[21:04:39] data: D:\Project Development\MindVision\dataset\processed_types_v3; 9 types: Normal, Depression, Anxiety, Stress, Suicidal risk, Substance use, Psychosis, Bipolar, PTSD
+[21:04:39] rows: train 20074, val 2383, test 2394; epochs 3, batch 16, max_len 256, lr 3e-05, loss_norm weights, heads type
+[21:04:44] type weights [0.8199999928474426, 0.9300000071525574, 1.1299999952316284, 1.7899999618530273, 0.9300000071525574, 0.9300000071525574, 0.9300000071525574, 1.0399999618530273, 0.9300000071525574]; severity weights [0.20000000298023224, 0.20000000298023224, 0.20000000298023224, 0.20000000298023224]
+[21:13:55] epoch 1 step 200/1255: type loss 1.4687, severity loss 0.0000, 5.9 rows/s
+[21:23:07] epoch 1 step 400/1255: type loss 1.2229, severity loss 0.0000, 5.8 rows/s
+[21:32:23] epoch 1 step 600/1255: type loss 1.1044, severity loss 0.0000, 5.8 rows/s
+[21:41:44] epoch 1 step 800/1255: type loss 1.0379, severity loss 0.0000, 5.8 rows/s
+[21:50:49] epoch 1 step 1000/1255: type loss 0.9882, severity loss 0.0000, 5.8 rows/s
+[21:59:44] epoch 1 step 1200/1255: type loss 0.9534, severity loss 0.0000, 5.8 rows/s
+[22:04:29] epoch 1 validation: {"type_accuracy": 0.7973, "type_macro_f1": 0.7799, "epoch": 1}
+[22:04:29] epoch 1 is the best so far; saving
+[22:13:19] epoch 2 step 200/1255: type loss 0.5702, severity loss 0.0000, 5.7 rows/s
+[22:22:03] epoch 2 step 400/1255: type loss 0.5782, severity loss 0.0000, 5.7 rows/s
+[22:30:47] epoch 2 step 600/1255: type loss 0.5686, severity loss 0.0000, 5.8 rows/s
+[22:39:30] epoch 2 step 800/1255: type loss 0.5629, severity loss 0.0000, 5.8 rows/s
+[22:48:11] epoch 2 step 1000/1255: type loss 0.5598, severity loss 0.0000, 5.8 rows/s
+[22:56:51] epoch 2 step 1200/1255: type loss 0.5567, severity loss 0.0000, 5.8 rows/s
+[23:01:30] epoch 2 validation: {"type_accuracy": 0.8133, "type_macro_f1": 0.7988, "epoch": 2}
+[23:01:31] epoch 2 is the best so far; saving
+[23:10:11] epoch 3 step 200/1255: type loss 0.3834, severity loss 0.0000, 5.8 rows/s
+[23:18:54] epoch 3 step 400/1255: type loss 0.3831, severity loss 0.0000, 5.8 rows/s
+[23:27:34] epoch 3 step 600/1255: type loss 0.3802, severity loss 0.0000, 5.8 rows/s
+[23:36:14] epoch 3 step 800/1255: type loss 0.3706, severity loss 0.0000, 5.8 rows/s
+[23:44:52] epoch 3 step 1000/1255: type loss 0.3740, severity loss 0.0000, 5.8 rows/s
+[23:53:34] epoch 3 step 1200/1255: type loss 0.3759, severity loss 0.0000, 5.9 rows/s
+[23:58:15] epoch 3 validation: {"type_accuracy": 0.8154, "type_macro_f1": 0.8035, "epoch": 3}
+[23:58:15] epoch 3 is the best so far; saving
+[23:58:16] done (test split not scored)

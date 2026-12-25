@@ -1,0 +1,76 @@
+@file webapp/backend/crypto_service.py
+@purpose Encrypts and decrypts private clinical text (AES-256-GCM).
+@about
+Journals, chat messages, triage notes, progress notes, AI profiles and safety plans are encrypted before they are saved and decrypted after they are read. Someone who copies the database without the key sees only lines like `ENC::GCM::v1::kJ3s...`.
+
+**The key** comes from the `MINDVISION_AES_KEY` setting. In production the server refuses to start without it. In development a random key is kept in `webapp/.dev_aes_master.key`; if that file is lost, old records can never be read again.
+
+GCM also checks that the text was not changed. A record that was altered, or encrypted with another key, comes back as "[Confidential Encrypted Content - Decryption Failed]" instead of wrong text.
+@group Functions
+@fn _resolve_master_key
+Finds the key: the setting first, then the development key file, and otherwise makes a new key and warns about it in the log.
+@fn encrypt_text
+Encrypts a text with a new random 12-byte number each time, so the same sentence never looks the same twice. If encryption fails, it raises an error rather than save readable text.
+@fn decrypt_text
+Turns the stored form back into text. Text without the `ENC::GCM::v1::` prefix (records from before encryption) is returned as it is.
+@fn is_encrypted
+True if a text already has the encrypted form.
+@fn migrate_legacy_plaintext_records
+A one-time job that encrypts old readable journals, notes and chats in place. Records that are already encrypted are skipped.
+
+@file webapp/backend/mail_service.py
+@purpose Sends one plain-text email.
+@about
+The mail server's address and password come from environment variables or from `webapp/.mail.env` (never committed). Without them, a development server writes each email to `webapp/dev_mail_outbox.log`, which is where you read verification codes while testing. Production refuses to send without a mail server.
+@group Functions
+@fn _settings
+Reads the mail settings from the file and the environment. Environment variables win.
+@fn is_configured
+True if a mail server has been set.
+@fn app_url
+The web address of the system, for emails that ask someone to sign in. Empty when `MAIL_APP_URL` is not set.
+@fn send_email
+Sends the email over an encrypted connection. A failure raises `MailError`, so the caller can tell the user or try again later.
+
+@file webapp/backend/alert_service.py
+@purpose Makes sure an alert reaches people outside the app: triage emails, session reminders, and repeated alerts for a Severe case nobody has picked up.
+@about
+**How it works.** An email is first written to the `EmailOutbox` table together with the case it reports, so a case is never saved without its alert, and the client never waits for the mail server. A worker, started by `app.py`, then wakes up every 20 seconds and does four jobs in order: session reminders, cases waiting for a counselor on leave, Severe cases still waiting, and sending the emails that are due.
+
+**Nothing is sent twice.** Each email has a unique key, and a database lock lets only one server do this work at a time.
+
+**Privacy.** Emails never name the client or give a reason. They give only the level, or the time of a session.
+@group Writing alerts
+@const WAITING_ALERT_HOURS
+A Severe case is alerted again after 30 minutes, 2, 6 and 24 hours, then once a day.
+@const REMINDERS
+Session reminders go out about a day before and about an hour before.
+@const MAIL_RETRY_MINUTES
+How long to wait before each new try of an email that failed: 1, 5, 15, 60 and 240 minutes. After that it is marked Failed.
+@fn queue_email
+Puts one email in the outbox. An email with the same key is not written again.
+@fn queue_triage_email
+Writes the triage email, at most one per counselor, case and level each hour.
+@fn alert_case
+The main entry point, called when a case is opened or raised. It tells the client's own counselor, or every counselor who can take the case. If none can, it tells the administrators. The email goes out only for Moderate and Severe.
+@group The worker's jobs
+@fn send_session_reminders
+Finds agreed sessions that are about a day or an hour away and reminds both people once.
+@fn _counselor_has_answered
+Checks whether the case's counselor has written to the client, called them, added a note or has a session with them since the case began to wait.
+@fn release_cases_on_leave
+Moves a case to the shared queue when its counselor is on leave and has not contacted the client.
+@fn _waiting_step
+Works out which repeated alert is due for a case that has waited this long.
+@fn _in_words
+Writes a waiting time as "30 minutes", "2 hours" or "3 days".
+@fn alert_waiting_cases
+Alerts counselors and administrators again about a Severe case nobody has picked up. Accepting the case, or contacting the client, stops the alerts.
+@fn deliver_due_emails
+Sends the emails that are due, one at a time. Expired emails and those to closed accounts are skipped; failed ones are tried again later.
+@fn outbox_summary
+Counts sent, waiting and failed emails for the admin log.
+@fn run_once
+Does one round of all four jobs, if no other server is doing it.
+@fn run_forever
+Repeats `run_once` every 20 seconds for as long as the server runs. An error is logged and the next round tries again.

@@ -1,6 +1,6 @@
 {
-  "model": "MindVision profiling model v2",
-  "version": "2.1",
+  "model": "MindVision profiling model v3 (run 13)",
+  "version": "3.0",
   "base_model": "distilbert-base-uncased",
   "type_labels": [
     "Normal",
@@ -8,51 +8,40 @@
     "Anxiety",
     "Stress",
     "Suicidal risk",
-    "Bipolar",
-    "Personality disorder",
-    "PTSD",
-    "Eating disorder",
     "Substance use",
-    "ADHD",
-    "Autism",
-    "Psychosis"
+    "Psychosis",
+    "Bipolar",
+    "PTSD"
   ],
-  "severity_labels": [
-    "Minimal",
-    "Mild",
-    "Moderate",
-    "Severe"
-  ],
-  "max_len": 128,
-  "trained_at": "2026-12-03T15:36:38",
-  "training_minutes": 193.7,
+  "severity_labels": [],
+  "max_len": 256,
+  "learning_rate": 3e-05,
+  "loss_norm": "weights",
+  "heads": "type",
+  "note": "type-only model: trained on type rows only; it has no severity output; deployed on 14 Dec 2026 from models/mindvision_profiler_v3_run13_types256 (version 3.0 set here so stored profiles show which model made them)",
+  "trained_at": "2026-12-13T23:58:16",
+  "training_minutes": 173.5,
   "epochs": 3,
-  "best_epoch": 2,
+  "best_epoch": 3,
   "rows": {
-    "train": 37788,
-    "val": 5227,
-    "test": 7004
+    "train": 20074,
+    "val": 2383,
+    "test": 2394
   },
   "validation_history": [
     {
-      "type_accuracy": 0.7389231632080763,
-      "type_macro_f1": 0.7248930776659457,
-      "severity_accuracy": 0.6026490066225165,
-      "severity_macro_f1": 0.4619808887100148,
+      "type_accuracy": 0.7973143096936635,
+      "type_macro_f1": 0.7799391081552022,
       "epoch": 1
     },
     {
-      "type_accuracy": 0.766404935501963,
-      "type_macro_f1": 0.7525559805714906,
-      "severity_accuracy": 0.654425045153522,
-      "severity_macro_f1": 0.5340018790160794,
+      "type_accuracy": 0.8132605958875367,
+      "type_macro_f1": 0.7988475087985083,
       "epoch": 2
     },
     {
-      "type_accuracy": 0.7742568704430735,
-      "type_macro_f1": 0.7600058258834402,
-      "severity_accuracy": 0.6225165562913907,
-      "severity_macro_f1": 0.5181717743879497,
+      "type_accuracy": 0.8153587914393622,
+      "type_macro_f1": 0.8035152586031438,
       "epoch": 3
     }
   ],

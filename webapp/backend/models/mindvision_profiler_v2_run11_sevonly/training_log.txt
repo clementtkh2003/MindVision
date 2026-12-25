@@ -1,0 +1,16 @@
+[00:42:01] data: D:\Project Development\MindVision\dataset\processed_profiler_v2_sev; 13 types: Normal, Depression, Anxiety, Stress, Suicidal risk, Bipolar, Personality disorder, PTSD, Eating disorder, Substance use, ADHD, Autism, Psychosis
+[00:42:01] rows: train 8248, val 1661, test 3426; epochs 3, batch 16, max_len 128, lr 3e-05, loss_norm weights, heads severity
+[00:42:03] type weights [0.20000000298023224, 0.20000000298023224, 0.20000000298023224, 0.20000000298023224, 0.20000000298023224, 0.20000000298023224, 0.20000000298023224, 0.20000000298023224, 0.20000000298023224, 0.20000000298023224, 0.20000000298023224, 0.20000000298023224, 0.20000000298023224]; severity weights [0.550000011920929, 1.9299999475479126, 0.6700000166893005, 1.399999976158142]
+[00:47:06] epoch 1 step 200/516: type loss 0.0000, severity loss 1.0879, 10.8 rows/s
+[00:51:56] epoch 1 step 400/516: type loss 0.0000, severity loss 1.0510, 10.9 rows/s
+[00:55:25] epoch 1 validation: {"severity_accuracy": 0.649, "severity_macro_f1": 0.4433, "epoch": 1}
+[00:55:26] epoch 1 is the best so far; saving
+[01:00:01] epoch 2 step 200/516: type loss 0.0000, severity loss 0.8516, 10.7 rows/s
+[01:04:22] epoch 2 step 400/516: type loss 0.0000, severity loss 0.8400, 11.0 rows/s
+[01:07:42] epoch 2 validation: {"severity_accuracy": 0.6376, "severity_macro_f1": 0.4867, "epoch": 2}
+[01:07:42] epoch 2 is the best so far; saving
+[01:12:03] epoch 3 step 200/516: type loss 0.0000, severity loss 0.6574, 11.0 rows/s
+[01:16:23] epoch 3 step 400/516: type loss 0.0000, severity loss 0.6350, 11.2 rows/s
+[01:19:37] epoch 3 validation: {"severity_accuracy": 0.6201, "severity_macro_f1": 0.5177, "epoch": 3}
+[01:19:37] epoch 3 is the best so far; saving
+[01:19:38] done (test split not scored)

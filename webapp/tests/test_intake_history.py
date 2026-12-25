@@ -6,7 +6,7 @@ import pymysql
 sys.stdout.reconfigure(encoding='utf-8')
 TEST_DB = 'mindvision_intake_test'
 os.environ['DB_NAME'] = TEST_DB
-WEBAPP = r'D:\Project Development\MindVision\webapp'
+WEBAPP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, WEBAPP)
 os.chdir(WEBAPP)
 
@@ -53,7 +53,7 @@ try:
     # Before anyone accepts: any counselor can review the intake, read-only
     r = c1.get(f'/api/journals/{cid}')
     j = r.get_json().get('journals') or []
-    check('counselor reads unassigned intake history', r.status_code == 200 and len(j) == 1 and j[0]['risk_score'] is not None, (r.status_code, r.get_json()))
+    check('counselor reads unassigned intake history', r.status_code == 200 and len(j) == 1 and j[0]['risk_sentiment_result'] == 'Severe', (r.status_code, r.get_json()))
     check('journal text is decrypted for the reviewer', 'hopeless' in (j[0]['ca_journal'] if j else ''))
     check('second counselor can also review the shared intake', c2.get(f'/api/journals/{cid}').status_code == 200)
     page = c1.get(f'/client/{cid}').get_data(as_text=True)

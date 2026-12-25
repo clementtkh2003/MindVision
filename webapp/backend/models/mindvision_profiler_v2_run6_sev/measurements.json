@@ -1,0 +1,263 @@
+{
+  "latency": {
+    "short (4 words)": {
+      "model": {
+        "mean_ms": 82.85,
+        "min_ms": 65.62,
+        "max_ms": 104.03,
+        "p95_ms": 97.98,
+        "n": 50
+      },
+      "full_pipeline": {
+        "mean_ms": 75.8,
+        "min_ms": 65.34,
+        "max_ms": 97.32,
+        "p95_ms": 90.29,
+        "n": 50
+      }
+    },
+    "medium (16 words)": {
+      "model": {
+        "mean_ms": 82.72,
+        "min_ms": 71.26,
+        "max_ms": 107.09,
+        "p95_ms": 99.64,
+        "n": 50
+      },
+      "full_pipeline": {
+        "mean_ms": 79.77,
+        "min_ms": 68.47,
+        "max_ms": 100.08,
+        "p95_ms": 95.54,
+        "n": 50
+      }
+    },
+    "long (42 words)": {
+      "model": {
+        "mean_ms": 94.91,
+        "min_ms": 82.87,
+        "max_ms": 116.47,
+        "p95_ms": 106.23,
+        "n": 50
+      },
+      "full_pipeline": {
+        "mean_ms": 96.94,
+        "min_ms": 82.71,
+        "max_ms": 119.14,
+        "p95_ms": 108.83,
+        "n": 50
+      }
+    },
+    "overall_mean": {
+      "model_ms": 86.83,
+      "full_pipeline_ms": 84.17
+    }
+  },
+  "samples": [
+    {
+      "text": "Had a productive day at work today, went for a run and feeling peaceful.",
+      "top_types": [
+        {
+          "type": "Normal",
+          "probability": 0.3713
+        },
+        {
+          "type": "Bipolar",
+          "probability": 0.116
+        },
+        {
+          "type": "Depression",
+          "probability": 0.0768
+        }
+      ],
+      "profiles": [],
+      "overall": {
+        "tier": "Minimal",
+        "deciding_type": null,
+        "primary_type": "Normal",
+        "crisis": false
+      },
+      "risk_index": 0.1,
+      "crisis": false,
+      "triage": false
+    },
+    {
+      "text": "Feeling very overwhelmed by exam deadlines. Can't sleep properly and my chest feels tight.",
+      "top_types": [
+        {
+          "type": "Anxiety",
+          "probability": 0.5017
+        },
+        {
+          "type": "Stress",
+          "probability": 0.1936
+        },
+        {
+          "type": "Depression",
+          "probability": 0.0668
+        }
+      ],
+      "profiles": [
+        {
+          "type": "Anxiety",
+          "tier": "Minimal",
+          "standard_level": "Below the symptom threshold"
+        },
+        {
+          "type": "Stress",
+          "tier": "Minimal",
+          "standard_level": "Below the symptom threshold"
+        }
+      ],
+      "overall": {
+        "tier": "Minimal",
+        "deciding_type": "Anxiety",
+        "primary_type": "Anxiety",
+        "crisis": false
+      },
+      "risk_index": 0.1,
+      "crisis": false,
+      "triage": false
+    },
+    {
+      "text": "I can't take this pain anymore. Everyone would be better off without me, I feel completely hopeless.",
+      "top_types": [
+        {
+          "type": "Suicidal risk",
+          "probability": 0.7468
+        },
+        {
+          "type": "Depression",
+          "probability": 0.2132
+        },
+        {
+          "type": "Stress",
+          "probability": 0.0054
+        }
+      ],
+      "profiles": [
+        {
+          "type": "Suicidal risk",
+          "tier": "Moderate",
+          "standard_level": "Risk signs without stated suicidal thoughts (UMD moderate)"
+        },
+        {
+          "type": "Depression",
+          "tier": "Moderate",
+          "standard_level": "Moderate (text severity model)"
+        }
+      ],
+      "overall": {
+        "tier": "Moderate",
+        "deciding_type": "Suicidal risk",
+        "primary_type": "Suicidal risk",
+        "crisis": false
+      },
+      "risk_index": 0.65,
+      "crisis": false,
+      "triage": true
+    },
+    {
+      "text": "Since the car accident I keep having flashbacks and nightmares. I avoid driving and I feel numb and detached.",
+      "top_types": [
+        {
+          "type": "PTSD",
+          "probability": 0.4186
+        },
+        {
+          "type": "Depression",
+          "probability": 0.3036
+        },
+        {
+          "type": "Suicidal risk",
+          "probability": 0.097
+        }
+      ],
+      "profiles": [
+        {
+          "type": "PTSD",
+          "tier": "Moderate",
+          "standard_level": "Probable PTSD pattern (flag for counselor review)"
+        },
+        {
+          "type": "Depression",
+          "tier": "Moderate",
+          "standard_level": "Moderate (text severity model)"
+        }
+      ],
+      "overall": {
+        "tier": "Moderate",
+        "deciding_type": "PTSD",
+        "primary_type": "PTSD",
+        "crisis": false
+      },
+      "risk_index": 0.58,
+      "crisis": false,
+      "triage": true
+    },
+    {
+      "text": "I binge and then make myself throw up about 5 times a week. I'm counting every calorie and I hate my body.",
+      "top_types": [
+        {
+          "type": "Depression",
+          "probability": 0.0012
+        },
+        {
+          "type": "Substance use",
+          "probability": 0.0009
+        },
+        {
+          "type": "Suicidal risk",
+          "probability": 0.0004
+        }
+      ],
+      "profiles": [],
+      "overall": {
+        "tier": "Minimal",
+        "deciding_type": null,
+        "primary_type": "Depression",
+        "crisis": false
+      },
+      "risk_index": 0.1,
+      "crisis": false,
+      "triage": false
+    },
+    {
+      "text": "I keep drinking way more than I planned. I tried to quit but I relapsed, the cravings are awful and I get the shakes without a drink.",
+      "top_types": [
+        {
+          "type": "Substance use",
+          "probability": 0.9893
+        },
+        {
+          "type": "Depression",
+          "probability": 0.0027
+        },
+        {
+          "type": "Suicidal risk",
+          "probability": 0.0013
+        }
+      ],
+      "profiles": [
+        {
+          "type": "Substance use",
+          "tier": "Moderate",
+          "standard_level": "DSM-5-TR moderate (4-5 criteria)"
+        }
+      ],
+      "overall": {
+        "tier": "Moderate",
+        "deciding_type": "Substance use",
+        "primary_type": "Substance use",
+        "crisis": false
+      },
+      "risk_index": 0.7,
+      "crisis": false,
+      "triage": true
+    }
+  ],
+  "external_overlap": {
+    "external_rows": 42518,
+    "also_in_training": 1376
+  }
+}

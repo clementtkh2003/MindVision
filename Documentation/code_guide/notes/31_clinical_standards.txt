@@ -1,0 +1,35 @@
+@file webapp/backend/clinical_standards.py
+@title Clinical reference texts and score bands
+@purpose What each level means for each issue, the official questionnaire bands, and the cut-off for the suicide review flag.
+@about
+This file is mostly reference text and tables. It contains no AI and does not grade journals.
+
+Three things come from here: the list of issues the system knows (`ISSUES`), the cut-off that `risk_analyzer.py` uses, and the level guide that appears when a counselor points at a bar on the client record.
+
+The questionnaire bands here are only shown in that guide. The level of a submitted questionnaire is worked out in `assessment_module.py`.
+@const TIERS
+The four levels, from Minimal to Severe.
+@const ISSUES
+The 8 issues.
+@const MODEL_TYPES
+Normal plus the 8 issues: the nine outputs of the AI model.
+@const SUICIDE_REVIEW_PROBABILITY
+0.15. From this Suicidal risk probability a journal opens a case for review.
+@const STANDARDS
+The published standard behind each issue.
+@const QUESTIONNAIRE_BANDS
+The official score bands, and which MindVision level each one belongs to.
+@const QUESTIONNAIRE_MAX
+The highest possible score of each questionnaire.
+@const QUESTIONNAIRE_FOR_TYPE
+Which questionnaire belongs to which issue, and how many days it asks about.
+@const _LEVEL_TEXT
+For each issue and level: how the standard describes it, and what a journal at that level typically says.
+@const _SIGNS
+The signs that each standard lists.
+@const DAILY_LIFE
+What "effect on daily life" means in those texts.
+@fn _questionnaire_ranges
+Writes the bands as text, such as "PHQ-9 10-19 (moderate, moderately severe), last 14 days".
+@fn level_reference
+Puts everything together for the level guide on the client record.

@@ -217,6 +217,6 @@ def get_recommended_resources():
             if not recommended:
                 cur.execute("SELECT * FROM ResourceLibrary ORDER BY lib_created_time DESC LIMIT 4")
                 recommended = [dict(r) for r in cur.fetchall()]
-        return jsonify({'status': 'success', 'risk_level': risk_level, 'recommended': recommended})
+        return jsonify({'status': 'success', 'recommended': recommended})  # the level itself is not sent to the client
     finally:
         conn.close()

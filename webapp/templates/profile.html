@@ -47,15 +47,15 @@
                 {% elif role == 'counselor' %}
                 <div class="info-group">
                     <label><i class="ti ti-brain" aria-hidden="true"></i> Specialization</label>
-                    <div class="info-value">{{ user.counselor_specialization or 'General Therapy' }}</div>
+                    <div class="info-value">{{ user.counselor_specialization or 'Not provided' }}</div>
                 </div>
                 <div class="info-group">
                     <label><i class="ti ti-certificate" aria-hidden="true"></i> Qualification</label>
-                    <div class="info-value">{{ user.counselor_qualification or 'Clinical Psychologist' }}</div>
+                    <div class="info-value">{{ user.counselor_qualification or 'Not provided' }}</div>
                 </div>
                 <div class="info-group" style="grid-column: 1 / -1;">
                     <label><i class="ti ti-file-description" aria-hidden="true"></i> Bio</label>
-                    <div class="info-value" style="font-weight: 500;">{{ user.extra_info or 'Licensed specialist.' }}</div>
+                    <div class="info-value" style="font-weight: 500;">{{ user.extra_info or 'Not provided' }}</div>
                 </div>
                 {% else %}
                 <div class="info-group">
@@ -113,12 +113,12 @@
                     <input type="password" id="oldPassword" required placeholder="••••••••">
                 </div>
                 <div class="form-group">
-                    <label>New password (at least 6 characters)</label>
-                    <input type="password" id="newPassword" required minlength="6" placeholder="••••••••">
+                    <label>New password (at least 8 characters)</label>
+                    <input type="password" id="newPassword" required minlength="8" placeholder="••••••••">
                 </div>
                 <div class="form-group">
                     <label>Confirm new password</label>
-                    <input type="password" id="confirmPassword" required minlength="6" placeholder="••••••••">
+                    <input type="password" id="confirmPassword" required minlength="8" placeholder="••••••••">
                 </div>
                 <div id="pwErrorMsg" class="error-message"></div>
                 <button type="submit" class="btn" style="width: 100%; margin-top: 0.5rem;">Update password</button>

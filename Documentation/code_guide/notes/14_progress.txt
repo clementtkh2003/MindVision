@@ -1,0 +1,37 @@
+@file webapp/modules/progress_module.py
+@module 5
+@title Progress, journal list and safety plan
+@purpose Progress notes written by counselors, the numbers behind the progress charts, the client's own journal list, and the safety plan.
+@about
+**The same address gives different answers to different roles.** `GET /api/progress/<client_id>` gives a counselor the scores and levels. It gives a client only the questionnaire results in plain words and the number of journal entries. The filtering happens on the server, so nothing hidden is sent to the client's browser.
+
+**The safety plan** has six parts, from warning signs to making the surroundings safer. The counselor writes it together with the client, and the client can read it at any time. Each save is a new version; older versions stay in the database.
+@group Progress notes and chart data
+@fn api_progress
+Reading: returns the progress notes and the past results for the charts, filtered by role as described above. Writing: a counselor or admin adds a note, whose text is encrypted.
+@fn edit_progress_note
+Changes a note. A counselor can only change notes they wrote themselves.
+@fn delete_progress_note
+Deletes a note, under the same rule.
+@fn my_progress
+The client's "My progress" page.
+@group The client's own journal
+@const _UNREADABLE_PREFIX
+The start of the text that `decrypt_text` returns when an old record can no longer be opened.
+@fn my_journal
+The client's "My journal" page.
+@fn my_journal_entries
+The signed-in client's own journal entries: date and text only. It never sends the AI result, drafts or another client's entries. The client number comes from the session, not from the request.
+@group Safety plan
+@const SAFETY_PLAN_PARTS
+The six parts and their titles, following the components described by Stanley and Brown (2012).
+@const SAFETY_PLAN_PART_LENGTH
+Each part can be at most 2,000 characters.
+@fn current_safety_plan
+Loads and decrypts the newest version of a client's plan, with who saved it and when.
+@fn has_safety_plan
+True if the signed-in client has a plan. Their menu shows "My safety plan" only then.
+@fn my_safety_plan
+The client's "My safety plan" page, to read or print. Parts that are still empty are left out.
+@fn safety_plan
+Reading: the client, their counselor or an admin. Writing: only the client's counselor. A save is entered in the triage timeline (which parts are still empty, not their text) and the client is notified.

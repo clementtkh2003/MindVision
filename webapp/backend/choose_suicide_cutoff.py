@@ -12,9 +12,11 @@ CRITERION, written before running:
              is profiled at all. If two values tie, the lower one is taken.
 The test split (same detector, chosen T) is scored once afterwards and only reported.
 
+Since 13 Dec 2026 this flag and crisis wording are the only ways a journal opens a triage case (risk_analyzer.py).
+
 Run:  webapp/venv/Scripts/python.exe -I webapp/backend/choose_suicide_cutoff.py [--model=<dir>] [--data=<dir>]
 Writes <model>/suicide_review_cutoff.json (default model: models/mindvision_profiler_v2). --data picks another split
-folder (e.g. dataset/processed_profiler_v2_8issues for an 8-issue model); its own type list is used.
+folder (e.g. dataset/processed_types_v3 for a Normal + 8 model); its own type list is used.
 """
 import json
 import os
@@ -43,7 +45,7 @@ def probabilities(analyzer, split):
     df = df[df.type >= 0].reset_index(drop=True)
     t0, p = time.time(), []
     for i, text in enumerate(df.text.astype(str)):
-        types, _, _ = analyzer._predict(text)
+        types, _ = analyzer.predict_types(text)
         p.append(types['Suicidal risk'])
         if (i + 1) % 1000 == 0:
             print(f'  {split}: {i + 1}/{len(df)} ({(i + 1) / (time.time() - t0):.1f}/s)', flush=True)

@@ -1,0 +1,279 @@
+@file webapp/templates/counselor_dashboard.html
+@title Counselor dashboard
+@purpose The counselor's main page: the triage queue on top, then their sessions and calendar.
+@about
+**The triage queue** shows one card per case: the client, the risk level, the phase, the automated level and the counselor's level, and one line saying what to do next. Buttons appear only when the server would allow the action.
+
+**The schedule** has four lists above the calendar: upcoming sessions, requests waiting for the counselor, invitations waiting for the client, and past sessions that still need an outcome (Completed or No-show).
+
+**"Hours and leave"** opens a dialog for the weekly working hours and for days off. The calendar shades the times that clients cannot book, and marks sessions that still have to be moved.
+
+The queue and the lists refresh by themselves every 30 seconds, but not while a dialog or menu is open.
+@group Triage queue
+@fn loadTriage
+Loads the cases and updates the four numbers at the top.
+@fn setPhaseFilter
+Shows all cases, or only Phase 1 or Phase 2.
+@fn renderTriageTable
+Draws the cards.
+@fn triageCard
+Draws one case.
+@fn caseNextStep
+Works out the "next step" line: new intake, consult first, ready to validate, or validated.
+@fn caseNotes
+Shows the latest three automatic notes and folds the older ones away.
+@fn openPhase2Modal
+Opens the Phase 2 form. The automatic notes are shown for reading only, and the counselor writes their own.
+@fn closePhase2Modal
+Closes that form.
+@fn openTriageNotesModalForClient
+Opens the case notes for editing.
+@fn openReclassifyModalForClient
+Opens the form for changing the risk level, with a required reason.
+@group Sessions and calendar
+@fn loadCalendar
+Loads the sessions, draws the calendar and fills the list of clients for a new appointment.
+@fn refreshUpcomingSessions
+Refreshes the session lists without redrawing the calendar.
+@fn renderSessions
+Sorts the sessions into the four lists.
+@fn renderSessions.when
+The date and time of a session as one text, for sorting.
+@fn renderUpcomingSessions
+Agreed sessions, with the button that opens the call or chat from 10 minutes before the start.
+@fn renderSessionRequests
+Requests from clients, with Accept and Decline.
+@fn renderSentInvitations
+Invitations the client has not answered yet.
+@fn renderSessionsToClose
+Past sessions that need an outcome.
+@fn changeButtons
+The Reschedule and Cancel buttons, shown only while the server allows them.
+@fn respondToRequest
+Accepts or declines a client's request.
+@fn recordOutcome
+Records Completed or No-show. A completed session counts as a consultation, and the client can rate it.
+@fn openReschedule
+Opens the dialog for proposing another time.
+@fn cancelSession
+Cancels a session after asking.
+@fn openArrangeModal
+Opens the form for inviting a client to a session.
+@fn closeArrangeModal
+Closes that form.
+@fn meetBadge
+A small label: video call, chat or in person.
+@fn todayStr
+Today's date in local time.
+@fn cssVar
+Reads a colour from the shared style file.
+@group Working hours and leave
+@fn loadSchedule
+Loads the counselor's hours, leave, and the sessions that fall in the leave.
+@fn openHours
+Opens the "Hours and leave" dialog.
+@fn closeHours
+Closes it.
+@fn renderHours
+Draws the seven days with their hours. Before any hours are saved, it says which times clients can choose.
+@fn hoursRow
+Draws one day.
+@fn toggleDay
+Turns a day on or off.
+@fn renderLeave
+Lists the coming leave, and the sessions that have to be moved.
+@fn toMoveBox
+The warning that lists booked sessions outside the new hours or inside the leave, each with a Reschedule button. Nothing is moved by itself.
+@fn removeLeave
+Removes a leave period after asking.
+@fn leaveText
+Writes a leave period in words, for example "20 Jan to 24 Jan 2027".
+@fn nextDay
+The day after a date. The calendar needs it to shade the last day of a leave too.
+
+@file webapp/templates/client_detail.html
+@title Client record
+@purpose Everything a counselor needs about one client: status, scores, journals with their AI profile, notes, messages and triage history.
+@about
+**What the viewer may do is decided by the server.** `client_detail()` in `triage_module.py` works out what is allowed and passes simple yes/no values (such as `can_validate` or `can_message`). The page shows a button only when it may be used. The server checks again when the button is pressed.
+
+**From top to bottom:** summary with contact details and buttons, safety plan, score trend, progress notes, secure messages, assessment history, triage history.
+
+**A journal in the assessment history** shows the text, the probability of each type as bars, the depression severity strip when Depression is the most likely type, and, if a case was opened, the reason. Pointing at a bar opens the level guide of that issue.
+
+An admin can read the record but not the messages. A counselor who has not accepted the case sees a read-only version.
+@group Scores and notes
+@fn renderChart
+Draws the score trend with one line per questionnaire, and a word such as "improving" or "stable" for each.
+@fn trendDay
+A short date for that chart.
+@fn recalculateProfile
+"Summarise score trend": asks the server for a weighted summary and shows it. It changes nothing.
+@fn fetchProgress
+Loads the progress notes and the trend.
+@fn submitProgress
+Saves a new progress note. The client can read it.
+@fn openEditProgressById
+Opens a note for editing.
+@fn openEditProgress
+An older way of opening the same form. Nothing uses it any more.
+@fn deleteProgress
+Deletes a note after asking.
+@group Safety plan
+@fn fetchPlan
+Loads the client's safety plan and the six questions of the form.
+@fn renderPlan
+Shows the plan, who wrote it and when, and which parts are still empty.
+@fn openPlan
+Opens the form, filled with the current plan. Only the client's counselor has this button.
+@fn closePlan
+Closes the form, and asks first if something was changed.
+@group Journals and the AI profile
+@fn fetchJournals
+Loads all completed assessments and journals.
+@fn assessmentScore
+The score line of one assessment. For a journal it only says whether it opened a case.
+@fn renderProfile
+Builds the AI part of a journal: the reason for a case, the severity strip, the bars and the note.
+@fn severityStrip
+Builds the depression severity strip, with a second row when the client's background answers are known.
+@fn severityStrip.pct
+Writes a probability as a percentage.
+@fn severityStrip.scale
+Draws one row of the strip.
+@fn levelGuide
+Builds the pop-up that explains the four levels of an issue. It is reference text and does not grade the journal.
+@fn levelGuide.pct
+Writes a probability as a percentage.
+@fn levelGuide.badge
+Draws a level as a coloured label.
+@fn levelGuide.row
+Draws one row of the guide.
+@fn drawProfileCharts
+Draws the bars with Chart.js and connects them to the level guide.
+@fn drawProfileCharts.showPop
+Shows the guide next to a bar.
+@fn drawProfileCharts.hidePop
+Hides it.
+@fn drawProfileCharts.rowAt
+Finds which bar is under the mouse.
+@fn deleteAssessment
+Deletes an assessment and its AI result after asking.
+@fn cssVar
+Reads a colour from the shared style file.
+@group The case
+@fn acceptClient
+Accepts an intake that nobody has taken yet.
+@fn openPhase2ModalDetail
+Opens the Phase 2 form.
+@fn openReclassifyModal
+Opens the form for changing the risk level.
+@fn archiveCase
+Closes the case and returns to the dashboard, because access through that case ends.
+@fn refreshValidateButton
+Turns on "Validate Phase 2" as soon as both people have written, without a reload.
+@fn fetchTriageHistory
+Loads the timeline: who did what to the case, when, and why.
+@fn levelBadge
+Draws a level as a coloured label.
+@group Messages
+@fn fetchMessages
+Loads the conversation every 10 seconds and redraws it only when something changed.
+@fn sendMessage
+Sends a message. If it fails, the text is put back in the box.
+@fn retractMsg
+Retracts one of the counselor's own messages.
+
+@file webapp/templates/admin_dashboard.html
+@title Admin dashboard
+@purpose The admin's main page: totals, the activity log, all accounts and all session feedback.
+@about
+From here an admin adds counselor accounts and suspends or reactivates accounts. Counselors cannot register by themselves.
+@group Accounts
+@fn loadUsers
+Loads all accounts and updates the totals.
+@fn renderUserTable
+Draws the table of accounts.
+@fn filterUsers
+Shows one role only.
+@fn setUserStatus
+Suspends or reactivates an account after explaining what will happen. For a counselor it also reports how many cases and sessions were released.
+@fn openAddCounselor
+Opens the form for a new counselor.
+@fn closeAddCounselor
+Closes it.
+@fn generateCounselorPassword
+Creates a random 12-character starting password, without look-alike characters.
+@fn showError
+Shows a message in the form.
+@fn value
+Reads one field of the form.
+@group Log, feedback and health
+@fn loadSystemLogs
+Loads the recent activity.
+@fn toggleLogs
+Makes the log taller or shorter.
+@fn purgeLogs
+Deletes health records older than 7 days, after asking.
+@fn loadFeedback
+Loads the ratings and comments.
+@fn deleteFeedback
+Deletes a review after asking.
+@fn loadUptimeTile
+Shows the share of successful health checks in the last 30 days.
+
+@file webapp/templates/admin_uptime.html
+@title System health
+@purpose Shows whether the parts of the system work, how fast they answer, and the list of incidents.
+@about
+The chart shows today, hour by hour, from stored health checks. An hour without a check stays empty rather than being guessed. Below it an admin can log, edit and delete incidents.
+@group Health chart
+@fn fetchUptimeData
+Loads the figures. It repeats every 30 seconds while the page is visible.
+@fn updateOrRenderChart
+Draws the chart, or updates it.
+@fn switchChart
+Switches between uptime and response time.
+@group Incidents
+@fn renderIncidentsList
+Draws the active or the resolved incidents.
+@fn renderIncidentCard
+Draws one incident.
+@fn switchIncidentTab
+Switches between active and resolved.
+@fn openIncidentModal
+Opens the form for a new or an existing incident.
+@fn closeIncidentModal
+Closes it.
+@fn deleteIncident
+Deletes an incident after asking.
+@fn set
+Fills one field of the form.
+@fn value
+Reads one field of the form.
+
+@file webapp/templates/admin_reports.html
+@title Feedback reports
+@purpose The number of reviews, the average rating and every comment, for counselors and admins.
+@about
+A counselor sees only the feedback about their own sessions. An admin sees all of it. The server decides which rows are sent.
+@fn loadReports
+Loads the reviews and works out the average.
+@fn formatDate
+Writes a date as day, month and year.
+
+@file webapp/templates/admin_access.html
+@title Record access
+@purpose The admin sees who opened which client's record, when, and with which right.
+@about
+Each line is one visit. The admin can show one client or one viewer, and load earlier visits 100 at a time. There is no button to change or delete a line, and no address for it on the server either.
+@fn loadVisits
+Loads the visits for the chosen client and viewer. A slow answer to an earlier choice is thrown away.
+@fn visitRow
+Draws one visit.
+@fn visitTime
+Writes when a visit began and ended.
+@fn fillFilter
+Fills a choice list with the people who appear in the log.
+@fn personName
+Adds a number to a name when two people in the log have the same one.

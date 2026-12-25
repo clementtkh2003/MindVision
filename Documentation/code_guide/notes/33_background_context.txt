@@ -1,0 +1,23 @@
+@file webapp/backend/background_context.py
+@title Background reading of the severity
+@purpose Shifts the shown depression severity using the client's age group, gender and employment.
+@about
+A published study of about 200,000 adults (the Global Flourishing Study) reports how common depression symptoms are in different groups. This file compares the client's groups with all adults (33%) and moves the chance of "Moderate or Severe" up or down accordingly.
+
+**How:** each answer gives an *odds ratio* (how much higher or lower the odds are than for all adults). They are combined with weights: age 40%, employment 40%, gender 20%.
+
+**This formula was made for this project and has not been checked on data.** The page and the report both say so. It only affects the severity that is shown, never a level or a case.
+@const ALL_ADULTS
+0.33, the share of all adults with depression symptoms in the study.
+@const FIGURES
+The share for each age group, employment status and gender, with the weight of each question.
+@const NOTE
+The explanation stored with every reading.
+@fn _log_odds_ratio
+How far one group's share is from all adults, on a scale that can be averaged.
+@fn factors
+The client's answers that have a figure. "Prefer not to say" has none and is left out.
+@fn adjust
+Calculates the shifted reading, or returns nothing if no answer has a figure.
+@fn summary
+One line of text about the figures used, saved beside the result.

@@ -1,0 +1,30 @@
+[22:39:38] 1 suicide review cut-off on run 6's validation split
+[22:58:57] paused at the user's request during step 1 (val 2000/3566); step 1 has no resume and starts again
+[02:17:01] resumed at the user's request; step 1 starts again
+[02:17:01] 1 suicide review cut-off on run 6's validation split
+{'cutoff': 0.2, 'precision': 0.5539, 'recall': 0.893, 'f2': 0.7956, 'false_alarm_rate': 0.0658} <-- chosen
+test {'n': 3578, 'suicidal': 299, 'cutoff': 0.2, 'precision': 0.5253, 'recall': 0.8328, 'f2': 0.7455, 'false_alarm_rate': 0.0686, 'other_types_flagged': {'Depression': 116, 'Personality disorder': 33, 'Psychosis': 20, 'Bipolar': 16, 'PTSD': 12, 'Normal': 9, 'Substance use': 8, 'Eating disorder': 4, 'Autism': 3, 'Anxiety': 2, 'Stress': 2}}
+saved suicide_review_cutoff.json
+[02:58:59] 2 test split, the 8-issue posts (run 6 on the same posts: run 8's evaluation_run6_same_test.json)
+[1] test split: type accuracy 0.7953, macro-F1 0.7773, top-2 0.8985; severity accuracy 0.6459, macro-F1 0.5002
+[2] DepSign test (n=3204): new severity macro-F1 0.5378, old model macro-F1 0.3002
+[3] external dataset recall: Anxiety -> Anxiety: 0.19, Depression -> Depression: 0.535, Neutral -> Normal: 0.8575, Positive -> Normal: 0.4025
+[4] C-SSRS rules: 5-class accuracy 0.386, macro-F1 0.3566; flagging suicidal users recall 0.6826, precision 0.6849
+saved D:\Project Development\MindVision\webapp\backend\models\mindvision_profiler_v2_ensemble_run5_run6\evaluation.json
+[03:19:33] 3 test split, all 13 types (run 6: models/mindvision_profiler_v2/evaluation.json)
+[1] test split: type accuracy 0.7893, macro-F1 0.7731, top-2 0.8784; severity accuracy 0.6459, macro-F1 0.5002
+[2] DepSign test (n=3204): new severity macro-F1 0.5378, old model macro-F1 0.3002
+[3] external dataset recall: Anxiety -> Anxiety: 0.185, Depression -> Depression: 0.5025, Neutral -> Normal: 0.84, Positive -> Normal: 0.35
+[4] C-SSRS rules: 5-class accuracy 0.386, macro-F1 0.3566; flagging suicidal users recall 0.6826, precision 0.6849
+saved D:\Project Development\MindVision\webapp\backend\models\mindvision_profiler_v2_ensemble_run5_run6\evaluation_13types.json
+[03:40:27] 4 latency back to back: run 6 alone, then the ensemble
+webapp/backend/models/mindvision_profiler_v2_ensemble_run5_run6/after_rule_logs/4_latency_run6.log:[latency] short (4 words): model 82.85 ms, full 75.8 ms
+webapp/backend/models/mindvision_profiler_v2_ensemble_run5_run6/after_rule_logs/4_latency_run6.log:[latency] medium (16 words): model 82.72 ms, full 79.77 ms
+webapp/backend/models/mindvision_profiler_v2_ensemble_run5_run6/after_rule_logs/4_latency_run6.log:[latency] long (42 words): model 94.91 ms, full 96.94 ms
+webapp/backend/models/mindvision_profiler_v2_ensemble_run5_run6/after_rule_logs/4_latency_ensemble.log:[latency] short (4 words): model 153.15 ms, full 140.33 ms
+webapp/backend/models/mindvision_profiler_v2_ensemble_run5_run6/after_rule_logs/4_latency_ensemble.log:[latency] medium (16 words): model 154.41 ms, full 154.15 ms
+webapp/backend/models/mindvision_profiler_v2_ensemble_run5_run6/after_rule_logs/4_latency_ensemble.log:[latency] long (42 words): model 195.9 ms, full 199.08 ms
+[03:42:27] 5 external validation, tag _ens56 (Hasan gate: suicidal posts opening a case >= 92.56%)
+model D:\Project Development\MindVision\webapp\backend\models\mindvision_profiler_v2_ensemble_run5_run6, 9 types read, suicide review cut-off 0.2
+saved D:\Project Development\MindVision\webapp\backend\models\mindvision_profiler_v2_ensemble_run5_run6\external_validation_ens56.json 196.9 minutes
+[06:59:32] done

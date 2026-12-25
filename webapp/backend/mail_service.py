@@ -1,5 +1,5 @@
 """
-Outgoing email for verification and password-reset codes.
+Outgoing email: verification and password-reset codes, and the alerts and reminders of alert_service.py.
 
 Configure SMTP with environment variables, or put the same KEY=VALUE lines in webapp/.mail.env
 (environment variables win):
@@ -9,6 +9,7 @@ Configure SMTP with environment variables, or put the same KEY=VALUE lines in we
   MAIL_PASSWORD  its password (for Gmail, an app password)
   MAIL_FROM      optional From address, defaults to MAIL_USERNAME
   MAIL_USE_SSL   1 to use SSL (port 465) instead of STARTTLS
+  MAIL_APP_URL   optional address of the web app, given in alerts and reminders (e.g. https://mindvision.example)
 
 Without MAIL_SERVER in development, each message is appended to webapp/dev_mail_outbox.log and
 written to the server log instead of being sent. In production MAIL_SERVER is required.
@@ -42,7 +43,7 @@ def _settings():
                     key, value = line.split('=', 1)
                     if key.strip().startswith('MAIL_'):
                         values[key.strip()] = value.strip().strip('"').strip("'")
-    for key in ('MAIL_SERVER', 'MAIL_PORT', 'MAIL_USERNAME', 'MAIL_PASSWORD', 'MAIL_FROM', 'MAIL_USE_SSL'):
+    for key in ('MAIL_SERVER', 'MAIL_PORT', 'MAIL_USERNAME', 'MAIL_PASSWORD', 'MAIL_FROM', 'MAIL_USE_SSL', 'MAIL_APP_URL'):
         if os.environ.get(key):
             values[key] = os.environ[key]
     return values
@@ -50,6 +51,11 @@ def _settings():
 
 def is_configured():
     return bool(_settings().get('MAIL_SERVER'))
+
+
+def app_url():
+    """Address of the web app for emails that ask someone to sign in, or '' when it is not set."""
+    return (_settings().get('MAIL_APP_URL') or '').strip().rstrip('/')
 
 
 def send_email(to_address, subject, body):

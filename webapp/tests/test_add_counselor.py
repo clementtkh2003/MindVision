@@ -6,7 +6,7 @@ import pymysql
 sys.stdout.reconfigure(encoding='utf-8')
 TEST_DB = 'mindvision_addcounselor_test'
 os.environ['DB_NAME'] = TEST_DB
-WEBAPP = r'D:\Project Development\MindVision\webapp'
+WEBAPP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, WEBAPP)
 os.chdir(WEBAPP)
 

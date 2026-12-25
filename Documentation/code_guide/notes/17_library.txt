@@ -1,0 +1,24 @@
+@file webapp/modules/library_module.py
+@module 8
+@title Resource library
+@purpose Self-help e-books, articles, research papers and worksheets: reading them, managing them, and suggesting some to a client.
+@about
+Everyone who is signed in can read the library. Counselors and admins can add resources; a counselor can only change or delete the ones they added themselves.
+
+**Suggestions follow the client's level** (`RECOMMENDED_CATEGORIES`), but the level itself is never sent to the client's browser.
+@fn _is_safe_link
+Accepts only web addresses (`http://` or `https://`), so nobody can save a link that runs code when it is clicked.
+@const RECOMMENDED_CATEGORIES
+Which library topics are suggested at each level.
+@fn library
+The library page.
+@fn api_get_library
+The same list as data.
+@fn add_library_resource
+Adds a resource after checking the lengths and links.
+@fn edit_library_resource
+Changes a resource: the person who added it, or an admin.
+@fn delete_library_resource
+Deletes a resource, under the same rule.
+@fn get_recommended_resources
+Up to four suggestions for the signed-in client. If nothing fits the level, the newest resources are given.

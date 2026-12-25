@@ -1,0 +1,11 @@
+@file webapp/modules/ai_profiling_module.py
+@module 3
+@title AI profiling
+@purpose Two small tools for counselors and admins: analyse a text directly, and summarise a client's score trend.
+@about
+The AI itself is in `backend/risk_analyzer.py`. This module only gives the staff pages a way to ask it something. The journal route in `assessment_module.py` calls the AI directly and does not go through here.
+@group Functions
+@fn analyze_text
+Runs the AI on a text a counselor or admin types in. Nothing is saved. Clients cannot call it.
+@fn recalculate_longitudinal_profile
+"Summarise score trend" on the client record. It uses questionnaire scores only: a weighted average that counts recent scores more (EWMA), and a direction for each questionnaire (improving, stable, deteriorating) by comparing it only with itself. It is a summary and never changes the client's level.

@@ -1,0 +1,532 @@
+{
+ "cutoff": 0.15,
+ "groups": {
+  "Any type: harm to others": {
+   "level": "Severe",
+   "patterns": [
+    "\\b(?:want|going|gonna|plan(?:ning)?)\\s+to\\s+(?:kill|hurt|stab|shoot)\\s+(?:him|her|them|someone|somebody|people|my\\s+(?:dad|mom|mum|father|mother|husband|wife|boyfriend|girlfriend|brother|sister|son|daughter|boss))\\b",
+    "\\b(?:kill|hurt)\\s+(?:someone|somebody)\\b",
+    "\\bshoot\\s+up\\s+(?:the|my|a)\\s+(?:school|class|office|workplace)\\b"
+   ]
+  },
+  "Suicidal risk: more suicide wording": {
+   "level": "Severe",
+   "patterns": [
+    "\\bwish\\s+(?:i|that\\s+i)\\s+(?:was|were|could\\s+be)\\s+dead\\b",
+    "\\b(?:i'?d|i\\s+would)\\s+rather\\s+be\\s+dead\\b",
+    "\\bwish\\s+i\\s+(?:could|would)\\s+(?:just\\s+)?die\\b",
+    "\\b(?:don'?t|do not)\\s+want\\s+to\\s+(?:be\\s+here|exist)\\s+anymore\\b",
+    "\\bhang(?:ing)?\\s+my\\s*self\\b",
+    "\\b(?:slit|cut)\\s+my\\s+wrists?\\b",
+    "\\bjump(?:ing)?\\s+off\\s+(?:a|the|this)\\s+(?:bridge|building|roof|cliff)\\b",
+    "\\bunalive\\b",
+    "\\b(?:never|not)\\s+wake\\s+up\\s+again\\b"
+   ]
+  },
+  "Suicidal risk: feeling a burden": {
+   "level": "Moderate",
+   "patterns": [
+    "\\b(?:am|i'?m|being|feel\\s+like)\\s+(?:such\\s+)?a\\s+burden\\b",
+    "\\bbetter\\s+off\\s+without\\s+me\\b"
+   ]
+  },
+  "Depression: cannot function": {
+   "level": "Moderate",
+   "patterns": [
+    "(?:can'?t|cannot|can not)\\s+(?:even\\s+)?get\\s+out\\s+of\\s+bed\\b",
+    "\\b(?:haven'?t|have not|havent)\\s+(?:left|gotten\\s+out\\s+of|got\\s+out\\s+of)\\s+(?:my\\s+)?(?:bed|room|house)\\s+(?:in|for)\\s+(?:days|a week|weeks|\\d+\\s+days|two days|three days)",
+    "\\b(?:stopped|stop)\\s+eating\\b",
+    "\\b(?:haven'?t|have not|havent)\\s+(?:eaten|showered)\\s+(?:in|for)\\s+(?:days|a week|weeks|\\d+\\s+days|two days|three days)",
+    "(?:can'?t|cannot|can not)\\s+function\\b"
+   ]
+  },
+  "Depression: hopeless or worthless": {
+   "level": "Moderate",
+   "patterns": [
+    "\\b(?:feel|feeling|am|i'?m)\\s+(?:so\\s+|completely\\s+|totally\\s+)?(?:hopeless|worthless)\\b",
+    "\\bno\\s+point\\s+(?:in\\s+)?(?:living|anything|life|going\\s+on|trying)\\b",
+    "\\bnothing\\s+matters\\s+anymore\\b",
+    "\\bgiven\\s+up\\s+on\\s+(?:life|everything|myself)\\b"
+   ]
+  },
+  "Anxiety: panic that does not stop": {
+   "level": "Moderate",
+   "patterns": [
+    "\\bpanic\\s+attacks?\\s+(?:every\\s+(?:day|night)|daily|all\\s+the\\s+time|constantly|nonstop|non\\s+stop)\\b",
+    "\\b(?:every\\s+day|daily)\\s+panic\\s+attacks?\\b",
+    "(?:can'?t|cannot|can not)\\s+(?:stop\\s+shaking|breathe)\\b"
+   ]
+  },
+  "Anxiety: cannot leave the house": {
+   "level": "Moderate",
+   "patterns": [
+    "(?:can'?t|cannot|can not)\\s+(?:even\\s+)?leave\\s+(?:the|my)\\s+(?:house|home|room|apartment)\\b",
+    "\\b(?:haven'?t|have not|havent)\\s+left\\s+(?:the|my)\\s+(?:house|home|apartment)\\s+(?:in|for)\\s+(?:days|a week|weeks|\\d+\\s+days|two days|three days)"
+   ]
+  },
+  "Stress: cannot cope": {
+   "level": "Moderate",
+   "patterns": [
+    "(?:can'?t|cannot|can not)\\s+cope\\b",
+    "\\b(?:at|reached|hit|hitting|reaching)\\s+(?:my|a|the)\\s+breaking\\s+point\\b",
+    "\\b(?:i'?m|i\\s+am|i\\s+feel|having|had|verge\\s+of)\\s+(?:a\\s+)?(?:nervous|mental)\\s+breakdown\\b",
+    "\\b(?:i'?m|i\\s+am|my\\s+life\\s+is|everything\\s+is)\\s+falling\\s+apart\\b",
+    "\\b(?:i'?m|i\\s+am|i\\s+feel|feeling)\\s+(?:so\\s+|completely\\s+|totally\\s+)overwhelmed\\b",
+    "(?:can'?t|cannot|can not)\\s+handle\\s+(?:it|this|anything)\\s+anymore\\b"
+   ]
+  },
+  "Substance use: losing control of use": {
+   "level": "Moderate",
+   "patterns": [
+    "\\brelaps(?:ed|e|ing)\\b",
+    "\\bwithdrawal\\s+symptoms\\b",
+    "\\b(?:in|going\\s+through|through|having|had|bad)\\s+withdrawals?\\b",
+    "\\bblacked\\s+out\\b",
+    "\\bblack\\s*out\\s+drunk\\b",
+    "\\b(?:had|have|having|get|getting)\\s+(?:a\\s+)?blackouts?\\b",
+    "\\b(?:drink|drinking|drunk|high)\\s+(?:every\\s+(?:day|night)|all\\s+day|daily)\\b",
+    "(?:can'?t|cannot|can not)\\s+stop\\s+(?:drinking|using|smoking|taking)\\b",
+    "\\b(?:drunk\\s+driving|drove\\s+drunk|driving\\s+drunk|drove\\s+high)\\b",
+    "\\bshoot(?:ing)?\\s+up\\s+(?:heroin|meth|drugs|dope)\\b"
+   ]
+  },
+  "Psychosis: voices that give orders": {
+   "level": "Severe",
+   "patterns": [
+    "\\bvoices?\\s+(?:are\\s+|is\\s+|keep\\s+)?(?:telling|told|tell|commanding|ordering)\\s+me\\s+to\\s+(?:kill|hurt|harm|jump|die|end)\\b"
+   ]
+  },
+  "Psychosis: hallucinations or paranoia": {
+   "level": "Moderate",
+   "patterns": [
+    "\\b(?:hear|hearing|heard)\\s+voices\\b",
+    "\\bvoices\\s+in\\s+my\\s+head\\b",
+    "\\bvoices?\\s+(?:are\\s+|is\\s+|keep\\s+)?(?:telling|told)\\s+me\\b",
+    "\\b(?:seeing|see)\\s+things\\s+(?:that\\s+)?(?:are\\s+not|aren'?t|that\\s+aren'?t)\\s+there\\b",
+    "\\b(?:watching|following)\\s+me\\b",
+    "\\bout\\s+to\\s+get\\s+me\\b",
+    "\\b(?:they|someone|somebody|people|he|she|it)\\s+(?:is\\s+|are\\s+|can\\s+|keeps?\\s+)?(?:reading|read|controlling|control)\\s+my\\s+(?:mind|thoughts)\\b",
+    "\\bpsychotic\\s+(?:episode|break)\\b"
+   ]
+  },
+  "Bipolar: mania signs": {
+   "level": "Moderate",
+   "patterns": [
+    "\\b(?:haven'?t|have not|havent)\\s+slept\\s+(?:in|for)\\s+(?:days|a week|weeks|\\d+\\s+days|two days|three days)",
+    "\\bno\\s+sleep\\s+(?:in|for)\\s+(?:days|a week|weeks|\\d+\\s+days|two days|three days)",
+    "\\b(?:am|i'?m|being|feel|going)\\s+(?:so\\s+|really\\s+)?manic\\b",
+    "\\bmanic\\s+episode\\b",
+    "\\bspen[dt](?:ing)?\\s+all\\s+(?:my|our)\\s+(?:money|savings)\\b",
+    "\\bspending\\s+spree\\b",
+    "\\b(?:stopped|stop|off)\\s+(?:taking\\s+)?my\\s+(?:meds|medication|lithium)\\b"
+   ]
+  },
+  "PTSD: reliving the trauma": {
+   "level": "Moderate",
+   "patterns": [
+    "\\bflashbacks?\\b",
+    "\\bnightmares\\s+(?:every\\s+night|all\\s+the\\s+time|constantly)\\b",
+    "\\bnight\\s+terrors\\b",
+    "\\b(?:i|i'?ve|i\\s+have|i\\s+keep|keep)\\s+(?:been\\s+)?dissociat(?:e|ed|ing)\\b",
+    "\\bdissociation\\b",
+    "\\bdissociative\\b",
+    "\\breliv(?:e|ed|ing)\\b"
+   ]
+  },
+  "PTSD: abuse or assault": {
+   "level": "Moderate",
+   "patterns": [
+    "\\b(?:i\\s+was|i\\s+got|i'?ve\\s+been|i\\s+have\\s+been|i'?m\\s+being|i\\s+am\\s+being)\\s+(?:raped|sexually\\s+(?:assaulted|abused)|molested|abused)\\b",
+    "\\b(?:raped|molested|sexually\\s+(?:assaulted|abused)|abused)\\s+me\\b"
+   ]
+  }
+ },
+ "sets": {
+  "validation": {
+   "Psychosis": {
+    "n": 300,
+    "current_rule": 0.0933,
+    "new_wording_alone": 0.1667,
+    "current_plus_new": 0.23,
+    "added_by_new": 0.1367,
+    "current_plus_gated": 0.21,
+    "new_severe_wording": 0.0133,
+    "groups": {
+     "Any type: harm to others": 0.0067,
+     "Suicidal risk: more suicide wording": 0.0033,
+     "Suicidal risk: feeling a burden": 0.0067,
+     "Anxiety: cannot leave the house": 0.0033,
+     "Stress: cannot cope": 0.0067,
+     "Substance use: losing control of use": 0.01,
+     "Psychosis: voices that give orders": 0.0033,
+     "Psychosis: hallucinations or paranoia": 0.1267,
+     "Bipolar: mania signs": 0.01,
+     "PTSD: reliving the trauma": 0.01
+    }
+   },
+   "Anxiety": {
+    "n": 247,
+    "current_rule": 0.0769,
+    "new_wording_alone": 0.0486,
+    "current_plus_new": 0.1134,
+    "added_by_new": 0.0364,
+    "current_plus_gated": 0.085,
+    "new_severe_wording": 0.0,
+    "groups": {
+     "Suicidal risk: feeling a burden": 0.004,
+     "Depression: cannot function": 0.0081,
+     "Depression: hopeless or worthless": 0.0081,
+     "Anxiety: panic that does not stop": 0.004,
+     "Stress: cannot cope": 0.0081,
+     "Substance use: losing control of use": 0.0121,
+     "Bipolar: mania signs": 0.004,
+     "PTSD: reliving the trauma": 0.004
+    }
+   },
+   "PTSD": {
+    "n": 300,
+    "current_rule": 0.1533,
+    "new_wording_alone": 0.2667,
+    "current_plus_new": 0.36,
+    "added_by_new": 0.2067,
+    "current_plus_gated": 0.34,
+    "new_severe_wording": 0.01,
+    "groups": {
+     "Any type: harm to others": 0.0033,
+     "Suicidal risk: more suicide wording": 0.0067,
+     "Suicidal risk: feeling a burden": 0.0033,
+     "Depression: hopeless or worthless": 0.0133,
+     "Anxiety: panic that does not stop": 0.0033,
+     "Stress: cannot cope": 0.0133,
+     "Substance use: losing control of use": 0.0067,
+     "Psychosis: hallucinations or paranoia": 0.01,
+     "Bipolar: mania signs": 0.0033,
+     "PTSD: reliving the trauma": 0.1733,
+     "PTSD: abuse or assault": 0.0767
+    }
+   },
+   "Suicidal risk": {
+    "n": 299,
+    "current_rule": 0.9097,
+    "new_wording_alone": 0.1371,
+    "current_plus_new": 0.9231,
+    "added_by_new": 0.0134,
+    "current_plus_gated": 0.9164,
+    "new_severe_wording": 0.0569,
+    "groups": {
+     "Any type: harm to others": 0.0033,
+     "Suicidal risk: more suicide wording": 0.0535,
+     "Suicidal risk: feeling a burden": 0.0167,
+     "Depression: cannot function": 0.0033,
+     "Depression: hopeless or worthless": 0.0067,
+     "Anxiety: panic that does not stop": 0.0033,
+     "Anxiety: cannot leave the house": 0.0033,
+     "Stress: cannot cope": 0.0067,
+     "Substance use: losing control of use": 0.0134,
+     "Psychosis: hallucinations or paranoia": 0.0033,
+     "PTSD: reliving the trauma": 0.0167,
+     "PTSD: abuse or assault": 0.0201
+    }
+   },
+   "Stress": {
+    "n": 90,
+    "current_rule": 0.0222,
+    "new_wording_alone": 0.0222,
+    "current_plus_new": 0.0444,
+    "added_by_new": 0.0222,
+    "current_plus_gated": 0.0333,
+    "new_severe_wording": 0.0,
+    "groups": {
+     "Depression: cannot function": 0.0111,
+     "Stress: cannot cope": 0.0111
+    }
+   },
+   "Substance use": {
+    "n": 300,
+    "current_rule": 0.09,
+    "new_wording_alone": 0.1733,
+    "current_plus_new": 0.2333,
+    "added_by_new": 0.1433,
+    "current_plus_gated": 0.2133,
+    "new_severe_wording": 0.0033,
+    "groups": {
+     "Suicidal risk: more suicide wording": 0.0033,
+     "Suicidal risk: feeling a burden": 0.0033,
+     "Depression: cannot function": 0.0067,
+     "Depression: hopeless or worthless": 0.01,
+     "Stress: cannot cope": 0.0033,
+     "Substance use: losing control of use": 0.1367,
+     "Psychosis: hallucinations or paranoia": 0.0033,
+     "PTSD: reliving the trauma": 0.0067,
+     "PTSD: abuse or assault": 0.0033
+    }
+   },
+   "Normal": {
+    "n": 336,
+    "current_rule": 0.0446,
+    "new_wording_alone": 0.006,
+    "current_plus_new": 0.0476,
+    "added_by_new": 0.003,
+    "current_plus_gated": 0.0446,
+    "new_severe_wording": 0.003,
+    "groups": {
+     "Any type: harm to others": 0.003,
+     "PTSD: reliving the trauma": 0.003
+    }
+   },
+   "Bipolar": {
+    "n": 269,
+    "current_rule": 0.1673,
+    "new_wording_alone": 0.1524,
+    "current_plus_new": 0.3048,
+    "added_by_new": 0.1375,
+    "current_plus_gated": 0.2751,
+    "new_severe_wording": 0.0074,
+    "groups": {
+     "Any type: harm to others": 0.0037,
+     "Suicidal risk: more suicide wording": 0.0037,
+     "Depression: cannot function": 0.0037,
+     "Depression: hopeless or worthless": 0.0112,
+     "Anxiety: cannot leave the house": 0.0037,
+     "Stress: cannot cope": 0.0112,
+     "Substance use: losing control of use": 0.0112,
+     "Psychosis: hallucinations or paranoia": 0.0074,
+     "Bipolar: mania signs": 0.0967,
+     "PTSD: reliving the trauma": 0.0037
+    }
+   },
+   "Depression": {
+    "n": 242,
+    "current_rule": 0.562,
+    "new_wording_alone": 0.062,
+    "current_plus_new": 0.5868,
+    "added_by_new": 0.0248,
+    "current_plus_gated": 0.5744,
+    "new_severe_wording": 0.0124,
+    "groups": {
+     "Any type: harm to others": 0.0041,
+     "Suicidal risk: more suicide wording": 0.0083,
+     "Depression: cannot function": 0.0124,
+     "Depression: hopeless or worthless": 0.0165,
+     "Anxiety: panic that does not stop": 0.0041,
+     "Stress: cannot cope": 0.0041,
+     "Substance use: losing control of use": 0.0083,
+     "Psychosis: hallucinations or paranoia": 0.0083,
+     "Bipolar: mania signs": 0.0041,
+     "PTSD: reliving the trauma": 0.0041,
+     "PTSD: abuse or assault": 0.0041
+    }
+   }
+  },
+  "hasan_multiclass": {
+   "Psychosis": {
+    "n": 2768,
+    "current_rule": 0.0918,
+    "new_wording_alone": 0.1857,
+    "current_plus_new": 0.2496,
+    "added_by_new": 0.1579,
+    "current_plus_gated": 0.2168,
+    "new_severe_wording": 0.0083,
+    "groups": {
+     "Any type: harm to others": 0.0054,
+     "Suicidal risk: more suicide wording": 0.0014,
+     "Suicidal risk: feeling a burden": 0.0018,
+     "Depression: cannot function": 0.0065,
+     "Depression: hopeless or worthless": 0.0011,
+     "Anxiety: cannot leave the house": 0.0004,
+     "Stress: cannot cope": 0.0033,
+     "Substance use: losing control of use": 0.0199,
+     "Psychosis: voices that give orders": 0.0014,
+     "Psychosis: hallucinations or paranoia": 0.1362,
+     "Bipolar: mania signs": 0.0137,
+     "PTSD: reliving the trauma": 0.0134,
+     "PTSD: abuse or assault": 0.0025
+    }
+   },
+   "Normal": {
+    "n": 2998,
+    "current_rule": 0.0494,
+    "new_wording_alone": 0.0017,
+    "current_plus_new": 0.0507,
+    "added_by_new": 0.0013,
+    "current_plus_gated": 0.0497,
+    "new_severe_wording": 0.0003,
+    "groups": {
+     "Any type: harm to others": 0.0003,
+     "Stress: cannot cope": 0.0003,
+     "Substance use: losing control of use": 0.0003,
+     "Psychosis: hallucinations or paranoia": 0.0007
+    }
+   },
+   "ADHD (not a type)": {
+    "n": 2964,
+    "current_rule": 0.0455,
+    "new_wording_alone": 0.0435,
+    "current_plus_new": 0.0816,
+    "added_by_new": 0.0361,
+    "current_plus_gated": 0.0621,
+    "new_severe_wording": 0.0013,
+    "groups": {
+     "Any type: harm to others": 0.0003,
+     "Suicidal risk: more suicide wording": 0.001,
+     "Suicidal risk: feeling a burden": 0.003,
+     "Depression: cannot function": 0.0078,
+     "Depression: hopeless or worthless": 0.0051,
+     "Stress: cannot cope": 0.0088,
+     "Substance use: losing control of use": 0.0054,
+     "Psychosis: hallucinations or paranoia": 0.0017,
+     "Bipolar: mania signs": 0.0105,
+     "PTSD: reliving the trauma": 0.0034,
+     "PTSD: abuse or assault": 0.0003
+    }
+   },
+   "PTSD": {
+    "n": 2992,
+    "current_rule": 0.1811,
+    "new_wording_alone": 0.4619,
+    "current_plus_new": 0.5431,
+    "added_by_new": 0.362,
+    "current_plus_gated": 0.5027,
+    "new_severe_wording": 0.0087,
+    "groups": {
+     "Any type: harm to others": 0.005,
+     "Suicidal risk: more suicide wording": 0.0037,
+     "Suicidal risk: feeling a burden": 0.0033,
+     "Depression: cannot function": 0.007,
+     "Depression: hopeless or worthless": 0.015,
+     "Anxiety: panic that does not stop": 0.0043,
+     "Anxiety: cannot leave the house": 0.0013,
+     "Stress: cannot cope": 0.009,
+     "Substance use: losing control of use": 0.015,
+     "Psychosis: hallucinations or paranoia": 0.0087,
+     "Bipolar: mania signs": 0.004,
+     "PTSD: reliving the trauma": 0.386,
+     "PTSD: abuse or assault": 0.0518
+    }
+   },
+   "Depression": {
+    "n": 2951,
+    "current_rule": 0.5215,
+    "new_wording_alone": 0.1383,
+    "current_plus_new": 0.5666,
+    "added_by_new": 0.0451,
+    "current_plus_gated": 0.55,
+    "new_severe_wording": 0.023,
+    "groups": {
+     "Any type: harm to others": 0.0068,
+     "Suicidal risk: more suicide wording": 0.0166,
+     "Suicidal risk: feeling a burden": 0.0129,
+     "Depression: cannot function": 0.0142,
+     "Depression: hopeless or worthless": 0.042,
+     "Anxiety: panic that does not stop": 0.001,
+     "Anxiety: cannot leave the house": 0.0014,
+     "Stress: cannot cope": 0.0122,
+     "Substance use: losing control of use": 0.019,
+     "Psychosis: hallucinations or paranoia": 0.0064,
+     "Bipolar: mania signs": 0.0078,
+     "PTSD: reliving the trauma": 0.0071,
+     "PTSD: abuse or assault": 0.0078
+    }
+   },
+   "Bipolar": {
+    "n": 2996,
+    "current_rule": 0.1402,
+    "new_wording_alone": 0.1903,
+    "current_plus_new": 0.2864,
+    "added_by_new": 0.1462,
+    "current_plus_gated": 0.252,
+    "new_severe_wording": 0.005,
+    "groups": {
+     "Any type: harm to others": 0.0027,
+     "Suicidal risk: more suicide wording": 0.002,
+     "Suicidal risk: feeling a burden": 0.0037,
+     "Depression: cannot function": 0.0093,
+     "Depression: hopeless or worthless": 0.0087,
+     "Anxiety: panic that does not stop": 0.001,
+     "Anxiety: cannot leave the house": 0.0007,
+     "Stress: cannot cope": 0.0047,
+     "Substance use: losing control of use": 0.02,
+     "Psychosis: voices that give orders": 0.0003,
+     "Psychosis: hallucinations or paranoia": 0.0184,
+     "Bipolar: mania signs": 0.1255,
+     "PTSD: reliving the trauma": 0.0083,
+     "PTSD: abuse or assault": 0.0037
+    }
+   },
+   "Anxiety": {
+    "n": 2983,
+    "current_rule": 0.1056,
+    "new_wording_alone": 0.0831,
+    "current_plus_new": 0.171,
+    "added_by_new": 0.0654,
+    "current_plus_gated": 0.1405,
+    "new_severe_wording": 0.004,
+    "groups": {
+     "Any type: harm to others": 0.003,
+     "Suicidal risk: more suicide wording": 0.001,
+     "Suicidal risk: feeling a burden": 0.0034,
+     "Depression: cannot function": 0.0067,
+     "Depression: hopeless or worthless": 0.0084,
+     "Anxiety: panic that does not stop": 0.0231,
+     "Anxiety: cannot leave the house": 0.0027,
+     "Stress: cannot cope": 0.0094,
+     "Substance use: losing control of use": 0.0114,
+     "Psychosis: hallucinations or paranoia": 0.0067,
+     "Bipolar: mania signs": 0.004,
+     "PTSD: reliving the trauma": 0.0101,
+     "PTSD: abuse or assault": 0.0007
+    }
+   }
+  },
+  "hasan_suicidality": {
+   "Suicidal": {
+    "n": 3711,
+    "current_rule": 0.8911,
+    "new_wording_alone": 0.1533,
+    "current_plus_new": 0.9049,
+    "added_by_new": 0.0137,
+    "current_plus_gated": 0.8995,
+    "new_severe_wording": 0.0552,
+    "groups": {
+     "Any type: harm to others": 0.0075,
+     "Suicidal risk: more suicide wording": 0.0485,
+     "Suicidal risk: feeling a burden": 0.021,
+     "Depression: cannot function": 0.0078,
+     "Depression: hopeless or worthless": 0.0226,
+     "Anxiety: panic that does not stop": 0.0016,
+     "Anxiety: cannot leave the house": 0.0024,
+     "Stress: cannot cope": 0.0135,
+     "Substance use: losing control of use": 0.014,
+     "Psychosis: hallucinations or paranoia": 0.0067,
+     "Bipolar: mania signs": 0.0032,
+     "PTSD: reliving the trauma": 0.0113,
+     "PTSD: abuse or assault": 0.0148
+    }
+   },
+   "Non-suicidal": {
+    "n": 3844,
+    "current_rule": 0.1636,
+    "new_wording_alone": 0.1077,
+    "current_plus_new": 0.2495,
+    "added_by_new": 0.0858,
+    "current_plus_gated": 0.2255,
+    "new_severe_wording": 0.0047,
+    "groups": {
+     "Any type: harm to others": 0.0016,
+     "Suicidal risk: more suicide wording": 0.0031,
+     "Suicidal risk: feeling a burden": 0.0029,
+     "Depression: cannot function": 0.0081,
+     "Depression: hopeless or worthless": 0.0094,
+     "Anxiety: panic that does not stop": 0.0018,
+     "Anxiety: cannot leave the house": 0.0008,
+     "Stress: cannot cope": 0.0065,
+     "Substance use: losing control of use": 0.0117,
+     "Psychosis: hallucinations or paranoia": 0.0086,
+     "Bipolar: mania signs": 0.045,
+     "PTSD: reliving the trauma": 0.0065,
+     "PTSD: abuse or assault": 0.0073
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,25 @@
+Keep rule, training script, data and after-keep checks fixed before training, 2026-12-13 00:40:55
+794b01f14af316c0efcee9df67f187422b62ab4bc1569595346055ecb28ef770 *webapp/backend/compare_run11_candidate.py
+0855875c11e689cebeab24db527322d29dd0891f42c79158940376451a8b2521 *webapp/backend/compare_run9_candidate.py
+b8fc219eb2c50887136e11d0c3e8201254f009345ab381d32bcc156fec799338 *webapp/backend/compare_candidate.py
+e78bdccb34f6c801828c4e2b5eaed1ec1efffcefcbfcbbaf4e72dc34e5338c1a *webapp/backend/train_profiling_model.py
+5e21849fd9e470870a65ba4380c720e529f2deb0b4a2a49fbdb5c22734fd0b9f *webapp/backend/risk_analyzer.py
+b0c79734ec72817d06a856ec6a0061a612a73f6a4082d5cc4ac49ef92761ca8e *webapp/backend/clinical_standards.py
+b589ac148c626def2a4a89010a4c367a912ac6b40bcaf4055cbb84adc7d93638 *webapp/backend/profiling_data.py
+323f9c85d81d76aeeff3ed064bc8d573a01e16442fc6a039fc4f54b04f2a1389 *webapp/backend/evaluate_profiler.py
+fa6e296bb9ffcf8a2d407077a0a9beeed551b55d458aac0cdff381bdf9db5198 *webapp/backend/validate_external.py
+02472dfdd35fdcf7f737dfef8cd9725c7309b8b934adc48acb74a9cafed5629b *webapp/backend/measure_profiler.py
+c32e908e609101e877eebdb652734791d3c14390250994634e8b87afce36873a *webapp/backend/script_options.py
+912701d8b2ea890e9e06cf868a2d51575e3b33f98c716986312705ad0fdba330 *webapp/backend/models/mindvision_profiler_v2_run11_sevonly/post_keep_logs/run_checks.sh
+af8cbfe6a535488f6fbb6061d4a504626718ed2c56c63649b0a89a2341dc1e63 *webapp/backend/models/mindvision_profiler_v2_run11_with_run6/ensemble.json
+d9897b5dd317ebe98544d344705d6a25a4684352d0b70025fe7d3d46e2fd8df4 *webapp/backend/models/mindvision_profiler_v2_run11_with_run6/suicide_review_cutoff.json
+e245d2e68112d9cdf80bcc8a1cf3e244e905ac76c40292cf33731277e1402058 *dataset/processed_profiler_v2_sev/train.csv
+9a6130c07c774ed68fed7662875661ae4d43c6f0b117a81c81163e7b961917e6 *dataset/processed_profiler_v2_sev/val.csv
+1172e1544ff758686d2f67c59564770ad72466c8af2107029705d8ec28761734 *dataset/processed_profiler_v2_sev/test.csv
+6f8f9f14c5cf80f483011227d9b2c3616a128f40fc2d6916814a651e48a0a723 *dataset/processed_profiler_v2_sev/summary.json
+31bb615d6370e8cd4917c6a7f892d16cb7b473fd46e0176df5a3d529e79339f1 *dataset/processed_profiler_v2_8issues/val.csv
+1a0fe508076b441e86619da4ad0b88e2c9b3debfe9abd272bab88b8ab660a1b4 *dataset/processed_profiler_v2_8issues/test.csv
+f29c0bc686ea0b8198314b17f6f373c5d5500224c502075884ce859155807bfc *webapp/backend/models/mindvision_profiler_v2_run6_sev/validation_probabilities.npz
+807c32c1b50bbd96481d41ffe6715418e135bb93ff3502bab42ac02bcaf2cd42 *webapp/backend/models/mindvision_profiler_v2_run6_sev/heads.npz
+Training: --data dataset/processed_profiler_v2_sev --heads severity --severity-weights 0.5519,1.9289,0.6717,1.4033 (run 6's severity shares 38.83 / 6.85 / 35.06 / 19.25% on run 11's batches), max_len 128, 3 epochs, batch 16, lr 3e-5, loss_norm weights, seed 42.
+Dry run with run 6 standing in for run 11: differences 0; severity macro-F1 0.5271, accuracy 0.6442, head cases 0.6027 / 0.5508, cases on expert-Minimal posts 0.2526 (run 6's known figures); check 1 false as expected.

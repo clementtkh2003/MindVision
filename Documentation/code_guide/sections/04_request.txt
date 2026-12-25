@@ -1,0 +1,29 @@
+### Starting the server
+
+1. `python app.py` runs `app.py` from the first line to the last.
+2. Its first import is `common.py`. That file loads `crypto_service.py`, which finds the encryption key. In production the server stops here if there is no key.
+3. `common.py` then creates the only copy of the AI engine (`RiskAnalyzer.__init__`). Both models are loaded and tried on a short text. This takes about 10 seconds, which is why the server does not answer at once.
+4. `app.py` creates the web application, sets the rules for the session cookie, and registers the 11 route modules.
+5. `register_socketio_events` connects the live events for chat and video.
+6. The last lines start the alert worker in the background (`run_forever`) and begin listening on port 5000.
+
+### One request, from click to answer
+
+{{fig:request}}
+
+### The checks, and who passes them
+
+| Check | Used for | Who passes |
+|---|---|---|
+| `login_required` | Pages and addresses for everyone with an account | Any signed-in user whose account is active |
+| `roles_required` | Pages and addresses for certain roles | The roles named above the route |
+| `_is_own_client_record` | Submitting a journal or questionnaire | Only the client themselves |
+| `check_client_access` | Reading a client's record | The client, their counselor, and admins. On request also a counselor who is looking at a waiting case |
+| `check_assigned_counselor_access` | Progress notes, the safety plan, arranging a session | The client, admins, and a counselor who has an open case or an agreed coming session with the client |
+| `check_consultation_access` | Chat and video | The client and their counselor. Admins are refused |
+| `_get_authorized_triage` | Changing a case | The counselor who owns it, and admins. A closed case is refused for everyone |
+| `check_appointment_access` | Moving or cancelling a session | The client and counselor of that session, and admins |
+
+### The live connection
+
+Chat and video also use a connection that stays open (Socket.IO), so the server can speak first. The checks in the picture do not run there. Joining a chat, sending over the live connection and entering a video room therefore check the account and the access again themselves. The short set-up messages of a video call are accepted only from someone who is already in that room.

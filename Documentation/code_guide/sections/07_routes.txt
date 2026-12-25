@@ -1,0 +1,3 @@
+A *route* is an address the server answers. Pages use the addresses that start with `/api/` to load or save data without reloading. The method tells what kind of request it is: GET reads, POST changes something.
+
+"Who" is the sign-in rule written above the function. "Also checked" lists the access checks made inside it.

@@ -1,0 +1,7 @@
+{
+  "model": "MindVision profiling model: run 12 (type-only) + run 6 (severity)",
+  "version": "2.4",
+  "members": ["../mindvision_profiler_v2_run12_typeonly"],
+  "severity_member": "../mindvision_profiler_v2_run6_sev",
+  "note": "Type probabilities and the window count from run 12, a type-only model; severity from run 6. Used for run 12's checks after its keep rule (compare_run12_candidate.py); not deployed."
+}

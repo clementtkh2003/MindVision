@@ -1,0 +1,241 @@
+@file webapp/templates/client_dashboard.html
+@title Client dashboard
+@purpose The client's main page: check-ins, journal, sessions, their counselor and suggested reading. It is the largest page.
+@about
+**What is on it.** Three cards at the top (latest check-in, next session, your counselor), the journal form, the three questionnaires, suggested reading, consultations with "Book a session", and the form for rating a finished session. Dialogs open on top for the questionnaires, crisis support, finding a specialist, booking, rescheduling, changing counselor and the background questions.
+
+**What it never shows.** The client does not see a risk level or an AI result. They see their questionnaire results as official bands in plain words, for example "Mild".
+
+**Nothing is pre-selected in a questionnaire.** Every question must be answered. Otherwise a skipped question about self-harm would count as "not at all".
+@group Check-ins and journal
+@fn renderQuestions
+Builds the questions of a questionnaire, with no answer selected.
+@fn collectAnswers
+Reads the answers. If any is missing it marks the question, scrolls to it and stops the submit.
+@calls submitQuestionnaire submit_phq9 submit_gad7 submit_dass21
+@fn submitQuestionnaire
+Sends the answers of the PHQ-9, GAD-7 or DASS-21 and shows the reply.
+@fn showCrisisSupport
+Opens the dialog with the Malaysian helplines, and says whether a counselor could be alerted.
+@fn openPHQ9Modal
+Opens the PHQ-9 (depression) questionnaire.
+@fn openGAD7Modal
+Opens the GAD-7 (anxiety) questionnaire.
+@fn openDASS21Modal
+Opens the DASS-21 (depression, anxiety and stress) questionnaire.
+@fn checkDraft
+Looks for a saved draft and shows the "Resume draft" button if there is one.
+@fn saveDraft
+Saves an unfinished journal entry on the server.
+@fn resumeDraft
+Puts the draft back in the box, after asking if other text would be lost.
+@group The live cards
+@fn refreshDashboard
+Updates the three cards without a reload, after every action and every 30 seconds. If the client gained or lost a counselor it reloads the page once, but never while they are typing or have a dialog open.
+@fn anyModalOpen
+Tells whether a dialog is open.
+@group Finding and booking a counselor
+@fn openAIMatchModal
+"Find a specialist": loads the counselors ranked by the points score and shows each score with its reasons.
+@fn markMatchAvailability
+Marks each counselor as free, booked, away or not working at the chosen time, and blocks the button when they are not free.
+@fn markMatchAvailability.toMin
+Turns a time such as 14:30 into minutes, for comparing.
+@fn requestMatch
+Sends a session request from "Find a specialist".
+@fn openBookSession
+"Book a session": opens the booking dialog for the client's own counselor, or "Find a specialist" if they have none.
+@fn sendSessionRequest
+Sends the date, time and meeting type to the server. If the server refuses, the reason stays in the dialog so another time can be tried.
+@fn sendSessionRequest.showError
+Shows the reason in the dialog.
+@fn submitBookSession
+Sends the booking, and reloads the free times if someone else took the slot meanwhile.
+@fn fetchBusy
+Asks the server which times of a day are taken. The answer holds times only, never names.
+@fn loadBookSlots
+Loads the start times for the chosen day.
+@fn drawSlots
+Draws the start-time buttons. Taken times are crossed out with the reason. Used for booking and for rescheduling.
+@fn closedText
+The sentence for a day on which the counselor does not work or is on leave.
+@fn markSlot
+Highlights the chosen start time.
+@fn pickBookSlot
+Remembers the chosen start time and turns on the request button.
+@fn localDateStr
+Writes a date as year-month-day in local time.
+@group The client's sessions
+@fn loadAppointments
+Lists the sessions: open ones first, past ones folded away.
+@fn loadAppointments.isOpen
+Decides whether a session is still open.
+@fn loadAppointments.card
+Draws one session with the buttons that apply to it.
+@fn meetBadge
+A small label: video call, chat or in person.
+@fn joinButton
+The button that opens the call or chat. It works from 10 minutes before the start until the end.
+@fn joinHint
+Says from when the client can join.
+@fn respondApp
+Accepts or declines an invitation from the counselor.
+@fn cancelApp
+Cancels a session after asking.
+@fn openReschedule
+Opens the dialog for asking for another time.
+@fn loadReschedSlots
+Loads the free times. The session's own time does not count as taken.
+@fn pickReschedSlot
+Remembers the chosen new time.
+@fn submitReschedule
+Sends the new time. The counselor has to accept it.
+@group Counselor, feedback and background
+@fn openChangeCounselor
+Opens the dialog for changing counselor.
+@fn submitChangeCounselor
+Sends the change with an optional reason, then reloads the page.
+@fn openEditFeedback
+Opens an earlier rating so it can be changed.
+@fn pickEditFace
+Chooses one of the five faces in that dialog.
+@fn saveEditFeedback
+Saves the changed rating.
+@fn loadRecommended
+Shows suggested articles, based on the client's latest results.
+@fn openDemographicModal
+Opens the background questions (age group, gender, employment).
+@fn skipDashboardDemographics
+Saves "Prefer not to say" for all three.
+
+@file webapp/templates/client_chat.html
+@title Messages (client)
+@purpose The client's conversation with their counselor, with a button to start a video call.
+@about
+Without a counselor, the page only explains that messages open once a counselor accepts the case. New messages are announced over the live connection. The page also checks every 10 seconds, in case that connection drops.
+@fn fetchMessages
+Loads the conversation and redraws it only when something changed, so reading is not interrupted.
+@fn sendMessage
+Sends a message. A message that could not be sent stays in the box.
+@fn retractMsg
+Retracts one of the client's own messages.
+
+@file webapp/templates/my_safety_plan.html
+@title My safety plan
+@purpose The client reads or prints the plan they wrote together with their counselor.
+@about
+The server fills in the whole page, so it has no script of its own. If there is no plan yet, or an old one can no longer be decrypted, the page says so in plain words.
+
+@file webapp/templates/my_journal.html
+@title My journal
+@purpose The client reads back their own journal entries, month by month.
+@about
+The server sends only the client's own words and dates to this page. The AI result is not sent at all. Entries cannot be changed.
+@fn loadEntries
+Loads all entries.
+@fn visibleEntries
+The entries of the chosen month.
+@fn renderMonths
+Draws the month buttons.
+@fn renderList
+Draws the list on the left.
+@fn renderReader
+Shows the chosen entry in full.
+@fn pickMonth
+Changes the month.
+@fn pickEntry
+Opens an entry.
+@fn parseDate
+Reads a date sent by the server.
+@fn monthKey
+A sortable name for a month, for example 2026-12.
+@fn monthLabel
+The month as shown on a button, for example Dec 2026.
+@fn shortDay
+A short date for the list.
+@fn longDay
+A full date for the reader.
+
+@file webapp/templates/my_progress.html
+@title My progress
+@purpose The client's questionnaire results over time, and the goals and milestones their counselor wrote.
+@about
+Each questionnaire has its own chart, because each has its own scale. The coloured background shows the official bands. The DASS-21 charts appear only after the client has done it. The goals are placed in the page by the server; the charts are drawn in the browser with Chart.js.
+@fn loadChartData
+Loads the scores and draws the charts.
+@fn renderMeasure
+Draws one chart and one sentence comparing the latest score with the first.
+@fn cssVar
+Reads a colour from the shared style file.
+@fn shortDate
+A short date for the chart.
+
+@file webapp/templates/profile.html
+@title Profile
+@purpose Account details for all three roles, with "Edit profile" and "Change password".
+@about
+A client also sees their emergency contact and counselor. A counselor also sees specialisation, qualification and bio. Both forms are sent from the page script (`/api/profile/edit` and `/api/user/change_password`).
+@fn openPasswordModal
+Opens the change-password dialog.
+
+@file webapp/templates/video_consult.html
+@title Video call room
+@purpose The page for a video call between a client and their counselor.
+@about
+The browser asks for the camera and microphone, then joins the room. When the second person joins, the two browsers exchange an *offer*, an *answer* and network addresses through the server, and then connect directly to each other. Sound and picture are encrypted by the browser and do not pass through the MindVision server.
+@group Joining and connecting
+@fn initLocalStream
+Asks for the camera and microphone. Without a camera it continues with sound only.
+@fn createPeerConnection
+Creates the direct connection to the other browser and shows its state.
+@fn makeOffer
+Starts the connection from this side.
+@fn flushCandidates
+Uses network addresses that arrived before the connection was ready.
+@fn resetPeer
+Closes the connection, for example when the other person leaves.
+@fn join
+Enters the room, also after the live connection comes back.
+@group Controls
+@fn toggleAudio
+Mutes and unmutes the microphone.
+@fn toggleVideo
+Turns the camera off and on.
+@fn endCall
+Ends the call, switches off the camera and goes back.
+@fn startTimer
+Starts the call clock.
+@fn stopTimer
+Stops the call clock.
+@fn setStatus
+Shows a line under the buttons, such as "Calling…".
+@fn setWaiting
+Shows a message in the middle while waiting.
+
+@file webapp/templates/library.html
+@title Resource library
+@purpose Self-help articles, e-books, research papers and worksheets. Everyone can read; counselors and admins can add, change and delete.
+@about
+The server places the full list in the page. Searching and filtering happen in the browser, so they need no further requests.
+@group Reading and filtering
+@fn openViewResource
+Opens one item with its text and a link to the original. Only `http` and `https` links are shown.
+@fn filterCategory
+Filters by topic.
+@fn filterType
+Filters by format.
+@fn handleSearch
+Filters while the user types.
+@fn applyFilters
+Shows only the cards that match the topic, the format and the search text.
+@fn resetFilters
+Clears all filters.
+@group Managing items
+@fn openAddResourceModal
+Opens the form for a new item.
+@fn openEditResource
+Opens the form filled with an existing item.
+@fn deleteResource
+Deletes an item after asking.
+@fn closeModal
+Closes a dialog.

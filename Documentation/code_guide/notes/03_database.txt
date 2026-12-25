@@ -1,0 +1,50 @@
+@file webapp/schema.sql
+@purpose The design of the database: every table, column and link. It is the one place that defines them.
+@about
+`init_db.py` and `migrate_db.py` both run this file. Table columns carry the table's prefix (`user_`, `appoint_`, `triage_`), so a column name in a query tells you which table it comes from.
+
+The indexes at the end only make common searches faster. They do not change what is stored.
+
+@file webapp/init_db.py
+@purpose Creates the database from nothing and fills it with demo accounts and the self-help library. **It empties every table first.**
+@about
+Run it only for a new or throwaway database. It creates the tables from `schema.sql`, empties them, then adds one admin, one counselor and one client (passwords hashed), a demo appointment, note and chat, 12 library links, and one accepted case so the demo client and counselor are already linked.
+
+No assessments, AI results or health readings are added, so every number on the pages comes from real use.
+@group Contents
+@const LIBRARY_RESOURCES
+The 12 self-help books, guides, articles and papers in the library, each checked against its web page.
+@const LIBRARY_URL_FIXES
+Old library links and the correct ones that replace them.
+@fn init_db
+Does all of the above in one run and saves at the end.
+
+@file webapp/migrate_db.py
+@purpose Brings an existing database up to the newest design **without** touching its data. Safe to run again.
+@about
+Use this one, not `init_db.py`, when the code has changed and the database already holds records. Make a backup first.
+@group Functions
+@const NEW_COLUMNS
+Columns added to tables after their first version. New tables come from `schema.sql` by themselves; new columns have to be listed here.
+@fn schema_statements
+Cuts `schema.sql` into single statements, because the database driver runs one at a time.
+@fn _scalar
+Returns the single value of a one-value query.
+@fn _table_exists
+Checks whether a table is already there.
+@fn ensure_schema
+Creates missing tables and indexes, adds missing columns, and returns a list of what it changed. An index that is already there is skipped.
+@fn backfill_triage_history
+Copies Phase 2 validations made before the history table existed into it, once.
+
+@file webapp/backfill_profiles.py
+@purpose Runs the AI again over journals that were written before the current model, so counselors see the type bars for them too.
+@about
+It only fills the profile columns. The level saved at the time, the client's risk level and every triage case stay as they were, and each profile it writes is marked `reanalysed`.
+
+Without `--apply` it only shows what it would do. `--redo` replaces profiles that this script made earlier, never one made when the client submitted the journal.
+@group Functions
+@fn _made_by_backfill
+True if a stored profile was written by this script.
+@fn backfill
+Finds the journals, decrypts each one, runs the AI and saves the new profile. Journals that can no longer be decrypted are skipped.

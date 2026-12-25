@@ -32,7 +32,7 @@
             <div class="section-title-bar">
                 <div>
                     <h3 style="margin-bottom: 2px;"><i class="ti ti-terminal-2" aria-hidden="true" style="color: var(--primary);"></i> Activity logs</h3>
-                    <p style="color: var(--text-muted); font-size: 0.85rem; margin: 0;">Audit trail, AI inference timings and security events.</p>
+                    <p style="color: var(--text-muted); font-size: 0.85rem; margin: 0;">Recent sign-ups, check-ins, triage cases and administrator actions.</p>
                 </div>
                 <div style="display: flex; gap: 0.5rem;">
                     <button class="btn btn-secondary btn-sm" onclick="purgeLogs()" style="color: var(--danger);"><i class="ti ti-trash" aria-hidden="true"></i>Purge old health logs</button>
@@ -57,11 +57,12 @@
                 <button class="btn btn-sm" onclick="openAddCounselor()"><i class="ti ti-user-plus" aria-hidden="true"></i>Add counselor</button>
             </div>
 
-            <!-- Role Filter Tabs -->
+            <!-- Role filter tabs -->
             <div class="tab-group" id="userTabs">
-                <button class="tab-btn active" onclick="filterUsers('all', this)">All (<span id="countAll">0</span>)</button>
-                <button class="tab-btn" onclick="filterUsers('Client', this)">Clients (<span id="countClients">0</span>)</button>
-                <button class="tab-btn" onclick="filterUsers('Counselor', this)">Counselors (<span id="countCounselors">0</span>)</button>
+                <button class="tab-btn active" onclick="filterUsers('all', this)"><span>All (<span id="countAll">0</span>)</span></button>
+                <button class="tab-btn" onclick="filterUsers('Client', this)"><span>Clients (<span id="countClients">0</span>)</span></button>
+                <button class="tab-btn" onclick="filterUsers('Counselor', this)"><span>Counselors (<span id="countCounselors">0</span>)</span></button>
+                <button class="tab-btn" onclick="filterUsers('Admin', this)"><span>Admins (<span id="countAdmins">0</span>)</span></button>
             </div>
 
             <div class="table-wrap">
@@ -69,7 +70,6 @@
                     <thead>
                         <tr>
                             <th>Name</th>
-                            <th>Email</th>
                             <th>Role</th>
                             <th>Status</th>
                             <th>Details</th>
@@ -77,7 +77,7 @@
                         </tr>
                     </thead>
                     <tbody id="userListBody">
-                        <tr><td colspan="6" class="empty-state">Loading users…</td></tr>
+                        <tr><td colspan="5" class="empty-state">Loading users…</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -161,6 +161,7 @@
 <script>
         let allUsersData = [];
         let isLogsExpanded = false;
+        let currentRoleFilter = 'all';
 
         // ---- Add counselor ----
         function openAddCounselor() {
@@ -292,18 +293,20 @@
                 document.getElementById('countAll').textContent = totalUsers;
                 document.getElementById('countClients').textContent = clients.length;
                 document.getElementById('countCounselors').textContent = counselors.length;
+                document.getElementById('countAdmins').textContent = allUsersData.filter(u => u.role === 'Admin').length;
 
-                renderUserTable(allUsersData);
+                // Keep the chosen tab after a suspend or reactivate
+                renderUserTable(currentRoleFilter === 'all' ? allUsersData : allUsersData.filter(u => u.role === currentRoleFilter));
             } catch (e) {
                 console.error('Error fetching users:', e);
-                document.getElementById('userListBody').innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--danger); padding: 1.5rem;">Failed to load users.</td></tr>';
+                document.getElementById('userListBody').innerHTML = '<tr><td colspan="5" style="text-align: center; color: var(--danger); padding: 1.5rem;">Failed to load users.</td></tr>';
             }
         }
 
         function renderUserTable(users) {
             const tbody = document.getElementById('userListBody');
             if (!users || users.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 1.5rem; color: var(--text-muted);">No users found in this category.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 1.5rem; color: var(--text-muted);">No users found in this category.</td></tr>';
                 return;
             }
 
@@ -320,11 +323,9 @@
                 } else if (user.role === 'Counselor') {
                     const spec = user.specialization || 'General Counseling';
                     const avail = user.availability || 'Available';
-                    detailsCol = `<span style="font-size: 0.85rem; color: var(--text-main); font-weight: 500;">${spec}</span> <span class="badge available" style="font-size: 0.75rem; margin-left: 0.4rem;">${avail}</span>`;
-                    actionCol = `<span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 500;">Active Clinician</span>`;
+                    detailsCol = `<span style="font-size: 0.85rem; color: var(--text-main); font-weight: 500;">${escapeHtml(spec)}</span>${user.status === 'Active' ? ` <span class="badge available" style="font-size: 0.75rem;">${escapeHtml(avail)}</span>` : ''}`;
                 } else {
                     detailsCol = `<span style="font-size: 0.85rem; color: var(--text-muted);">System Admin</span>`;
-                    actionCol = `<span style="font-size: 0.8rem; color: var(--text-muted);">Admin</span>`;
                 }
 
                 const statusBadge = user.status === 'Active' ? 'badge minimal' : 'badge severe';
@@ -333,21 +334,20 @@
                 let statusAction = '';
                 if (user.role !== 'Admin') {
                     if (user.status === 'Active') {
-                        statusAction = `<button class="btn btn-secondary btn-sm" style="color: var(--danger);" onclick="setUserStatus(${user.user_id}, 'Suspended')">Suspend</button>`;
+                        statusAction = `<button class="btn btn-secondary btn-sm" style="color: var(--danger);" onclick="setUserStatus(${user.user_id}, 'Suspended', '${user.role}')">Suspend</button>`;
                     } else {
-                        statusAction = `<button class="btn btn-secondary btn-sm" style="color: #047857;" onclick="setUserStatus(${user.user_id}, 'Active')">Reactivate</button>`;
+                        statusAction = `<button class="btn btn-secondary btn-sm" style="color: #047857;" onclick="setUserStatus(${user.user_id}, 'Active', '${user.role}')">Reactivate</button>`;
                     }
                 }
 
                 return `
                     <tr>
-                        <td style="font-weight: 600;">${escapeHtml(user.name)}</td>
-                        <td class="muted" style="font-size: 0.86rem;">${escapeHtml(user.email)}</td>
+                        <td><div style="font-weight: 600;">${escapeHtml(user.name)}</div><div class="muted" style="font-size: 0.8rem;">${escapeHtml(user.email)}</div></td>
                         <td><span class="${roleBadgeClass}">${user.role}</span></td>
                         <td><span class="${statusBadge}">${user.status || 'Active'}</span></td>
                         <td>${detailsCol}</td>
                         <td>
-                            <div style="display: flex; gap: 0.4rem; align-items: center;">
+                            <div style="display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center;">
                                 ${actionCol}
                                 ${statusAction}
                             </div>
@@ -357,23 +357,23 @@
             }).join('');
         }
 
-        async function setUserStatus(userId, status) {
-            if (!confirm(`Are you sure you want to set this user's account status to ${status}?`)) return;
-            const res = await fetch(`/api/admin/user/${userId}/status`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ status })
-            });
-            if (!res.ok) {
-                const data = await res.json().catch(() => ({}));
-                alert(data.message || 'Could not change this account status.');
+        async function setUserStatus(userId, status, role) {
+            const effect = status === 'Active' ? 'Reactivate this account? The user can sign in again.'
+                : role === 'Counselor' ? 'Suspend this counselor? They are signed out, their Phase 1 cases go back to the shared intake queue and their upcoming sessions are cancelled (the clients are notified). Reactivating the account does not bring these back.'
+                : 'Suspend this account? The user is signed out and cannot sign in until it is reactivated.';
+            if (!confirm(effect)) return;
+            const data = await postAction(`/api/admin/user/${userId}/status`, { status }, 'Could not change this account status.');
+            if (data && data.released && (data.released.cases || data.released.sessions)) {
+                alert(`Counselor suspended. Cases returned to the intake queue: ${data.released.cases}. Sessions cancelled: ${data.released.sessions}.`);
             }
             loadUsers();
+            loadSystemLogs();
         }
 
         function filterUsers(role, tabElement) {
             document.querySelectorAll('#userTabs .tab-btn').forEach(btn => btn.classList.remove('active'));
             tabElement.classList.add('active');
+            currentRoleFilter = role;
 
             if (role === 'all') {
                 renderUserTable(allUsersData);
@@ -424,7 +424,7 @@
 
         async function deleteFeedback(feedbackId) {
             if (!confirm('Are you sure you want to delete this feedback review?')) return;
-            await fetch(`/api/feedback/delete/${feedbackId}`, { method: 'POST' });
+            await postAction(`/api/feedback/delete/${feedbackId}`, undefined, 'The review could not be deleted.');
             loadFeedback();
         }
 

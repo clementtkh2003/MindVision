@@ -1,0 +1,184 @@
+# Table.column | what it holds. Shown in "The database". A column missing here is listed by build_guide.py.
+User.user_id|Number of the account
+User.user_full_name|Name shown in the system
+User.user_email|Address used to sign in. Each address can be used once
+User.user_password|Hash of the password, never the password itself
+User.user_phone_number|Phone number
+User.user_role|Client, Counselor or Admin
+User.user_account_status|Active, Suspended or Deactivated
+User.user_token_version|Goes up when the password changes, which signs out other devices
+User.user_email_verified|0 until the client enters the code sent by email
+User.user_last_login|Time of the last sign-in
+User.user_created_at|Time the account was created
+User.user_updated_at|Time of the last change
+Client.client_id|Number of the client, used in addresses such as `/client/5`
+Client.user_id|The account of this client
+Client.client_date_of_birth|Not used
+Client.client_gender|Background answer: gender
+Client.client_age_group|Background answer: age group
+Client.client_employment_status|Background answer: employment
+Client.client_demographics_completed|Whether the background questions were answered
+Client.client_mental_health_history|Not used
+Client.client_triage_notes|The latest triage notes (encrypted)
+Client.client_risk_level|The current level: Not Assessed, Minimal, Mild, Moderate or Severe
+Client.client_emergency_contact|Name and phone number of the emergency contact
+Counselor.counselor_id|Number of the counselor
+Counselor.user_id|The account of this counselor
+Counselor.counselor_qualification|Qualification
+Counselor.counselor_specialization|Subjects the counselor works on, used when suggesting a counselor
+Counselor.counselor_license_number|Licence number
+Counselor.counselor_years_experience|Years of experience, used when suggesting a counselor
+Counselor.counselor_availability_status|Only counselors marked Available are suggested to clients
+Counselor.counselor_bio|A short introduction
+Appointment.appoint_id|Number of the session
+Appointment.client_id|The client
+Appointment.counselor_id|The counselor
+Appointment.appoint_date|Day of the session
+Appointment.appoint_start_time|Start time
+Appointment.appoint_end_time|End time. When it is empty, 50 minutes are assumed
+Appointment.appoint_type|How it is held: Video call, Chat or In person
+Appointment.appoint_status|Pending Counselor, Pending Client, Scheduled, Confirmed, Completed, No-show, Cancelled or Expired
+Notification.notification_id|Number of the notification
+Notification.user_id|Who receives it
+Notification.appointment_id|The session it is about, if there is one
+Notification.notification_title|Title
+Notification.notification_message|Text
+Notification.notification_type|Alert, Reminder, Appointment, Triage, System, Consultation or Chat
+Notification.notification_read_status|Unread or Read
+Notification.notification_sent_at|Time it was created
+Chat.chat_id|Number of the message
+Chat.user_id|The client's account, even when the counselor wrote the message
+Chat.counselor_id|The counselor in this conversation
+Chat.chat_content|The message (encrypted)
+Chat.chat_type|Text, or Video call for a call both sides joined
+Chat.chat_status|Delivered, then Read once the other person opens the conversation
+Chat.chat_sent_at|Time it was sent
+Chat.chat_role|Who wrote it: Client or Counselor
+Chat.is_deleted|1 when the message was retracted. The row stays, but pages do not show it
+ClinicalProgress.cp_id|Number of the note
+ClinicalProgress.client_id|The client
+ClinicalProgress.counselor_id|The counselor who wrote it
+ClinicalProgress.cp_goal_parameter|The goal
+ClinicalProgress.cp_milestone|The milestone
+ClinicalProgress.cp_activity_notes|The notes (encrypted)
+ClinicalProgress.cp_time|Time it was written
+ClinicalAssessment.ca_id|Number of the journal or questionnaire
+ClinicalAssessment.client_id|The client
+ClinicalAssessment.ca_type|NLP_Journal, PHQ-9, GAD-7 or DASS-21
+ClinicalAssessment.ca_total_score|Total score. Empty for a journal
+ClinicalAssessment.ca_status|Completed or Draft
+ClinicalAssessment.ca_journal|The journal text (encrypted), or a saved draft
+ClinicalAssessment.ca_subscale_scores|DASS-21 only: the three part scores
+ClinicalAssessment.ca_submitted_at|Time it was submitted
+AIRiskProfile.risk_profile_id|Number of the result
+AIRiskProfile.client_id|The client
+AIRiskProfile.ca_id|The journal or questionnaire it belongs to
+AIRiskProfile.risk_sentiment_result|The level. For a journal it is empty unless the journal opened a case
+AIRiskProfile.risk_score|A questionnaire's score as a share of its highest score, from 0 to 1. Empty for a journal
+AIRiskProfile.demographic_context_applied|Whether the background answers were used for the severity reading
+AIRiskProfile.demographic_factor_notes|Which background answers were used, with their figures
+AIRiskProfile.risk_primary_condition|The most likely type of a journal, in readable form
+AIRiskProfile.risk_profile_detail|The whole profile (encrypted): probabilities, decision with its reason, and severity
+AIRiskProfile.risk_model_version|Version of the profile
+AIRiskProfile.risk_generated_at|Time it was made. Not read by the code
+AIRiskProfile.risk_updated_at|Time it was changed. Not read by the code
+TriageRecord.triage_id|Number of the case
+TriageRecord.client_id|The client
+TriageRecord.counselor_id|The counselor who owns the case. Empty in the shared queue
+TriageRecord.risk_profile_id|The result that opened the case
+TriageRecord.triage_phase|Phase 1: Pre-Vital, or Phase 2: Post-Vital
+TriageRecord.triage_pre_vital_priority|The automatic level from Phase 1. It is kept for comparison
+TriageRecord.triage_post_vital_priority|The level the counselor chose
+TriageRecord.triage_priority|The level that counts now
+TriageRecord.triage_notes|All notes of the case (encrypted)
+TriageRecord.triage_vital_notes|Observations from the consultation (encrypted)
+TriageRecord.triage_status|Pending, Pending Validation, Accepted, Validated, Archived or Transferred
+TriageRecord.triage_reviewed_at|Time of the last change by a person
+TriageRecord.triage_validated_at|Time of the Phase 2 validation
+TriageRecord.triage_validated_by|Account of the person who validated it
+TriageRecord.triage_confirmed_type|The type the counselor confirmed (encrypted)
+Feedback.feedback_id|Number of the rating
+Feedback.client_id|The client
+Feedback.appoint_id|The session that is rated
+Feedback.feedback_rating|1 to 5 stars
+Feedback.feedback_submitted_at|Time it was sent
+Feedback.feedback_comment|The comment
+Feedback.feedback_status|Always Submitted. Not read by the code
+ResourceLibrary.lib_id|Number of the item
+ResourceLibrary.user_id|The account that added it
+ResourceLibrary.lib_title|Title
+ResourceLibrary.lib_description|Description
+ResourceLibrary.lib_type|Kind of item, for example an e-book or an article
+ResourceLibrary.lib_category|Topic, for example anxiety
+ResourceLibrary.lib_created_time|Time it was added
+ResourceLibrary.lib_file_path|Link to the item
+ResourceLibrary.lib_image_url|Link to its picture
+SystemHealthLog.health_id|Number of the check
+SystemHealthLog.log_time|Time of the check
+SystemHealthLog.db_latency_ms|Time the database needed, in thousandths of a second
+SystemHealthLog.ai_latency_ms|Time the AI needed
+SystemHealthLog.api_latency_ms|Recent average time of a request
+SystemHealthLog.status_text|Operational or Degraded
+SystemIncident.incident_id|Number of the incident
+SystemIncident.incident_code|A readable code. Codes that start with AUDIT were written by the system
+SystemIncident.incident_time|Time it happened
+SystemIncident.duration_text|How long it lasted, as text
+SystemIncident.affected_service|The part of the system it concerns
+SystemIncident.error_title|Title
+SystemIncident.error_details|Details
+SystemIncident.root_cause|The cause
+SystemIncident.resolution|What was done about it
+SystemIncident.severity|Low, Medium, High or Critical
+SystemIncident.incident_status|Investigating, Mitigated, Monitoring or Resolved
+AuthCode.auth_code_id|Number of the code
+AuthCode.user_id|The account it belongs to
+AuthCode.code_purpose|verify_email or reset_password
+AuthCode.code_hash|Hash of the code, never the code itself
+AuthCode.code_expires_at|The code works until this time, 15 minutes after it was made
+AuthCode.code_attempts|How many wrong tries were made. Five end the code
+AuthCode.code_used_at|Time it was used. A code works once
+AuthCode.code_created_at|Time it was made
+TriageHistory.history_id|Number of the entry
+TriageHistory.client_id|The client
+TriageHistory.triage_id|The case
+TriageHistory.history_action|What happened, for example Phase 1 opened, Accepted, Phase 2 validated or Archived
+TriageHistory.history_actor_id|Who did it. Empty for an automatic entry
+TriageHistory.history_from_level|Level before
+TriageHistory.history_to_level|Level after
+TriageHistory.history_notes|Notes (encrypted)
+TriageHistory.history_vital_notes|Observations (encrypted)
+TriageHistory.history_confirmed_type|The type confirmed in Phase 2 (encrypted)
+TriageHistory.history_created_at|Time of the entry
+CounselorHours.counselor_id|The counselor
+CounselorHours.hours_weekday|0 for Monday to 6 for Sunday
+CounselorHours.hours_start|Work starts
+CounselorHours.hours_end|Work ends
+CounselorLeave.leave_id|Number of the entry
+CounselorLeave.counselor_id|The counselor
+CounselorLeave.leave_start_date|First day away
+CounselorLeave.leave_end_date|Last day away
+CounselorLeave.leave_note|The counselor's own note. Clients never see it
+CounselorLeave.leave_created_at|Time it was saved
+SafetyPlan.plan_id|Number of this version
+SafetyPlan.client_id|The client
+SafetyPlan.counselor_id|The counselor who saved this version
+SafetyPlan.plan_content|The six parts of the plan (encrypted)
+SafetyPlan.plan_created_at|Time it was saved
+RecordAccessLog.access_id|Number of the visit
+RecordAccessLog.client_id|The client whose record was opened
+RecordAccessLog.user_id|Who opened it
+RecordAccessLog.access_basis|Why it was allowed: assigned counselor, reviewing an intake or request, or administrator
+RecordAccessLog.access_first_at|Start of the visit
+RecordAccessLog.access_last_at|Last action in the visit. Actions within 30 minutes count as one visit
+EmailOutbox.mail_id|Number of the email
+EmailOutbox.user_id|Who receives it. The address is read when the email is sent
+EmailOutbox.mail_key|Stops the same alert or reminder from being sent twice
+EmailOutbox.mail_subject|Subject
+EmailOutbox.mail_body|Text
+EmailOutbox.mail_status|Pending, Sent, Failed or Skipped
+EmailOutbox.mail_attempts|How many times sending was tried
+EmailOutbox.mail_next_try_at|Time of the next try
+EmailOutbox.mail_expires_at|Not sent after this time, for example once the session has started
+EmailOutbox.mail_error|The last error
+EmailOutbox.mail_created_at|Time it was written
+EmailOutbox.mail_sent_at|Time it was sent

@@ -1,0 +1,64 @@
+@file webapp/modules/system_incident_module.py
+@module 11
+@title Dashboards, system health and incidents
+@purpose The three dashboard pages, the admin's log and health page, the record access log, and the list of service incidents.
+@about
+The file name is narrower than what is inside: the client, counselor and admin dashboards are also served from here.
+
+**Only real measurements are shown.** The health page tests the database, the AI model and the web server when it is opened. Anything the system does not measure is shown as "Not measured", never as an invented number.
+
+**Audit entries are protected.** Account changes are stored in the same table as incidents, with codes that start with `AUDIT-`. The incident list leaves them out, and they cannot be edited or deleted here.
+@group Dashboards
+@fn _client_dashboard_data
+Collects everything the client's dashboard cards show: next session, counselor, latest check-ins, and a session waiting for feedback.
+@fn client_dashboard
+The client's dashboard page.
+@fn client_dashboard_summary
+The same information as data, so the cards can refresh without reloading the page.
+@fn counselor_dashboard
+The counselor's dashboard page.
+@fn admin_dashboard
+The admin's dashboard page.
+@fn admin_uptime
+The system health page.
+@fn admin_reports
+The feedback reports page, for admins and counselors.
+@group Admin logs
+@const NOT_AUDIT_SQL
+The rule that separates real incidents from audit entries.
+@fn _mask_email
+Hides most of an email address before it appears in a log line.
+@fn admin_system_logs
+The activity list on the admin dashboard: server start, AI model, emails, new accounts, results and cases. It uses client numbers, not names.
+@fn admin_record_access
+The page that shows who opened which client's record.
+@const ACCESS_LOG_PAGE
+The page receives 100 visits at a time.
+@fn record_access_log
+The visits for that page, newest first. The admin can choose one client or one viewer. No route can change or delete these entries.
+@fn purge_system_logs
+Deletes health measurements older than 7 days. It does not touch the access log or the audit entries.
+@group System health
+@const _DURATION_RE
+The pattern that finds amounts of time in free text.
+@fn _duration_minutes
+Turns text such as "1 hour 20 min" into minutes, to work out the average repair time.
+@fn _fmt_ms
+Writes a time in milliseconds, or "Not measured".
+@fn admin_uptime_stats
+Everything on the health page: a live test, the stored tests of the last 30 days, today's chart and the incidents.
+@fn admin_probe_live
+Runs one live test and returns it. No page uses it now, because the health page already runs a live test each time it loads its figures.
+@group Service incidents
+@const VALID_SEVERITIES
+The severity choices for an incident.
+@const VALID_STATUSES
+The status choices for an incident.
+@fn get_system_incidents
+The incident list.
+@fn add_system_incident
+Records an incident.
+@fn edit_system_incident
+Changes an incident. An audit entry is refused.
+@fn delete_system_incident
+Deletes an incident. An audit entry is refused.

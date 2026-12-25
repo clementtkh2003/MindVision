@@ -7,7 +7,7 @@ from datetime import date, timedelta
 sys.stdout.reconfigure(encoding='utf-8')
 TEST_DB = 'mindvision_suspend_test'
 os.environ['DB_NAME'] = TEST_DB
-WEBAPP = r'D:\Project Development\MindVision\webapp'
+WEBAPP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, WEBAPP)
 os.chdir(WEBAPP)
 
@@ -104,7 +104,9 @@ try:
     rc.post(f'/api/assessments/{rid}', json={'journal': CRISIS})
     A.post(f'/api/accept_client/{rid}')
     tid = queue(A)[rid]['triage_id']
-    A.post(f'/api/triage/{tid}/validate_phase2', json={'validated_priority': 'Moderate', 'vital_notes': 'ok', 'clinical_notes': 'ok'})
+    A.post(f'/api/chat/{rid}', json={'message': 'Hello, I read your journal.'})
+    rc.post(f'/api/chat/{rid}', json={'message': 'Thank you.'})
+    A.post(f'/api/triage/{tid}/validate_phase2', json={'confirmed_type': 'Depression', 'validated_priority': 'Moderate', 'vital_notes': 'ok', 'clinical_notes': 'ok'})
     check('validated case stays in the queue', rid in queue(A))
     A.post(f'/api/triage/archive/{tid}')
     check('archived case leaves the queue', rid not in queue(A))

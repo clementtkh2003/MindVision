@@ -1,0 +1,6 @@
+{
+  "model": "MindVision profiling ensemble (run 6 + run 5)",
+  "version": "2.2",
+  "members": ["../mindvision_profiler_v2_run6_sev", "../mindvision_profiler_v2_run5_len256"],
+  "note": "Type probabilities: mean of the two members (run 6: 128-token windows, run 5: 256-token windows). Severity: run 6 alone. Not kept by compare_ensemble_candidate.py (check 6a); checked further at the user's request on 11 Dec 2026."
+}

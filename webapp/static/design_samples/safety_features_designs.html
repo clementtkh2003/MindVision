@@ -1,0 +1,1282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Client safety features - design samples - MindVision</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>/* the app's stylesheet when these samples were made (25 Dec 2026) */
+/* =========================================================================
+   MindVision UI — sidebar app shell, lavender and white theme
+   ========================================================================= */
+
+:root {
+  /* Brand colors (unchanged) */
+  --primary: #B19CD9;
+  --primary-hover: #9c82c2;
+  --secondary: #D3D3D3;
+  --danger: #ef4444;
+  --warning: #f59e0b;
+  --success: #10b981;
+
+  /* Severity levels (badges and progress-chart bands) */
+  --level-minimal-bg: #ecfdf5;  --level-minimal: #047857;
+  --level-mild-bg: #eff6ff;     --level-mild: #1d4ed8;
+  --level-moderate-bg: #fffbeb; --level-moderate: #b45309;
+  --level-severe-bg: #fef2f2;   --level-severe: #b91c1c;
+
+  /* Questionnaire lines on the counselor's score trend chart (one colour and point shape each) */
+  --chart-phq9: #8a6fbd;
+  --chart-gad7: #2a9d8f;
+  --chart-dass21: #c2410c;
+
+  /* Lavender and white surfaces */
+  --bg-color: #ffffff;
+  --surface: #ffffff;
+  --surface-hover: #f7f3fd;
+  --primary-soft: #f5f1fc;
+  --primary-tint: rgba(177, 156, 217, 0.16);
+  --primary-strong: #8a6fbd;
+  --border: #ebe4f7;
+  --border-strong: #d9cdef;
+
+  /* Text */
+  --text-main: #333333;
+  --text-muted: #666666;
+  --text-faint: #8a8a99;
+
+  /* Shape and depth */
+  --radius: 12px;
+  --radius-sm: 8px;
+  --shadow-sm: 0 1px 2px rgba(80, 56, 128, 0.06);
+  --shadow-md: 0 4px 16px rgba(80, 56, 128, 0.08);
+  --shadow-lg: 0 18px 48px rgba(60, 40, 100, 0.18);
+
+  --sidebar-w: 248px;
+  --topbar-h: 68px;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  background: var(--bg-color);
+  color: var(--text-main);
+  line-height: 1.55;
+  font-size: 15px;
+  min-height: 100vh;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  a, button, .btn, input, select, textarea, .nav-link, .card, .res-card, .rec-card {
+    transition: background-color .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease;
+  }
+}
+
+h1, h2, h3, h4 {
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  color: var(--text-main);
+  margin-bottom: 0.75rem;
+}
+h1 { font-size: 1.6rem; }
+h2 { font-size: 1.25rem; }
+h3 { font-size: 1.05rem; }
+h4 { font-size: 0.95rem; }
+
+a { color: var(--primary-strong); }
+img { max-width: 100%; }
+
+/* ============================ App shell ============================ */
+
+.app-shell { display: flex; min-height: 100vh; }
+
+.sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: var(--sidebar-w);
+  background: var(--primary);
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  padding: 20px 14px;
+  z-index: 200;
+  overflow-y: auto;
+}
+
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 10px 22px;
+  color: #ffffff;
+  text-decoration: none;
+}
+.sidebar-brand .logo {
+  width: 36px; height: 36px;
+  border-radius: 10px;
+  background: #ffffff;
+  color: var(--primary);
+  display: grid; place-items: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+.sidebar-brand .name { font-size: 1.15rem; font-weight: 750; letter-spacing: -0.01em; line-height: 1.1; }
+.sidebar-brand .role {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.9;
+}
+
+.nav-section {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.82);
+  padding: 14px 12px 6px;
+}
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  margin: 2px 0;
+  border-radius: 10px;
+  color: #ffffff;
+  text-decoration: none;
+  font-weight: 550;
+  font-size: 0.92rem;
+}
+.logout-form { margin: 0; }
+button.nav-link {
+  width: 100%;
+  background: none;
+  border: 0;
+  font-family: inherit;
+  text-align: left;
+  justify-content: flex-start;
+  cursor: pointer;
+}
+.nav-link i { font-size: 1.2rem; width: 20px; text-align: center; }
+.nav-link:hover { background: rgba(255, 255, 255, 0.18); }
+.nav-link.active {
+  background: #ffffff;
+  color: var(--primary-strong);
+  font-weight: 650;
+  box-shadow: var(--shadow-sm);
+}
+
+.sidebar-footer { margin-top: auto; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, 0.28); }
+
+.app-main {
+  flex: 1;
+  min-width: 0;
+  margin-left: var(--sidebar-w);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-color);
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  min-height: var(--topbar-h);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 32px;
+  background: #ffffff;
+  border-bottom: 1px solid var(--border);
+}
+.topbar-titles { flex: 1; min-width: 0; }
+.page-title { font-size: 1.2rem; font-weight: 700; margin: 0; }
+.page-subtitle { font-size: 0.82rem; color: var(--text-muted); margin: 0; }
+.topbar-actions { display: flex; align-items: center; gap: 10px; }
+
+.menu-toggle {
+  display: none;
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+  border: 1px solid var(--border);
+  width: 40px; height: 40px;
+  padding: 0;
+  border-radius: 10px;
+  font-size: 1.3rem;
+}
+.menu-toggle:hover { background: var(--primary-tint); }
+
+.user-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 12px 4px 4px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  border: 1px solid var(--border);
+  text-decoration: none;
+  color: var(--text-main);
+}
+.user-chip .avatar {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #ffffff;
+  display: grid; place-items: center;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+.user-chip .who { line-height: 1.15; }
+.user-chip .who b { display: block; font-size: 0.82rem; font-weight: 650; }
+.user-chip .who span { font-size: 0.7rem; color: var(--text-muted); text-transform: capitalize; }
+
+.page {
+  width: 100%;
+  max-width: 1320px;
+  padding: 28px 32px 48px;
+}
+
+.sidebar-backdrop { display: none; }
+
+@media (max-width: 960px) {
+  .sidebar { transform: translateX(-100%); box-shadow: var(--shadow-lg); }
+  .app-shell.nav-open .sidebar { transform: translateX(0); }
+  .app-shell.nav-open .sidebar-backdrop {
+    display: block; position: fixed; inset: 0; z-index: 150;
+    background: rgba(40, 24, 72, 0.35);
+  }
+  .app-main { margin-left: 0; }
+  .menu-toggle { display: inline-grid; place-items: center; }
+  .topbar { padding: 10px 16px; }
+  .page { padding: 20px 16px 40px; }
+  .user-chip .who { display: none; }
+  .user-chip { padding: 4px; }
+}
+
+/* Legacy container (still used inside some pages) */
+.container { width: 100%; max-width: 1200px; margin: 0 auto; padding: 0; }
+
+/* ============================ Public pages ============================ */
+
+.public-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 40px;
+  background: #ffffff;
+  border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; z-index: 100;
+}
+.public-nav .sidebar-brand { padding: 0; color: var(--text-main); }
+.public-nav .sidebar-brand .logo { background: var(--primary); color: #ffffff; }
+.public-nav-links { display: flex; align-items: center; gap: 10px; }
+.public-nav-links a:not(.btn) { color: var(--text-main); text-decoration: none; font-weight: 550; padding: 8px 12px; border-radius: 8px; }
+.public-nav-links a:not(.btn):hover { background: var(--primary-soft); color: var(--primary-strong); }
+@media (max-width: 640px) {
+  .public-nav { padding: 12px 16px; gap: 8px; }
+  .public-nav-links { gap: 6px; }
+  .public-nav-links a:not(.btn) { display: none; }
+  .public-nav .btn { padding: 7px 12px; font-size: 0.8rem; }
+}
+@media (max-width: 400px) { .public-nav .sidebar-brand .name { display: none; } }
+
+/* Legacy top navbar (kept so any page not yet migrated still renders) */
+.navbar { display: flex; justify-content: space-between; align-items: center; padding: 1rem 2rem; background: var(--primary); }
+.navbar .brand { font-size: 1.4rem; font-weight: 800; color: #fff; }
+.navbar-links { display: flex; gap: 1.25rem; align-items: center; }
+.navbar-links a { color: #fff; text-decoration: none; font-weight: 500; }
+
+/* ============================ Cards ============================ */
+
+.card, .glass {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+.card { padding: 22px 24px; }
+.card > h2:first-child, .card > h3:first-child { margin-top: 0; }
+
+.section-header, .section-title-bar, .header-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.section-header h2, .section-header h3, .section-title-bar h2, .section-title-bar h3, .header-bar h2 { margin-bottom: 0; }
+
+/* Summary tiles */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.kpi {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  box-shadow: var(--shadow-sm);
+}
+.kpi .kpi-icon {
+  width: 44px; height: 44px;
+  border-radius: 12px;
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+  display: grid; place-items: center;
+  font-size: 1.35rem;
+  flex-shrink: 0;
+}
+.kpi .kpi-label { font-size: 0.78rem; color: var(--text-muted); font-weight: 550; }
+.kpi .kpi-value { font-size: 1.35rem; font-weight: 700; line-height: 1.2; color: var(--text-main); }
+.kpi .kpi-value.checkin-value { font-size: 0.9rem; font-weight: 600; display: grid; gap: 4px; margin-top: 2px; }
+.checkin-line { display: grid; gap: 2px; font-size: 0.84rem; }
+.checkin-line + .checkin-line { margin-top: 4px; }
+.checkin-topic { font-size: 0.76rem; color: var(--text-muted); font-weight: 600; }
+.checkin-line .badge { text-transform: capitalize; font-size: 0.72rem; padding: 2px 8px; }
+.checkin-line .muted { font-weight: 500; font-size: 0.78rem; }
+.checkin-link { display: inline-block; margin-top: 6px; font-size: 0.8rem; font-weight: 600; color: var(--primary-strong); }
+
+/* Admin stat cards */
+.admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-top: 16px; }
+.stat-card { padding: 20px; text-align: left; border-radius: var(--radius); }
+.stat-value { font-size: 2rem; font-weight: 750; color: var(--primary-strong); margin-bottom: 2px; }
+.stat-label { color: var(--text-muted); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+
+/* ============================ Forms ============================ */
+
+input, textarea, select {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: #ffffff;
+  color: var(--text-main);
+  font: inherit;
+  font-size: 0.92rem;
+  margin-bottom: 1rem;
+}
+input:hover, textarea:hover, select:hover { border-color: var(--primary); }
+input:focus, textarea:focus, select:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-tint);
+}
+input[type="checkbox"], input[type="radio"] { width: auto; margin: 0; accent-color: var(--primary); }
+textarea { resize: vertical; }
+
+.form-group { margin-bottom: 16px; }
+.form-group label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--text-main);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+.form-control { margin-bottom: 0; }
+
+.error-message {
+  display: none;
+  color: #b91c1c;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font-size: 0.86rem;
+  margin-bottom: 16px;
+  text-align: left;
+}
+.success-message {
+  color: #047857;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font-size: 0.86rem;
+}
+
+/* ============================ Buttons ============================ */
+
+button, .btn, input[type="button"], input[type="submit"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 650;
+  line-height: 1.2;
+  cursor: pointer;
+  border: 1px solid transparent;
+  background: var(--primary);
+  color: #ffffff;
+  text-decoration: none;
+  white-space: nowrap;
+}
+button:hover, .btn:hover { background: var(--primary-hover); }
+/* The rule above sets display, which would otherwise show buttons marked hidden (form Enter-key helpers) */
+button[hidden], input[hidden] { display: none !important; }
+button:focus-visible, .btn:focus-visible, .nav-link:focus-visible, a:focus-visible {
+  outline: 3px solid var(--primary-tint);
+  outline-offset: 2px;
+}
+
+.btn-secondary {
+  background: #ffffff;
+  color: var(--primary-strong);
+  border: 1px solid var(--border-strong);
+}
+.btn-secondary:hover { background: var(--primary-soft); border-color: var(--primary); }
+
+.btn-danger, .btn[style*="background: var(--danger)"] { background: var(--danger); color: #ffffff; }
+.btn-danger:hover { background: #dc2626; }
+.btn-success, .btn[style*="background: var(--success)"] { background: var(--success); color: #ffffff; }
+.btn-sm { padding: 6px 12px; font-size: 0.8rem; }
+/* An action that is not available yet (e.g. Validate Phase 2 before a consultation) looks it; its title says why */
+button:disabled, .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ============================ Badges ============================ */
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 650;
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+  white-space: nowrap;
+}
+.badge.minimal, .badge.low { background: var(--level-minimal-bg); color: var(--level-minimal); }
+.badge.mild { background: var(--level-mild-bg); color: var(--level-mild); }
+.badge.moderate { background: var(--level-moderate-bg); color: var(--level-moderate); }
+.badge.severe { background: var(--level-severe-bg); color: var(--level-severe); }
+.badge.role-client { background: var(--primary-soft); color: var(--primary-strong); }
+.badge.role-counselor { background: #eff6ff; color: #1d4ed8; }
+.badge.role-admin { background: #f3f4f6; color: #374151; }
+.badge.available { background: #ecfdf5; color: #047857; }
+
+/* ============================ Tabs ============================ */
+
+.tab-group { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+.tab-btn, .category-tab-btn {
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid var(--border-strong);
+  color: var(--text-main);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.tab-btn:hover, .category-tab-btn:hover { background: var(--primary-soft); border-color: var(--primary); }
+.tab-btn.active, .category-tab-btn.active { background: var(--primary); border-color: var(--primary); color: #ffffff; }
+
+/* ============================ Tables ============================ */
+
+.table-wrap { width: 100%; overflow-x: auto; }
+.triage-table, .user-table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+.triage-table th, .triage-table td, .user-table th, .user-table td {
+  padding: 12px 14px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+.user-table th, .user-table td { padding-left: 10px; padding-right: 10px; }
+.triage-table th, .user-table th {
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.triage-table tr:hover td, .user-table tr:hover td { background: #fcfaff; }
+
+/* ============================ Notifications ============================ */
+
+.notif-container { position: relative; display: inline-block; }
+.notif-bell-btn {
+  position: relative;
+  width: 40px; height: 40px;
+  padding: 0;
+  border-radius: 10px;
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+  border: 1px solid var(--border);
+}
+.notif-bell-btn:hover { background: var(--primary-tint); }
+.notif-bell-btn i { font-size: 1.25rem; }
+.notif-badge {
+  position: absolute;
+  top: -5px; right: -5px;
+  min-width: 18px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: var(--danger);
+  color: #ffffff;
+  font-size: 0.66rem;
+  font-weight: 800;
+  border: 2px solid #ffffff;
+  display: none;
+}
+.notif-dropdown {
+  display: none;
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  width: min(360px, calc(100vw - 32px));
+  max-height: 440px;
+  overflow-y: auto;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  z-index: 9999;
+}
+.notif-dropdown.show { display: block; }
+.notif-header {
+  position: sticky; top: 0;
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 12px 16px;
+  background: #ffffff;
+  border-bottom: 1px solid var(--border);
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+.notif-header button { background: none; border: none; padding: 4px 6px; color: var(--primary-strong); font-size: 0.76rem; }
+.notif-header button:hover { background: var(--primary-soft); }
+.notif-item { padding: 12px 16px; border-bottom: 1px solid var(--border); font-size: 0.84rem; }
+.notif-item.unread { background: var(--primary-soft); box-shadow: inset 3px 0 0 var(--primary); }
+.notif-title { font-weight: 650; font-size: 0.86rem; margin-bottom: 2px; }
+.notif-time { font-size: 0.72rem; color: var(--text-faint); margin-top: 4px; }
+.notif-acts { float: right; display: inline-flex; gap: 8px; }
+.notif-acts button { background: none; border: none; padding: 0; color: var(--primary-strong); font-size: 0.72rem; }
+.notif-acts button:hover { text-decoration: underline; }
+.notif-empty { padding: 24px 16px; text-align: center; color: var(--text-muted); font-size: 0.85rem; }
+
+/* ============================ Logs (admin) ============================ */
+
+.logs-wrapper { background: #ffffff; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-top: 12px; }
+.logs-content {
+  font-family: 'JetBrains Mono', Consolas, 'Courier New', monospace;
+  font-size: 0.8rem;
+  max-height: 170px;
+  overflow-y: hidden;
+  padding: 10px 16px;
+  background: #fcfaff;
+}
+.logs-content.expanded { max-height: 520px; overflow-y: auto; }
+.log-row { display: flex; align-items: baseline; gap: 12px; padding: 6px 0; border-bottom: 1px dashed var(--border); line-height: 1.4; }
+.log-row:last-child { border-bottom: none; }
+.log-time { color: var(--text-faint); font-size: 0.74rem; white-space: nowrap; }
+.log-tag { font-weight: 700; padding: 1px 7px; border-radius: 6px; font-size: 0.7rem; text-transform: uppercase; }
+.log-tag.info { background: var(--primary-soft); color: var(--primary-strong); }
+.log-tag.warn, .log-tag.warning { background: #fffbeb; color: #b45309; }
+.log-tag.error { background: #fef2f2; color: #b91c1c; }
+.log-msg { color: #374151; flex-grow: 1; }
+.log-row.error .log-msg, .log-row.warn .log-msg, .log-row.warning .log-msg { color: #b91c1c; font-weight: 600; }
+
+/* ============================ Reports / feedback ============================ */
+
+.report-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; margin-top: 12px; }
+.report-card {
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 18px 20px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.stars { color: #f59e0b; font-size: 1.1rem; letter-spacing: 0.05em; }
+
+/* Client session feedback: mood faces and quick tags */
+.fb-faces { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 14px; }
+.fb-face {
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 2px 8px;
+  background: #ffffff;
+  color: var(--text-faint);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+.fb-face i { font-size: 1.75rem; transition: transform .15s ease; }
+.fb-face:hover { background: #ffffff; border-color: var(--primary); color: var(--primary-strong); }
+.fb-face:hover i { transform: scale(1.12); }
+.fb-face.sel, .fb-face.sel:hover { background: var(--primary); border-color: var(--primary); color: #ffffff; }
+.fb-more { display: none; }
+.fb-more.show { display: block; animation: fbFade .3s ease; }
+.fb-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.fb-chip {
+  padding: 6px 12px;
+  background: #ffffff;
+  color: var(--text-main);
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+.fb-chip:hover { background: #ffffff; border-color: var(--primary); }
+.fb-chip.sel, .fb-chip.sel:hover { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-strong); font-weight: 600; }
+.fb-chip.sel::before { content: "✓ "; }
+.fb-card textarea { min-height: 76px; margin-bottom: 12px; }
+.fb-thanks { display: none; text-align: center; padding: 8px 0; }
+.fb-thanks.show { display: block; animation: fbFade .3s ease; }
+.fb-thanks-icon {
+  width: 54px; height: 54px; margin: 0 auto 12px;
+  border-radius: 50%;
+  background: var(--primary); color: #ffffff;
+  display: grid; place-items: center;
+  font-size: 1.6rem;
+}
+@keyframes fbFade { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .fb-more.show, .fb-thanks.show { animation: none; } .fb-face i { transition: none; } }
+.feedback-empty { grid-column: 1 / -1; text-align: center; padding: 32px; color: var(--text-muted); }
+
+/* ============================ Chat ============================ */
+
+.chat-container {
+  display: flex;
+  flex-direction: column;
+  height: 62vh;
+  min-height: 380px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.chat-messages { flex: 1; padding: 20px; overflow-y: auto; background: #fcfaff; }
+.chat-message {
+  max-width: 72%;
+  padding: 10px 14px;
+  border-radius: 16px;
+  word-wrap: break-word;
+  margin-bottom: 12px;
+  clear: both;
+  font-size: 0.9rem;
+}
+.chat-message.client { float: right; background: var(--primary); color: #ffffff; border-bottom-right-radius: 4px; }
+.chat-message.counselor { float: left; background: #ffffff; color: var(--text-main); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+.msg-retract { background: none; border: none; padding: 0 2px; margin-left: 4px; color: inherit; opacity: 0.7; font-size: 0.75rem; }
+.msg-retract:hover { opacity: 1; background: none; }
+.chat-message .time { font-size: 0.7rem; opacity: 0.8; margin-top: 4px; text-align: right; }
+.chat-input { display: flex; gap: 10px; padding: 12px; background: #ffffff; border-top: 1px solid var(--border); }
+.chat-input input { flex: 1; margin: 0; border-radius: 999px; padding: 10px 16px; }
+.chat-input button { border-radius: 999px; padding: 10px 20px; }
+
+/* ============================ Page grids ============================ */
+
+.dashboard-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 24px; }
+.detail-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; margin-top: 24px; }
+.stack { display: flex; flex-direction: column; gap: 24px; }
+@media (max-width: 1100px) {
+  .dashboard-grid, .detail-grid { grid-template-columns: minmax(0, 1fr); }
+}
+.journal-box { min-height: 180px; }
+.chart-container { position: relative; height: 240px; width: 100%; margin-top: 12px; }
+
+/* My Progress: one card per questionnaire, each on its own scale */
+.checkin-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; margin-top: 16px; }
+.checkin-chart-card { border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; background: var(--surface); }
+.checkin-chart-card .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+.checkin-chart-card h3 { font-size: 1rem; display: flex; align-items: center; gap: 8px; margin-bottom: 2px; }
+.checkin-chart-card h3 i { color: var(--primary); }
+.checkin-chart-card .badge { text-transform: capitalize; }
+.checkin-chart-card .chart-container { height: 230px; }
+.checkin-change { margin-top: 10px; font-size: 0.9rem; color: var(--text-main); }
+.checkin-change strong.down { color: var(--level-minimal); }
+.checkin-change strong.up { color: var(--level-severe); }
+.checkin-empty { padding: 28px 8px; text-align: center; color: var(--text-muted); font-size: 0.88rem; }
+.checkin-chart-card [hidden], .journal-note[hidden] { display: none; }
+
+/* Find a specialist: preferred date and time */
+.form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+@media (max-width: 560px) { .form-grid-2 { grid-template-columns: 1fr; } }
+.match-when { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.match-when .form-group { margin-bottom: 12px; }
+@media (max-width: 480px) { .match-when { grid-template-columns: 1fr; } }
+.journal-note { margin-top: 16px; padding: 10px 14px; background: var(--primary-soft); border-radius: var(--radius-sm); font-size: 0.86rem; color: var(--text-muted); display: flex; gap: 8px; align-items: center; }
+
+/* ============================ Landing ============================ */
+
+.hero {
+  display: flex;
+  align-items: center;
+  gap: 56px;
+  padding: 72px 0 56px;
+}
+.hero-content { flex: 1; }
+.hero h1 { font-size: clamp(2.2rem, 4.5vw, 3.4rem); line-height: 1.12; margin-bottom: 20px; color: var(--text-main); }
+.hero h1 .accent { color: var(--primary); }
+.hero p { font-size: 1.1rem; color: var(--text-muted); max-width: 560px; margin-bottom: 32px; }
+.hero-image-container { flex: 1; display: flex; justify-content: center; }
+.hero-image { width: 100%; max-width: 500px; border-radius: 24px; box-shadow: var(--shadow-md); }
+.eyebrow {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 12px; margin-bottom: 18px;
+  border-radius: 999px;
+  background: var(--primary-soft); color: var(--primary-strong);
+  font-size: 0.78rem; font-weight: 650;
+}
+.features { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; padding: 24px 0 72px; }
+.feature-card { padding: 26px; }
+.feature-card .kpi-icon { margin-bottom: 14px; width: 44px; height: 44px; border-radius: 12px; background: var(--primary-soft); color: var(--primary-strong); display: grid; place-items: center; font-size: 1.35rem; }
+.feature-card h3 { color: var(--text-main); font-size: 1.1rem; margin-bottom: 8px; }
+.feature-card p { color: var(--text-muted); font-size: 0.92rem; }
+.public-container { width: 100%; max-width: 1180px; margin: 0 auto; padding: 0 40px; }
+@media (max-width: 860px) {
+  .hero { flex-direction: column; padding: 40px 0; gap: 32px; text-align: left; }
+  .public-container { padding: 0 16px; }
+}
+
+/* ============================ Auth ============================ */
+
+.login-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(100vh - 70px);
+  padding: 40px 16px;
+  background: linear-gradient(180deg, var(--primary-soft) 0%, #ffffff 70%);
+}
+.login-card { width: 100%; max-width: 440px; padding: 36px; }
+.login-card h2 { text-align: center; margin-bottom: 6px; font-size: 1.5rem; }
+.login-card .lead { text-align: center; color: var(--text-muted); font-size: 0.9rem; margin-bottom: 24px; }
+
+.role-selector { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+.role-card {
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  text-align: center;
+  cursor: pointer;
+  background: #ffffff;
+  font-weight: 600;
+}
+.role-card:hover { border-color: var(--primary); background: var(--primary-soft); }
+.role-card.active { border-color: var(--primary); background: var(--primary-soft); color: var(--primary-strong); box-shadow: 0 0 0 3px var(--primary-tint); }
+
+/* ============================ Profile ============================ */
+
+.profile-container { max-width: 760px; margin: 0; }
+.profile-header { display: flex; align-items: center; gap: 18px; text-align: left; margin-bottom: 24px; }
+.profile-header h2 { margin-bottom: 2px; }
+.profile-avatar {
+  width: 72px; height: 72px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #ffffff;
+  display: grid; place-items: center;
+  font-size: 1.8rem; font-weight: 700;
+  margin: 0;
+  flex-shrink: 0;
+}
+.profile-info { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; }
+.info-group label, .info-label { display: block; color: var(--text-muted); font-size: 0.78rem; font-weight: 600; margin-bottom: 2px; }
+.info-value, .info-val { font-size: 0.98rem; font-weight: 600; color: var(--text-main); }
+
+/* ============================ Modals ============================ */
+
+.modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(40, 24, 72, 0.4);
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.modal-content {
+  background: #ffffff;
+  padding: 26px 28px;
+  border-radius: 16px;
+  width: 100%;
+  max-width: 540px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: var(--shadow-lg);
+  border: 1px solid var(--border);
+}
+.modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+.modal-header h3 { margin: 0; font-size: 1.1rem; }
+.close-btn {
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+  border: none;
+  width: 34px; height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 1.2rem;
+}
+.close-btn:hover { background: var(--primary-tint); }
+
+/* ============================ Questionnaires ============================ */
+
+.question-item { margin-bottom: 14px; padding: 14px 16px; background: var(--primary-soft); border-radius: var(--radius-sm); border: 1px solid var(--border); }
+.question-item.unanswered { border-color: var(--danger); box-shadow: 0 0 0 1px var(--danger); }
+.question-title { font-weight: 600; font-size: 0.9rem; margin-bottom: 10px; }
+.options-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.option-label {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 10px;
+  background: #ffffff;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+.option-label:hover { border-color: var(--primary); }
+.option-label:has(input:checked) { border-color: var(--primary); background: var(--primary-tint); }
+
+/* ============================ Lists ============================ */
+
+.list-item {
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+.list-item:last-child { margin-bottom: 0; }
+.list-item-meta { font-size: 0.82rem; color: var(--text-muted); margin-top: 4px; }
+
+.rec-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  margin-bottom: 10px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.rec-card:hover { border-color: var(--primary); background: var(--primary-soft); }
+.rec-img { width: 60px; height: 60px; border-radius: 8px; object-fit: cover; flex-shrink: 0; }
+
+.timeline { list-style: none; position: relative; padding-left: 26px; }
+.timeline::before { content: ""; position: absolute; left: 8px; top: 6px; bottom: 6px; width: 2px; background: var(--border-strong); }
+.timeline-item { position: relative; padding: 14px 16px; margin-bottom: 14px; background: #ffffff; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.timeline-item::before {
+  content: ""; position: absolute; left: -24px; top: 18px;
+  width: 12px; height: 12px; border-radius: 50%;
+  background: #ffffff; border: 3px solid var(--primary);
+}
+.timeline-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.timeline-title { font-weight: 650; margin-bottom: 4px; }
+
+/* ============================ Misc ============================ */
+
+@media (max-width: 640px) {
+  .hide-sm { display: none; }
+  .page-title { font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .page-subtitle { display: none; }
+  .topbar { gap: 10px; }
+  .topbar-actions { gap: 6px; }
+}
+.avatar-sm {
+  width: 34px; height: 34px; flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+  border: 1px solid var(--border-strong);
+  display: inline-grid; place-items: center;
+  font-size: 0.76rem; font-weight: 700;
+}
+.clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+.mb-2 { margin-bottom: 0.5rem; }
+.muted { color: var(--text-muted); }
+.empty-state { text-align: center; padding: 28px 16px; color: var(--text-muted); font-size: 0.9rem; }
+.animate-fade-in { animation: none; }
+
+/* FullCalendar adjustments */
+.fc .fc-button-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+.fc .fc-button-primary:hover, .fc .fc-button-primary:not(:disabled).fc-button-active { background: var(--primary-hover); border-color: var(--primary-hover); }
+.fc .fc-toolbar-title { font-size: 1.1rem !important; font-weight: 700; }
+.fc-prev-button, .fc-next-button { display: inline-flex !important; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0 !important; }
+.fc-icon-chevron-left::before { content: "‹" !important; font-family: system-ui, sans-serif !important; font-size: 1.5rem; font-weight: 700; line-height: 1; }
+.fc-icon-chevron-right::before { content: "›" !important; font-family: system-ui, sans-serif !important; font-size: 1.5rem; font-weight: 700; line-height: 1; }
+
+/* ---- Journal type profile (counselor client record, design A) ---- */
+.profile-block { margin-top: 10px; padding-top: 12px; border-top: 1px dashed var(--border-strong); }
+.profile-block h4 { font-size: 0.9rem; margin: 4px 0 6px; display: flex; align-items: center; gap: 6px; }
+.profile-block h4 i { color: var(--primary); }
+.profile-chart { position: relative; height: 320px; margin-bottom: 14px; }
+.profile-hint { font-size: 0.74rem; color: var(--text-faint); font-weight: 500; margin-left: 4px; }
+/* Level guide (design B): the four levels of the issue under the mouse, side by side */
+.profile-chart-wrap { position: relative; }
+.level-pop { position: absolute; z-index: 30; width: 760px; max-width: 100%; background: var(--surface); border: 1px solid var(--border-strong);
+             border-radius: var(--radius); box-shadow: var(--shadow-lg); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .12s ease; }
+.level-pop.show { opacity: 1; visibility: visible; }
+.level-pop.pinned { pointer-events: auto; }
+.level-pop-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px 8px; border-bottom: 1px solid var(--border); font-size: 0.82rem; }
+.level-pop-head b { font-size: 0.95rem; }
+.level-pop-std { display: block; font-size: 0.72rem; color: var(--text-faint); margin-top: 1px; }
+.level-pop-faint { font-size: 0.7rem; color: var(--text-faint); }
+.level-pop-plain { padding: 12px 14px; font-size: 0.8rem; color: var(--text-muted); }
+.level-grid { display: grid; grid-template-columns: 92px repeat(4, minmax(120px, 1fr)); font-size: 0.74rem; overflow-x: auto; }
+.level-grid > div { padding: 7px 8px; border-bottom: 1px solid var(--border); line-height: 1.4; }
+.level-grid .rh { color: var(--text-faint); font-weight: 600; font-size: 0.66rem; text-transform: uppercase; letter-spacing: .03em; }
+.level-grid .q-chip { font-size: 0.7rem; margin: 3px 4px 0 0; padding: 1px 7px; }
+.level-signs { padding: 8px 14px 4px; font-size: 0.72rem; color: var(--text-muted); line-height: 1.5; }
+.level-signs b { color: var(--text-main); font-weight: 600; }
+.level-pop-foot { padding: 7px 14px 10px; border-top: 1px solid var(--border); font-size: 0.7rem; color: var(--text-faint); line-height: 1.45; }
+.q-chip { display: inline-flex; gap: 6px; align-items: center; background: var(--surface-hover); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 3px 9px; font-size: 0.78rem; margin: 6px 6px 0 0; }
+.profile-note { font-size: 0.78rem; color: var(--text-faint); margin-top: 10px; }
+/* Depression severity strip on a journal's type chart (design A, 19 Dec 2026; run 6, display only) */
+.sev-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; background: var(--primary-soft); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 14px; margin-bottom: 12px; }
+.sev-what { font-size: 0.84rem; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+.sev-what i { color: var(--primary-strong); }
+.sev-what .profile-hint { margin-left: 0; }
+.sev-scale { flex: 1; min-width: 240px; }
+.sev-bar { display: flex; height: 12px; border-radius: 999px; overflow: hidden; background: var(--border); }
+.sev-seg { display: block; height: 100%; opacity: 0.45; }
+.sev-seg.top { opacity: 1; }
+.sev-seg.minimal { background: var(--level-minimal); } .sev-seg.mild { background: var(--level-mild); }
+.sev-seg.moderate { background: var(--level-moderate); } .sev-seg.severe { background: var(--level-severe); }
+.sev-keys { display: flex; justify-content: space-between; gap: 6px; font-size: 0.7rem; color: var(--text-muted); margin-top: 4px; }
+.sev-keys .top { font-weight: 650; color: var(--text-main); }
+.sev-note { flex-basis: 100%; font-size: 0.72rem; color: var(--text-faint); }
+/* Booking start times (design B of booking_busy_times_designs.html): taken ones struck out */
+.slot-label { display: block; font-size: 0.85rem; font-weight: 600; color: var(--text-main); margin-bottom: 6px; }
+.slot-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.slot { gap: 0; background: var(--surface); color: var(--text-main); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); padding: 7px 4px; font-size: 0.8rem; font-weight: 550; line-height: 1.2; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.slot:hover:not([disabled]) { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-strong); }
+.slot.on, .slot.on:hover { background: var(--primary-strong); border-color: var(--primary-strong); color: #fff; }
+.slot.taken { background: repeating-linear-gradient(135deg, var(--surface-hover) 0 6px, var(--surface) 6px 12px); color: var(--text-faint); border-style: dashed; cursor: not-allowed; opacity: 1; }
+.slot.taken small { font-size: 0.62rem; font-weight: 500; }
+@media (max-width: 420px) { .slot-grid { grid-template-columns: repeat(3, 1fr); } }
+
+/* Two readings (since 20 Dec 2026): from the text, and with the client's background answers */
+.sev-row { flex-basis: 100%; display: grid; grid-template-columns: 130px 1fr; gap: 4px 12px; align-items: center; }
+.sev-row-k { font-size: 0.76rem; font-weight: 600; color: var(--text-muted); }
+.sev-bg { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 0.74rem; color: var(--text-muted); }
+.sev-chip { display: inline-flex; gap: 4px; align-items: center; background: var(--surface); border: 1px solid var(--border-strong); border-radius: 999px; padding: 1px 9px; color: var(--text-main); }
+.sev-chip b { font-weight: 650; color: var(--primary-strong); }
+.sev-or { font-weight: 600; color: var(--text-main); }
+@media (max-width: 640px) { .sev-row { grid-template-columns: 1fr; } }
+.profile-triage { display: flex; gap: 8px; align-items: flex-start; background: var(--level-severe-bg); color: var(--level-severe); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 12px; font-size: 0.84rem; margin-bottom: 10px; }
+
+/* My journal (client): list of entries on the left, the chosen entry on the right (design C, 20 Dec 2026) */
+.jr-months { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 16px; }
+.jr-split { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.jr-split[hidden], #jrEmpty[hidden] { display: none; }
+.jr-list { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 6px; max-height: 560px; overflow-y: auto; }
+.jr-item { display: block; width: 100%; text-align: left; background: none; border: none; border-radius: var(--radius-sm); padding: 10px 10px; cursor: pointer; font: inherit; color: var(--text-main); }
+.jr-item:hover { background: var(--primary-soft); }
+.jr-item.active { background: var(--primary-soft); box-shadow: inset 3px 0 0 var(--primary); }
+.jr-day { display: block; font-weight: 650; font-size: 0.82rem; }
+.jr-preview { display: block; color: var(--text-muted); font-size: 0.82rem; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jr-reader { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 20px 22px; min-height: 220px; }
+.jr-date { font-size: 0.82rem; color: var(--text-muted); display: flex; gap: 6px; align-items: center; }
+.jr-body { font-size: 0.96rem; line-height: 1.7; margin: 12px 0 18px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.jr-privacy { display: flex; gap: 8px; align-items: flex-start; background: var(--primary-soft); border-radius: var(--radius-sm); padding: 9px 12px; font-size: 0.8rem; color: var(--text-muted); line-height: 1.45; }
+.jr-privacy i { color: var(--primary-strong); margin-top: 2px; }
+@media (max-width: 760px) {
+  .jr-split { grid-template-columns: minmax(0, 1fr); }
+  .jr-list { max-height: 300px; }
+}
+
+/* How a session is held (Video call / Chat / In person) and the join button (design C, 20 Dec 2026) */
+.meet-choice { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; border: none; padding: 0; margin: 0; }
+.meet-choice legend { font-size: 0.85rem; font-weight: 600; margin-bottom: 6px; padding: 0; }
+.meet-choice label { display: flex; flex-direction: column; align-items: center; gap: 4px; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 6px; font-size: 0.8rem; color: var(--text-muted); cursor: pointer; text-align: center; }
+.meet-choice label i { font-size: 1.3rem; color: var(--primary-strong); }
+.meet-choice input { position: absolute; opacity: 0; pointer-events: none; }
+.meet-choice input:checked + label { border: 2px solid var(--primary-strong); background: var(--primary-soft); color: var(--text-main); font-weight: 650; padding: 9px 5px; }
+.meet-choice input:focus-visible + label { outline: 2px solid var(--primary-strong); outline-offset: 2px; }
+.meet-badge { display: inline-flex; align-items: center; gap: 4px; padding: 1px 9px; border-radius: 999px; font-size: 0.74rem; font-weight: 600; background: var(--primary-soft); color: var(--primary-strong); border: 1px solid var(--border); }
+.list-item.session-live { box-shadow: inset 4px 0 0 var(--primary-strong); background: var(--primary-soft); }
+.join-hint { font-size: 0.76rem; color: var(--text-faint); margin-top: 6px; }
+
+/* ============================ Triage queue cards ============================ */
+/* One card per case (design B of static/design_samples/triage_queue_designs.html, since 20 Dec 2026) */
+.case-list { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.case-card { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--primary); border-radius: var(--radius); padding: 12px 16px; }
+.case-card.level-severe { border-left-color: var(--level-severe); }
+.case-card.level-moderate { border-left-color: var(--level-moderate); }
+.case-card.level-mild { border-left-color: var(--level-mild); }
+.case-card.level-minimal { border-left-color: var(--level-minimal); }
+.case-top { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; }
+.case-who { display: flex; align-items: center; gap: 10px; min-width: 200px; }
+.case-tags { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.case-prio { font-size: 0.74rem; color: var(--text-muted); }
+.case-acts { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+.case-next { display: flex; align-items: flex-start; gap: 6px; font-size: 0.82rem; font-weight: 550; margin-top: 8px; }
+.case-next i { margin-top: 2px; }
+.case-next.wait { color: var(--level-moderate); }
+.case-next.ready { color: var(--primary-strong); }
+.case-next.done { color: var(--level-minimal); }
+.case-notes { font-size: 0.82rem; color: var(--text-muted); line-height: 1.5; margin-top: 4px; white-space: pre-line; overflow-wrap: anywhere; }
+.case-notes strong { color: var(--text-main); }
+.case-older > summary { cursor: pointer; color: var(--primary-strong); font-weight: 600; font-size: 0.78rem; }
+.case-older[open] > summary { margin-bottom: 2px; }
+.case-more { position: relative; }
+.case-more > summary { list-style: none; }
+.case-more > summary::-webkit-details-marker { display: none; }
+.case-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; min-width: 190px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); box-shadow: var(--shadow-md); padding: 4px; display: flex; flex-direction: column; }
+.case-menu a, .case-menu button { display: flex; align-items: center; justify-content: flex-start; gap: 8px; width: 100%; padding: 8px 10px; border: 0; border-radius: 6px; background: none; color: var(--text-main); font-size: 0.84rem; font-weight: 550; text-decoration: none; text-align: left; }
+.case-menu a:hover, .case-menu button:hover { background: var(--primary-soft); color: var(--primary-strong); }
+@media (max-width: 640px) { .case-acts { margin-left: 0; width: 100%; } }
+
+/* sample page only */
+  body { padding: 0 0 80px; }
+  .topnav { position: sticky; top: 0; z-index: 500; background: #fff; border-bottom: 1px solid var(--border); padding: 12px 20px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .topnav b { margin-right: 8px; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 26px 20px 0; }
+  .topic { display: none; } .topic.on { display: block; }
+  .topic > h1 { font-size: 1.45rem; margin-bottom: 6px; }
+  .intro { color: var(--text-muted); max-width: 880px; margin-bottom: 30px; }
+  .sample { margin-bottom: 60px; }
+  .lbl { display: flex; align-items: center; gap: 9px; margin-bottom: 6px; flex-wrap: wrap; }
+  .tag { background: var(--primary-soft); color: var(--primary-strong); border: 1px solid var(--border); padding: 3px 11px; border-radius: 999px; font-weight: 650; font-size: .78rem; }
+  .tag.pick { background: var(--primary-strong); color: #fff; }
+  .note { color: var(--text-muted); font-size: .88rem; margin: 0 0 14px; max-width: 880px; }
+  .pros { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; font-size: .86rem; }
+  .pros div, .common { border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; }
+  .pros b { display: block; font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: var(--text-faint); }
+  .common { background: var(--primary-soft); padding: 18px 20px; font-size: .88rem; } .common > b { display: block; margin-bottom: 8px; }
+  .common ul { padding-left: 18px; display: grid; gap: 6px; }
+  .pair { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .pair.even { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); }
+  .scroller { overflow-x: auto; }
+  .mini { position: relative; overflow: hidden; transform: translateZ(0); border: 1px solid var(--border-strong); border-radius: 14px; background: #fff; zoom: .74; }
+  .mini.plain { zoom: .84; }
+  .mini a, .mini button, .mini input, .mini select, .mini textarea { pointer-events: none; }
+  .mini .app-shell { min-height: 0; height: 100%; } .mini .sidebar { position: absolute; transform: none !important; box-shadow: none; }
+  .mini .app-main { margin-left: var(--sidebar-w) !important; } .mini .topbar { position: static; padding: 12px 26px; } .mini .page { padding: 24px 26px; }
+  .mini .modal { position: absolute; display: flex; }
+  .new { outline: 2px dashed var(--primary-strong); outline-offset: 3px; } .new-dark { outline: 2px dashed #fff; outline-offset: 1px; }
+  .lav { color: var(--primary); }
+  .helpbtn { background: #fff; color: var(--primary-strong); font-weight: 650; margin-bottom: 12px; } .helpbtn:hover { background: #fff; }
+  .help-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px; text-decoration: none; color: inherit; } .help-row .num { font-weight: 700; color: var(--primary-strong); white-space: nowrap; }
+  .helpstrip { display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: center; background: var(--primary-soft); border-bottom: 1px solid var(--border); padding: 9px 26px; font-size: .86rem; outline-offset: -3px; } .helpstrip i { color: var(--primary-strong); }
+  .signhelp { display: flex; gap: 8px; margin-top: 16px; font-size: .84rem; color: var(--text-muted); } .signhelp i { color: var(--primary-strong); margin-top: 3px; }
+  .dashboard-grid.two { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); } .dashboard-grid.even { grid-template-columns: 1fr 1fr; }
+  .visit { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--border); font-size: .88rem; }
+  .hrow { display: grid; grid-template-columns: 122px 134px 18px 134px; gap: 10px; align-items: center; padding: 5px 0; font-size: .9rem; } .hrow input[type=time] { margin: 0; padding: 7px 10px; } .hrow label { display: flex; gap: 8px; align-items: center; font-weight: 550; }
+  .hrow.is-off { grid-template-columns: 122px 1fr; min-height: 45px; } .hrow.is-off label { color: var(--text-muted); }
+  .tomove { display: flex; gap: 10px; background: var(--level-moderate-bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-top: 10px; font-size: .9rem; } .tomove > i { color: var(--level-moderate); margin-top: 3px; } .tomove > div { flex: 1; } .tomove .visit { margin-top: 8px; padding-bottom: 0; }
+  .calhead { display: flex; gap: 6px; align-items: center; margin-bottom: 10px; } .calhead b { margin-left: 8px; }
+  .calgrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-left: 1px solid var(--border); border-top: 1px solid var(--border); }
+  .cell { min-height: 74px; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 4px 5px; font-size: .74rem; position: relative; } .cell .d { display: block; text-align: right; color: var(--text-muted); } .cell.other .d { color: #c9c9d2; }
+  .dow { text-align: center; font-size: .74rem; font-weight: 650; color: var(--primary-strong); padding: 5px 0; } .calgrid .dow { border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+  .off, .sw.off { background: repeating-linear-gradient(135deg, #f4f2f8 0 6px, #fff 6px 12px); } .leave, .sw.leave { background: var(--primary-tint); }
+  .tagl { font-weight: 650; color: var(--primary-strong); } .ev { display: block; background: var(--primary-strong); color: #fff; border-radius: 5px; padding: 2px 5px; font-size: .7rem; line-height: 1.3; } .ev.clash { background: var(--level-moderate); }
+  .legend { display: flex; gap: 18px; margin-top: 12px; font-size: .8rem; color: var(--text-muted); } .sw { display: inline-block; width: 14px; height: 14px; border: 1px solid var(--border-strong); border-radius: 4px; vertical-align: -2px; margin-right: 6px; } .sw.clash { background: var(--level-moderate); }
+  .wk { display: grid; grid-template-columns: 52px repeat(7, minmax(0, 1fr)); } .hh { font-size: .7rem; color: var(--text-faint); padding-top: 2px; } .wc { height: 34px; border-right: 1px solid var(--border); border-top: 1px solid var(--border); padding: 2px; } .wc.on { background: var(--primary-tint); }
+  .ps { display: flex; gap: 12px; padding: 9px 0; border-top: 1px solid var(--border); } .ps:first-of-type { border-top: none; } .ps .n { width: 26px; height: 26px; border-radius: 50%; background: var(--primary); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: .82rem; flex-shrink: 0; } .ps p { font-size: .9rem; color: var(--text-muted); } .ps strong { font-size: .92rem; }
+  .planhelp { display: flex; gap: 9px; background: var(--primary-soft); border-radius: 10px; padding: 11px 14px; font-size: .88rem; margin-top: 16px; text-align: left; } .planhelp i { color: var(--primary-strong); margin-top: 3px; }
+  .prog { height: 7px; background: var(--border); border-radius: 99px; overflow: hidden; } .prog span { display: block; height: 100%; background: var(--primary-strong); }
+  .bigstep { background: var(--primary-soft); border-radius: 14px; padding: 24px; font-size: 1.08rem; line-height: 1.9; }
+  .panel { position: absolute; top: 0; right: 0; bottom: 0; width: 350px; background: #fff; border-left: 1px solid var(--border-strong); box-shadow: var(--shadow-lg); padding: 22px 24px; z-index: 300; outline: 2px dashed var(--primary-strong); outline-offset: -6px; }
+  @media (max-width: 900px) { .pair, .pair.even, .pros { grid-template-columns: minmax(0, 1fr); } .mini:not(.plain) { min-width: 1100px; } }
+</style>
+</head>
+<body>
+<nav class="topnav"><b>Design samples</b><button class="tab-btn" data-t="helplines">1. Helplines</button><button class="tab-btn" data-t="access">2. Who opened a record</button><button class="tab-btn" data-t="hours">3. Hours and leave</button><button class="tab-btn" data-t="plan">4. Safety plan</button><span class="muted" style="font-size:.82rem">A dashed outline marks what is new. The people, dates and 555 numbers are made up; the helpline numbers are real.</span></nav>
+<div class="wrap"><section class="topic" id="t-helplines"><h1>Helplines a client can reach at any time</h1><p class="intro">Today the three helplines appear only in the dialog after a flagged result. In every design a client can open them whenever they want, without writing or answering anything first.</p><section class="sample"><div class="lbl"><span class="tag">Design A</span><b>A “Get help now” button in the menu</b><span class="tag pick">Recommended</span></div>
+      <p class="note">The button stays in the menu on every client page. On a phone it sits in the top bar beside the bell. It opens the helplines in a dialog (right).</p><div class="pair"><div class="scroller"><div class="mini" style="height:640px"><div class="app-shell">
+      <aside class="sidebar"><a class="sidebar-brand"><span class="logo"><i class="ti ti-brain" aria-hidden="true"></i></span><span><span class="name">MindVision</span><span class="role">Client portal</span></span></a>
+        <nav><div class="nav-section">Care</div><a class="nav-link active"><i class="ti ti-layout-dashboard" aria-hidden="true"></i>Overview</a><a class="nav-link "><i class="ti ti-message-circle" aria-hidden="true"></i>Messages</a><a class="nav-link "><i class="ti ti-notebook" aria-hidden="true"></i>My journal</a><a class="nav-link "><i class="ti ti-chart-line" aria-hidden="true"></i>My progress</a><div class="nav-section">Explore</div><a class="nav-link "><i class="ti ti-books" aria-hidden="true"></i>Resource library</a></nav>
+        <div style="margin-top:auto"><a class="nav-link helpbtn new-dark"><i class="ti ti-lifebuoy" aria-hidden="true"></i>Get help now</a></div>
+        <div class="sidebar-footer" style="margin-top:0"><a class="nav-link "><i class="ti ti-user-circle" aria-hidden="true"></i>Profile</a><a class="nav-link"><i class="ti ti-logout" aria-hidden="true"></i>Log out</a></div></aside>
+      <div class="app-main"><header class="topbar"><div class="topbar-titles"><h1 class="page-title">Welcome back, James</h1><p class="page-subtitle">Here's your wellbeing overview for today</p></div>
+        <div class="topbar-actions"><button class="notif-bell-btn"><i class="ti ti-bell" aria-hidden="true"></i></button><a class="user-chip"><span class="avatar">JT</span><span class="who"><b>James Tan</b><span>client</span></span></a></div></header>
+        <main class="page"><div class="kpi-grid" style="grid-template-columns:repeat(3,1fr)">
+  <div class="kpi"><span class="kpi-icon"><i class="ti ti-heart-rate-monitor" aria-hidden="true"></i></span><div><div class="kpi-label">Latest check-in</div><div class="kpi-value checkin-value"><div class="checkin-line"><span class="checkin-topic">Depression</span><span><span class="badge mild">mild</span> <span class="muted">score 7 of 27</span></span></div></div></div></div>
+  <div class="kpi"><span class="kpi-icon"><i class="ti ti-calendar-event" aria-hidden="true"></i></span><div><div class="kpi-label">Next session</div><div class="kpi-value">2027-01-05</div><div class="muted" style="font-size:.8rem">10:00 · Video call</div></div></div>
+  <div class="kpi"><span class="kpi-icon"><i class="ti ti-stethoscope" aria-hidden="true"></i></span><div><div class="kpi-label">Your counselor</div><div class="kpi-value" style="font-size:1.05rem">Dr. Smith</div><a class="checkin-link">Change counselor</a></div></div></div><div class="dashboard-grid two"><div class="stack"><section class="card"><h2><i class="ti ti-notebook lav" aria-hidden="true"></i> How are you feeling today?</h2><p class="muted" style="font-size:.86rem;margin-bottom:12px">Write freely about your day. Your counselor can read your entries, and an automated check looks for signs that you might need extra support.</p>
+  <textarea class="journal-box" style="min-height:120px" placeholder="Today I felt…"></textarea><div style="display:flex;gap:10px"><button class="btn"><i class="ti ti-send" aria-hidden="true"></i>Submit entry</button><button class="btn btn-secondary"><i class="ti ti-device-floppy" aria-hidden="true"></i>Save draft</button></div></section></div><div class="stack"><section class="card"><div class="section-header"><h3><i class="ti ti-calendar lav" aria-hidden="true"></i> Consultations</h3><button class="btn btn-secondary btn-sm"><i class="ti ti-message-circle" aria-hidden="true"></i>Messages</button></div>
+  <div class="list-item"><strong>Dr. Smith</strong> <span class="meet-badge"><i class="ti ti-video" aria-hidden="true"></i>Video call</span><div class="list-item-meta">Tue 5 Jan 2027 at 10:00</div></div>
+  <button class="btn" style="width:100%;margin-top:14px"><i class="ti ti-calendar-plus" aria-hidden="true"></i>Book a session</button></section></div></div></main></div></div></div></div><div class="mini plain"><div class="modal-content" style="max-width:none;box-shadow:none;border:none"><div class="modal-header"><h3><i class="ti ti-lifebuoy lav" aria-hidden="true"></i> Get help now</h3><button class="close-btn"><i class="ti ti-x" aria-hidden="true"></i></button></div>
+  <p style="font-size:.9rem;margin-bottom:14px">If you are thinking about harming yourself or feel unsafe right now, please contact one of these services or someone you trust.</p><div style="display:grid;gap:10px"><a class="card help-row"><span><strong>Emergency services</strong><br><span class="muted" style="font-size:.8rem">Immediate danger</span></span>
+        <span class="num"><i class="ti ti-phone" aria-hidden="true"></i> 999</span></a><a class="card help-row"><span><strong>Befrienders Kuala Lumpur</strong><br><span class="muted" style="font-size:.8rem">24 hours, every day</span></span>
+        <span class="num"><i class="ti ti-phone" aria-hidden="true"></i> 03-7627 2929</span></a><a class="card help-row"><span><strong>Talian HEAL (Ministry of Health)</strong><br><span class="muted" style="font-size:.8rem">8 am to midnight, every day</span></span>
+        <span class="num"><i class="ti ti-phone" aria-hidden="true"></i> 15555</span></a></div>
+  <p class="muted" style="font-size:.8rem;margin-top:14px">MindVision is not an emergency service, and your counselor may not see a message right away.</p></div></div></div>
+      <div class="pros"><div><b>Good</b>On every client page, and it takes no room from the page itself.</div><div><b>Cost</b>One click before the numbers show.</div></div></section><section class="sample"><div class="lbl"><span class="tag">Design B</span><b>The numbers in a line under the header</b></div>
+      <p class="note">A lavender line on every client page shows the three numbers.</p><div class="scroller"><div class="mini" style="height:600px"><div class="app-shell">
+      <aside class="sidebar"><a class="sidebar-brand"><span class="logo"><i class="ti ti-brain" aria-hidden="true"></i></span><span><span class="name">MindVision</span><span class="role">Client portal</span></span></a>
+        <nav><div class="nav-section">Care</div><a class="nav-link "><i class="ti ti-layout-dashboard" aria-hidden="true"></i>Overview</a><a class="nav-link "><i class="ti ti-message-circle" aria-hidden="true"></i>Messages</a><a class="nav-link active"><i class="ti ti-notebook" aria-hidden="true"></i>My journal</a><a class="nav-link "><i class="ti ti-chart-line" aria-hidden="true"></i>My progress</a><div class="nav-section">Explore</div><a class="nav-link "><i class="ti ti-books" aria-hidden="true"></i>Resource library</a></nav>
+        <div style="margin-top:auto"></div>
+        <div class="sidebar-footer" style="margin-top:0"><a class="nav-link "><i class="ti ti-user-circle" aria-hidden="true"></i>Profile</a><a class="nav-link"><i class="ti ti-logout" aria-hidden="true"></i>Log out</a></div></aside>
+      <div class="app-main"><header class="topbar"><div class="topbar-titles"><h1 class="page-title">My journal</h1><p class="page-subtitle">Everything you have written, newest first</p></div>
+        <div class="topbar-actions"><button class="notif-bell-btn"><i class="ti ti-bell" aria-hidden="true"></i></button><a class="user-chip"><span class="avatar">JT</span><span class="who"><b>James Tan</b><span>client</span></span></a></div></header>
+        <div class="helpstrip new"><i class="ti ti-lifebuoy" aria-hidden="true"></i><b>Need help now?</b><span>Emergency <b>999</b></span><span>Befrienders <b>03-7627 2929</b> (24 hours)</span><span>Talian HEAL <b>15555</b> (8 am to midnight)</span></div><main class="page"><section class="card"><h2><i class="ti ti-notebook lav" aria-hidden="true"></i> My journal</h2><p class="muted" style="font-size:.86rem">12 entries</p><div class="list-item"><strong>Thu 24 Dec 2026</strong><div class="list-item-meta">Slept better this week. Work is still a lot, but I talked to Mei about it.</div></div></section></main></div></div></div></div>
+      <div class="pros"><div><b>Good</b>No click: the numbers are always in view.</div><div><b>Cost</b>It takes a line on every page, and people may stop noticing it. On a phone it would wrap onto three lines.</div></div></section><section class="sample"><div class="lbl"><span class="tag">Design C</span><b>A card on Overview, and a reminder in Messages</b></div>
+      <p class="note">Overview gets a card in the right column. Messages gets one sentence above the message box, because a counselor may not answer at once.</p><div class="scroller"><div class="mini" style="height:640px"><div class="app-shell">
+      <aside class="sidebar"><a class="sidebar-brand"><span class="logo"><i class="ti ti-brain" aria-hidden="true"></i></span><span><span class="name">MindVision</span><span class="role">Client portal</span></span></a>
+        <nav><div class="nav-section">Care</div><a class="nav-link active"><i class="ti ti-layout-dashboard" aria-hidden="true"></i>Overview</a><a class="nav-link "><i class="ti ti-message-circle" aria-hidden="true"></i>Messages</a><a class="nav-link "><i class="ti ti-notebook" aria-hidden="true"></i>My journal</a><a class="nav-link "><i class="ti ti-chart-line" aria-hidden="true"></i>My progress</a><div class="nav-section">Explore</div><a class="nav-link "><i class="ti ti-books" aria-hidden="true"></i>Resource library</a></nav>
+        <div style="margin-top:auto"></div>
+        <div class="sidebar-footer" style="margin-top:0"><a class="nav-link "><i class="ti ti-user-circle" aria-hidden="true"></i>Profile</a><a class="nav-link"><i class="ti ti-logout" aria-hidden="true"></i>Log out</a></div></aside>
+      <div class="app-main"><header class="topbar"><div class="topbar-titles"><h1 class="page-title">Welcome back, James</h1><p class="page-subtitle">Here's your wellbeing overview for today</p></div>
+        <div class="topbar-actions"><button class="notif-bell-btn"><i class="ti ti-bell" aria-hidden="true"></i></button><a class="user-chip"><span class="avatar">JT</span><span class="who"><b>James Tan</b><span>client</span></span></a></div></header>
+        <main class="page"><div class="kpi-grid" style="grid-template-columns:repeat(3,1fr)">
+  <div class="kpi"><span class="kpi-icon"><i class="ti ti-heart-rate-monitor" aria-hidden="true"></i></span><div><div class="kpi-label">Latest check-in</div><div class="kpi-value checkin-value"><div class="checkin-line"><span class="checkin-topic">Depression</span><span><span class="badge mild">mild</span> <span class="muted">score 7 of 27</span></span></div></div></div></div>
+  <div class="kpi"><span class="kpi-icon"><i class="ti ti-calendar-event" aria-hidden="true"></i></span><div><div class="kpi-label">Next session</div><div class="kpi-value">2027-01-05</div><div class="muted" style="font-size:.8rem">10:00 · Video call</div></div></div>
+  <div class="kpi"><span class="kpi-icon"><i class="ti ti-stethoscope" aria-hidden="true"></i></span><div><div class="kpi-label">Your counselor</div><div class="kpi-value" style="font-size:1.05rem">Dr. Smith</div><a class="checkin-link">Change counselor</a></div></div></div><div class="dashboard-grid two"><div class="stack"><section class="card"><h2><i class="ti ti-notebook lav" aria-hidden="true"></i> How are you feeling today?</h2><p class="muted" style="font-size:.86rem;margin-bottom:12px">Write freely about your day. Your counselor can read your entries, and an automated check looks for signs that you might need extra support.</p>
+  <textarea class="journal-box" style="min-height:120px" placeholder="Today I felt…"></textarea><div style="display:flex;gap:10px"><button class="btn"><i class="ti ti-send" aria-hidden="true"></i>Submit entry</button><button class="btn btn-secondary"><i class="ti ti-device-floppy" aria-hidden="true"></i>Save draft</button></div></section></div><div class="stack"><section class="card new"><h3><i class="ti ti-lifebuoy lav" aria-hidden="true"></i> If you need help now</h3><p class="muted" style="font-size:.84rem;margin-bottom:12px">Your counselor may not see a message right away. These services answer by phone.</p><div style="display:grid;gap:8px"><a class="card help-row"><span><strong>Emergency services</strong><br><span class="muted" style="font-size:.8rem">Immediate danger</span></span>
+        <span class="num"><i class="ti ti-phone" aria-hidden="true"></i> 999</span></a><a class="card help-row"><span><strong>Befrienders Kuala Lumpur</strong><br><span class="muted" style="font-size:.8rem">24 hours, every day</span></span>
+        <span class="num"><i class="ti ti-phone" aria-hidden="true"></i> 03-7627 2929</span></a><a class="card help-row"><span><strong>Talian HEAL (Ministry of Health)</strong><br><span class="muted" style="font-size:.8rem">8 am to midnight, every day</span></span>
+        <span class="num"><i class="ti ti-phone" aria-hidden="true"></i> 15555</span></a></div></section><section class="card"><div class="section-header"><h3><i class="ti ti-calendar lav" aria-hidden="true"></i> Consultations</h3><button class="btn btn-secondary btn-sm"><i class="ti ti-message-circle" aria-hidden="true"></i>Messages</button></div>
+  <div class="list-item"><strong>Dr. Smith</strong> <span class="meet-badge"><i class="ti ti-video" aria-hidden="true"></i>Video call</span><div class="list-item-meta">Tue 5 Jan 2027 at 10:00</div></div>
+  <button class="btn" style="width:100%;margin-top:14px"><i class="ti ti-calendar-plus" aria-hidden="true"></i>Book a session</button></section></div></div></main></div></div></div></div>
+      <div class="pros"><div><b>Good</b>Room for a short explanation, where most clients start.</div><div><b>Cost</b>Not on My journal, My progress or the library, so a client there has to go back first.</div></div></section>
+      <div class="common"><b>Same in every design</b><div class="pair" style="align-items:center"><ul><li>Tapping a number on a phone starts the call.</li><li>The numbers come from one list in the code, the same one the dialog after a flagged result uses.</li>
+      <li>The sign-in page gets a line too (right), so a client who cannot sign in still sees the numbers.</li><li>The dialog after a flagged result stays as it is.</li></ul>
+      <div class="mini plain"><div class="card" style="border:none;box-shadow:none;padding:26px 30px"><h2 style="text-align:center">Welcome back</h2><input placeholder="Email"><input placeholder="Password"><button class="btn" style="width:100%">Log in</button>
+      <p class="signhelp new"><i class="ti ti-lifebuoy" aria-hidden="true"></i><span>Need help now? Call <b>999</b>, or Befrienders <b>03-7627 2929</b> (24 hours).</span></p></div></div></div></div></section><section class="topic" id="t-access"><h1>Who opened a client’s record</h1><p class="intro">The server now notes who opened a record, when, and on what grounds. Openings within 30 minutes of each other count as one visit. These designs decide where the list is shown.</p><section class="sample"><div class="lbl"><span class="tag">Design A</span><b>A page for administrators</b><span class="tag pick">Recommended</span></div>
+      <p class="note">A new “Record access” page in the administrator’s menu lists every visit, with a filter for the client and for the person who opened the record.</p><div class="scroller"><div class="mini" style="height:560px"><div class="app-shell">
+      <aside class="sidebar"><a class="sidebar-brand"><span class="logo"><i class="ti ti-brain" aria-hidden="true"></i></span><span><span class="name">MindVision</span><span class="role">Administrator</span></span></a>
+        <nav><div class="nav-section">Administration</div><a class="nav-link "><i class="ti ti-layout-dashboard" aria-hidden="true"></i>Overview</a><a class="nav-link "><i class="ti ti-activity-heartbeat" aria-hidden="true"></i>System health</a><a class="nav-link "><i class="ti ti-star" aria-hidden="true"></i>Feedback reports</a><a class="nav-link active new-dark"><i class="ti ti-eye-check" aria-hidden="true"></i>Record access</a><div class="nav-section">Content</div><a class="nav-link "><i class="ti ti-books" aria-hidden="true"></i>Resource library</a></nav>
+        <div style="margin-top:auto"></div>
+        <div class="sidebar-footer" style="margin-top:0"><a class="nav-link "><i class="ti ti-user-circle" aria-hidden="true"></i>Profile</a><a class="nav-link"><i class="ti ti-logout" aria-hidden="true"></i>Log out</a></div></aside>
+      <div class="app-main"><header class="topbar"><div class="topbar-titles"><h1 class="page-title">Record access</h1><p class="page-subtitle">Who opened which client’s record</p></div>
+        <div class="topbar-actions"><button class="notif-bell-btn"><i class="ti ti-bell" aria-hidden="true"></i></button><a class="user-chip"><span class="avatar">SA</span><span class="who"><b>System Admin</b><span>admin</span></span></a></div></header>
+        <main class="page"><section class="card new"><div class="section-header"><div><h3><i class="ti ti-eye-check lav" aria-hidden="true"></i> Record access</h3><p class="muted" style="font-size:.85rem">Each visit by a counselor or administrator to a client's record. This list cannot be edited or deleted.</p></div>
+   <div style="display:flex;gap:8px"><select style="margin:0;width:170px"><option>All clients</option></select><select style="margin:0;width:170px"><option>Everyone</option></select></div></div>
+   <table class="user-table"><thead><tr><th>Opened</th><th>Who</th><th>Reason for access</th><th>Client</th></tr></thead><tbody><tr><td>25 Dec 2026, 09:12 to 09:31</td><td><strong>Dr. Smith</strong> <span class="badge role-counselor">Counselor</span></td><td><span class="badge "><i class="ti ti-user-check" aria-hidden="true"></i>Assigned counselor</span></td><td>James Tan</td></tr><tr><td>24 Dec 2026, 16:40</td><td><strong>System Admin</strong> <span class="badge role-admin">Admin</span></td><td><span class="badge moderate"><i class="ti ti-shield-check" aria-hidden="true"></i>Administrator</span></td><td>James Tan</td></tr><tr><td>24 Dec 2026, 11:05 to 11:20</td><td><strong>Dr. Lee</strong> <span class="badge role-counselor">Counselor</span></td><td><span class="badge "><i class="ti ti-eye" aria-hidden="true"></i>Reviewing an intake or request</span></td><td>Farah Aziz</td></tr><tr><td>23 Dec 2026, 14:02 to 14:47</td><td><strong>Dr. Smith</strong> <span class="badge role-counselor">Counselor</span></td><td><span class="badge "><i class="ti ti-user-check" aria-hidden="true"></i>Assigned counselor</span></td><td>James Tan</td></tr><tr><td>22 Dec 2026, 10:15</td><td><strong>Dr. Smith</strong> <span class="badge role-counselor">Counselor</span></td><td><span class="badge "><i class="ti ti-eye" aria-hidden="true"></i>Reviewing an intake or request</span></td><td>James Tan</td></tr></tbody></table></section></main></div></div></div></div>
+      <div class="pros"><div><b>Good</b>One place to check everything, so one person opening many records stands out.</div><div><b>Cost</b>One more item in the menu.</div></div></section><section class="sample"><div class="lbl"><span class="tag">Design B</span><b>A card on each client record</b></div>
+      <p class="note">At the bottom of the client record, administrators see the visits to that record only.</p><div class="scroller"><div class="mini" style="height:610px"><div class="app-shell">
+      <aside class="sidebar"><a class="sidebar-brand"><span class="logo"><i class="ti ti-brain" aria-hidden="true"></i></span><span><span class="name">MindVision</span><span class="role">Administrator</span></span></a>
+        <nav><div class="nav-section">Administration</div><a class="nav-link "><i class="ti ti-layout-dashboard" aria-hidden="true"></i>Overview</a><a class="nav-link "><i class="ti ti-activity-heartbeat" aria-hidden="true"></i>System health</a><a class="nav-link "><i class="ti ti-star" aria-hidden="true"></i>Feedback reports</a><div class="nav-section">Content</div><a class="nav-link "><i class="ti ti-books" aria-hidden="true"></i>Resource library</a></nav>
+        <div style="margin-top:auto"></div>
+        <div class="sidebar-footer" style="margin-top:0"><a class="nav-link "><i class="ti ti-user-circle" aria-hidden="true"></i>Profile</a><a class="nav-link"><i class="ti ti-logout" aria-hidden="true"></i>Log out</a></div></aside>
+      <div class="app-main"><header class="topbar"><div class="topbar-titles"><h1 class="page-title">Client record</h1><p class="page-subtitle">Clinical history, progress and secure messaging</p></div>
+        <div class="topbar-actions"><button class="notif-bell-btn"><i class="ti ti-bell" aria-hidden="true"></i></button><a class="user-chip"><span class="avatar">SA</span><span class="who"><b>System Admin</b><span>admin</span></span></a></div></header>
+        <main class="page"><section class="card"><div class="section-header"><h3><i class="ti ti-timeline-event lav" aria-hidden="true"></i> Triage history</h3></div><div class="list-item"><strong>Phase 2 validated</strong><div class="list-item-meta">Dr. Smith · 23 Dec 2026, 14:50 · Moderate</div></div></section>
+                  <section class="card new" style="margin-top:24px"><h3><i class="ti ti-eye-check lav" aria-hidden="true"></i> Who opened this record</h3><p class="muted" style="font-size:.85rem;margin-bottom:12px">Only administrators see this card.</p><div class="visit"><span><strong>Dr. Smith</strong> <span class="badge "><i class="ti ti-user-check" aria-hidden="true"></i>Assigned counselor</span></span><span class="muted">25 Dec 2026, 09:12 to 09:31</span></div><div class="visit"><span><strong>System Admin</strong> <span class="badge moderate"><i class="ti ti-shield-check" aria-hidden="true"></i>Administrator</span></span><span class="muted">24 Dec 2026, 16:40</span></div><div class="visit"><span><strong>Dr. Smith</strong> <span class="badge "><i class="ti ti-user-check" aria-hidden="true"></i>Assigned counselor</span></span><span class="muted">23 Dec 2026, 14:02 to 14:47</span></div><div class="visit"><span><strong>Dr. Smith</strong> <span class="badge "><i class="ti ti-eye" aria-hidden="true"></i>Reviewing an intake or request</span></span><span class="muted">22 Dec 2026, 10:15</span></div></section></main></div></div></div></div>
+      <div class="pros"><div><b>Good</b>Next to the record it is about, with no new menu item.</div><div><b>Cost</b>To see everything one counselor opened, an administrator would have to open every client, and that adds visits of its own.</div></div></section><section class="sample"><div class="lbl"><span class="tag">Design C</span><b>The page from A, and a list for the client</b></div>
+      <p class="note">Administrators get the page from design A. Clients also see who opened their own record, on their Profile page.</p><div class="scroller"><div class="mini" style="height:640px"><div class="app-shell">
+      <aside class="sidebar"><a class="sidebar-brand"><span class="logo"><i class="ti ti-brain" aria-hidden="true"></i></span><span><span class="name">MindVision</span><span class="role">Client portal</span></span></a>
+        <nav><div class="nav-section">Care</div><a class="nav-link "><i class="ti ti-layout-dashboard" aria-hidden="true"></i>Overview</a><a class="nav-link "><i class="ti ti-message-circle" aria-hidden="true"></i>Messages</a><a class="nav-link "><i class="ti ti-notebook" aria-hidden="true"></i>My journal</a><a class="nav-link "><i class="ti ti-chart-line" aria-hidden="true"></i>My progress</a><div class="nav-section">Explore</div><a class="nav-link "><i class="ti ti-books" aria-hidden="true"></i>Resource library</a></nav>
+        <div style="margin-top:auto"></div>
+        <div class="sidebar-footer" style="margin-top:0"><a class="nav-link active"><i class="ti ti-user-circle" aria-hidden="true"></i>Profile</a><a class="nav-link"><i class="ti ti-logout" aria-hidden="true"></i>Log out</a></div></aside>
+      <div class="app-main"><header class="topbar"><div class="topbar-titles"><h1 class="page-title">Your profile</h1><p class="page-subtitle">Manage your account and contact details</p></div>
+        <div class="topbar-actions"><button class="notif-bell-btn"><i class="ti ti-bell" aria-hidden="true"></i></button><a class="user-chip"><span class="avatar">JT</span><span class="who"><b>James Tan</b><span>client</span></span></a></div></header>
+        <main class="page"><div class="profile-container"><section class="card"><h3 style="margin-bottom:14px">Contact details</h3><div class="profile-info"><div class="info-group"><label>Email</label><div class="info-value">james@example.com</div></div><div class="info-group"><label>Emergency contact</label><div class="info-value">Mei (sister), 012-555 0142</div></div></div></section>
+                  <section class="card new" style="margin-top:24px"><h3><i class="ti ti-eye-check lav" aria-hidden="true"></i> Who opened my record</h3><p class="muted" style="font-size:.85rem;margin-bottom:12px">Your counselor can open your record, and so can administrators. A counselor who is reviewing your request can open it before accepting.</p>
+                  <div class="visit"><span><strong>Dr. Smith</strong> your counselor</span><span class="muted">25 Dec 2026, 09:12</span></div><div class="visit"><span><strong>An administrator</strong></span><span class="muted">24 Dec 2026, 16:40</span></div>
+                  <div class="visit"><span><strong>Dr. Smith</strong> your counselor</span><span class="muted">23 Dec 2026, 14:02</span></div><div class="visit"><span><strong>Dr. Smith</strong> reviewing your request</span><span class="muted">22 Dec 2026, 10:15</span></div></section></div></main></div></div></div></div>
+      <div class="pros"><div><b>Good</b>The client can notice a visit they did not expect.</div><div><b>Cost</b>Clients may ask about visits they do not understand, so someone has to answer those questions. A little more to build.</div></div></section>
+      <div class="common"><b>Same in every design</b><ul><li>A client reading their own record is not logged, and neither is a request the server refused.</li><li>Notes, journals, scores and messages count as opening the record, not only the client page.</li></ul></div></section><section class="topic" id="t-hours"><h1>Working hours and leave</h1><p class="intro">A counselor sets the hours they see clients on each weekday, and the days they are away. Clients are only offered those times. Until a counselor saves hours, clients keep seeing 09:00 to 17:30 every day, as now.</p><section class="sample"><div class="lbl"><span class="tag">Design A</span><b>A button on the schedule, and shaded days in the calendar</b><span class="tag pick">Recommended</span></div>
+      <p class="note">“Hours and leave” sits on the Consultation schedule and opens a dialog (right). Days off and leave are shaded in the calendar, so sessions that need moving stand out.</p><div class="pair even"><div class="scroller"><div class="mini" style="height:760px"><div class="app-shell">
+      <aside class="sidebar"><a class="sidebar-brand"><span class="logo"><i class="ti ti-brain" aria-hidden="true"></i></span><span><span class="name">MindVision</span><span class="role">Clinician</span></span></a>
+        <nav><div class="nav-section">Clinical</div><a class="nav-link active"><i class="ti ti-list-check" aria-hidden="true"></i>Triage and caseload</a><a class="nav-link "><i class="ti ti-star" aria-hidden="true"></i>Feedback reports</a><div class="nav-section">Explore</div><a class="nav-link "><i class="ti ti-books" aria-hidden="true"></i>Resource library</a></nav>
+        <div style="margin-top:auto"></div>
+        <div class="sidebar-footer" style="margin-top:0"><a class="nav-link "><i class="ti ti-user-circle" aria-hidden="true"></i>Profile</a><a class="nav-link"><i class="ti ti-logout" aria-hidden="true"></i>Log out</a></div></aside>
+      <div class="app-main"><header class="topbar"><div class="topbar-titles"><h1 class="page-title">Triage and caseload</h1><p class="page-subtitle">AI-assisted two-phase triage and your consultation schedule</p></div>
+        <div class="topbar-actions"><button class="notif-bell-btn"><i class="ti ti-bell" aria-hidden="true"></i></button><a class="user-chip"><span class="avatar">DS</span><span class="who"><b>Dr. Smith</b><span>counselor</span></span></a></div></header>
+        <main class="page"><section class="card"><div class="section-header"><div><h2>Consultation schedule</h2><p class="muted" style="font-size:.84rem">Upcoming appointments and teleconsultations.</p></div>
+   <button class="btn btn-secondary new"><i class="ti ti-clock-hour-9" aria-hidden="true"></i>Hours and leave</button></div><div class="cal"><div class="calhead"><button class="btn btn-sm">‹</button><button class="btn btn-sm">›</button><b>January 2027</b></div><div class="calgrid"><div class="dow">Sun</div><div class="dow">Mon</div><div class="dow">Tue</div><div class="dow">Wed</div><div class="dow">Thu</div><div class="dow">Fri</div><div class="dow">Sat</div><div class="cell off other"><span class="d">27</span></div><div class="cell  other"><span class="d">28</span></div><div class="cell  other"><span class="d">29</span></div><div class="cell  other"><span class="d">30</span></div><div class="cell  other"><span class="d">31</span></div><div class="cell  "><span class="d">1</span></div><div class="cell off "><span class="d">2</span></div><div class="cell off "><span class="d">3</span></div><div class="cell  "><span class="d">4</span></div><div class="cell  "><span class="d">5</span><span class="ev ">10:00 James Tan</span></div><div class="cell  "><span class="d">6</span></div><div class="cell  "><span class="d">7</span></div><div class="cell  "><span class="d">8</span></div><div class="cell off "><span class="d">9</span></div><div class="cell off "><span class="d">10</span></div><div class="cell leave "><span class="d">11</span><span class="tagl">On leave</span></div><div class="cell leave "><span class="d">12</span></div><div class="cell leave "><span class="d">13</span><span class="ev clash">14:00 Farah Aziz</span></div><div class="cell leave "><span class="d">14</span></div><div class="cell leave "><span class="d">15</span></div><div class="cell off "><span class="d">16</span></div><div class="cell off "><span class="d">17</span></div><div class="cell  "><span class="d">18</span></div><div class="cell  "><span class="d">19</span><span class="ev ">11:00 James Tan</span></div><div class="cell  "><span class="d">20</span></div><div class="cell  "><span class="d">21</span><span class="ev ">15:30 Lee Wei</span></div><div class="cell  "><span class="d">22</span></div><div class="cell off "><span class="d">23</span></div><div class="cell off "><span class="d">24</span></div><div class="cell  "><span class="d">25</span></div><div class="cell  "><span class="d">26</span></div><div class="cell  "><span class="d">27</span></div><div class="cell  "><span class="d">28</span></div><div class="cell  "><span class="d">29</span></div><div class="cell off "><span class="d">30</span></div><div class="cell off "><span class="d">31</span></div><div class="cell  other"><span class="d">1</span></div><div class="cell  other"><span class="d">2</span></div><div class="cell  other"><span class="d">3</span></div><div class="cell  other"><span class="d">4</span></div><div class="cell  other"><span class="d">5</span></div><div class="cell off other"><span class="d">6</span></div></div></div><div class="legend"><span><i class="sw off"></i>Not working</span><span><i class="sw leave"></i>On leave</span><span><i class="sw clash"></i>Session to move</span></div></section></main></div></div></div></div>
+            <div class="mini plain"><div class="modal-content" style="max-width:none;box-shadow:none;border:none;max-height:none"><div class="modal-header"><h3>Hours and leave</h3><button class="close-btn"><i class="ti ti-x" aria-hidden="true"></i></button></div>
+            <h4>Weekly hours</h4><div class="hrow "><label><input type="checkbox" checked> Monday</label><input type="time" value="09:00"><span>to</span><input type="time" value="17:00"></div><div class="hrow "><label><input type="checkbox" checked> Tuesday</label><input type="time" value="09:00"><span>to</span><input type="time" value="17:00"></div><div class="hrow "><label><input type="checkbox" checked> Wednesday</label><input type="time" value="09:00"><span>to</span><input type="time" value="17:00"></div><div class="hrow "><label><input type="checkbox" checked> Thursday</label><input type="time" value="09:00"><span>to</span><input type="time" value="17:00"></div><div class="hrow "><label><input type="checkbox" checked> Friday</label><input type="time" value="09:00"><span>to</span><input type="time" value="13:00"></div><div class="hrow is-off"><label><input type="checkbox" > Saturday</label><span class="muted">Not working</span></div><div class="hrow is-off"><label><input type="checkbox" > Sunday</label><span class="muted">Not working</span></div><button class="btn" style="margin:10px 0 20px">Save hours</button><h4>Leave</h4><div class="list-item"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><div><strong>11 Jan to 15 Jan 2027</strong><div class="list-item-meta"><i class="ti ti-lock" aria-hidden="true"></i> Conference in Penang (only you see this note)</div></div><button class="btn btn-secondary btn-sm">Remove</button></div></div><div class="tomove"><i class="ti ti-alert-triangle" aria-hidden="true"></i><div><strong>1 booked session falls in this leave</strong><div class="muted" style="font-size:.82rem">Nothing was moved or cancelled. Please offer the client another time.</div>
+   <div class="visit"><span><strong>Farah Aziz</strong> Wed 13 Jan 2027 at 14:00</span><button class="btn btn-sm">Reschedule</button></div></div></div><div style="height:14px"></div><div class="form-grid-2"><div class="form-group"><label>First day</label><input type="date" value="2027-02-08" style="margin:0"></div><div class="form-group"><label>Last day</label><input type="date" value="2027-02-09" style="margin:0"></div></div>
+   <div class="form-group"><label>Note for yourself (optional)</label><input placeholder="Clients never see this" style="margin:0"></div><button class="btn btn-secondary"><i class="ti ti-plus" aria-hidden="true"></i>Add leave</button></div></div></div>
+      <div class="pros"><div><b>Good</b>Beside the sessions it affects, and the calendar shows the result.</div><div><b>Cost</b>The dialog is long, because it holds both hours and leave.</div></div></section><section class="sample"><div class="lbl"><span class="tag">Design B</span><b>Two cards on the Profile page</b></div>
+      <p class="note">Weekly hours and leave are set on the counselor’s own Profile page, under the professional details.</p><div class="scroller"><div class="mini" style="height:700px"><div class="app-shell">
+      <aside class="sidebar"><a class="sidebar-brand"><span class="logo"><i class="ti ti-brain" aria-hidden="true"></i></span><span><span class="name">MindVision</span><span class="role">Clinician</span></span></a>
+        <nav><div class="nav-section">Clinical</div><a class="nav-link "><i class="ti ti-list-check" aria-hidden="true"></i>Triage and caseload</a><a class="nav-link "><i class="ti ti-star" aria-hidden="true"></i>Feedback reports</a><div class="nav-section">Explore</div><a class="nav-link "><i class="ti ti-books" aria-hidden="true"></i>Resource library</a></nav>
+        <div style="margin-top:auto"></div>
+        <div class="sidebar-footer" style="margin-top:0"><a class="nav-link active"><i class="ti ti-user-circle" aria-hidden="true"></i>Profile</a><a class="nav-link"><i class="ti ti-logout" aria-hidden="true"></i>Log out</a></div></aside>
+      <div class="app-main"><header class="topbar"><div class="topbar-titles"><h1 class="page-title">Your profile</h1><p class="page-subtitle">Manage your account and contact details</p></div>
+        <div class="topbar-actions"><button class="notif-bell-btn"><i class="ti ti-bell" aria-hidden="true"></i></button><a class="user-chip"><span class="avatar">DS</span><span class="who"><b>Dr. Smith</b><span>counselor</span></span></a></div></header>
+        <main class="page"><div class="dashboard-grid even"><section class="card new"><h3><i class="ti ti-clock-hour-9 lav" aria-hidden="true"></i> Weekly hours</h3><p class="muted" style="font-size:.84rem;margin-bottom:10px">Clients can book within these hours.</p><div class="hrow "><label><input type="checkbox" checked> Monday</label><input type="time" value="09:00"><span>to</span><input type="time" value="17:00"></div><div class="hrow "><label><input type="checkbox" checked> Tuesday</label><input type="time" value="09:00"><span>to</span><input type="time" value="17:00"></div><div class="hrow "><label><input type="checkbox" checked> Wednesday</label><input type="time" value="09:00"><span>to</span><input type="time" value="17:00"></div><div class="hrow "><label><input type="checkbox" checked> Thursday</label><input type="time" value="09:00"><span>to</span><input type="time" value="17:00"></div><div class="hrow "><label><input type="checkbox" checked> Friday</label><input type="time" value="09:00"><span>to</span><input type="time" value="13:00"></div><div class="hrow is-off"><label><input type="checkbox" > Saturday</label><span class="muted">Not working</span></div><div class="hrow is-off"><label><input type="checkbox" > Sunday</label><span class="muted">Not working</span></div><button class="btn" style="margin-top:12px">Save hours</button></section>
+                  <section class="card new"><h3><i class="ti ti-calendar-off lav" aria-hidden="true"></i> Leave</h3><p class="muted" style="font-size:.84rem;margin-bottom:10px">Clients see that you are away and until when.</p><div class="list-item"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><div><strong>11 Jan to 15 Jan 2027</strong><div class="list-item-meta"><i class="ti ti-lock" aria-hidden="true"></i> Conference in Penang (only you see this note)</div></div><button class="btn btn-secondary btn-sm">Remove</button></div></div><div class="tomove"><i class="ti ti-alert-triangle" aria-hidden="true"></i><div><strong>1 booked session falls in this leave</strong><div class="muted" style="font-size:.82rem">Nothing was moved or cancelled. Please offer the client another time.</div>
+   <div class="visit"><span><strong>Farah Aziz</strong> Wed 13 Jan 2027 at 14:00</span><button class="btn btn-sm">Reschedule</button></div></div></div><div style="height:14px"></div><div class="form-grid-2"><div class="form-group"><label>First day</label><input type="date" value="2027-02-08" style="margin:0"></div><div class="form-group"><label>Last day</label><input type="date" value="2027-02-09" style="margin:0"></div></div>
+   <div class="form-group"><label>Note for yourself (optional)</label><input placeholder="Clients never see this" style="margin:0"></div><button class="btn btn-secondary"><i class="ti ti-plus" aria-hidden="true"></i>Add leave</button></section></div></main></div></div></div></div>
+      <div class="pros"><div><b>Good</b>Simple. Settings that rarely change stay off the daily page.</div><div><b>Cost</b>Away from the calendar, so the counselor does not see their sessions while choosing days.</div></div></section><section class="sample"><div class="lbl"><span class="tag">Design C</span><b>A “My schedule” page with a week grid</b></div>
+      <p class="note">A new page in the menu. The counselor drags over the grid to mark working time, with booked sessions shown in it. Leave is on the right.</p><div class="scroller"><div class="mini" style="height:700px"><div class="app-shell">
+      <aside class="sidebar"><a class="sidebar-brand"><span class="logo"><i class="ti ti-brain" aria-hidden="true"></i></span><span><span class="name">MindVision</span><span class="role">Clinician</span></span></a>
+        <nav><div class="nav-section">Clinical</div><a class="nav-link "><i class="ti ti-list-check" aria-hidden="true"></i>Triage and caseload</a><a class="nav-link "><i class="ti ti-star" aria-hidden="true"></i>Feedback reports</a><a class="nav-link active new-dark"><i class="ti ti-calendar-time" aria-hidden="true"></i>My schedule</a><div class="nav-section">Explore</div><a class="nav-link "><i class="ti ti-books" aria-hidden="true"></i>Resource library</a></nav>
+        <div style="margin-top:auto"></div>
+        <div class="sidebar-footer" style="margin-top:0"><a class="nav-link "><i class="ti ti-user-circle" aria-hidden="true"></i>Profile</a><a class="nav-link"><i class="ti ti-logout" aria-hidden="true"></i>Log out</a></div></aside>
+      <div class="app-main"><header class="topbar"><div class="topbar-titles"><h1 class="page-title">My schedule</h1><p class="page-subtitle">When clients can book you</p></div>
+        <div class="topbar-actions"><button class="notif-bell-btn"><i class="ti ti-bell" aria-hidden="true"></i></button><a class="user-chip"><span class="avatar">DS</span><span class="who"><b>Dr. Smith</b><span>counselor</span></span></a></div></header>
+        <main class="page"><div class="dashboard-grid two"><section class="card new"><h3><i class="ti ti-clock-hour-9 lav" aria-hidden="true"></i> Weekly hours</h3><p class="muted" style="font-size:.84rem;margin-bottom:12px">Drag over the times you see clients. Booked sessions are shown for the coming week.</p><div class="wk"><div></div><div class="dow">Mon</div><div class="dow">Tue</div><div class="dow">Wed</div><div class="dow">Thu</div><div class="dow">Fri</div><div class="dow">Sat</div><div class="dow">Sun</div><div class="hh">08:00</div><div class="wc "></div><div class="wc "></div><div class="wc "></div><div class="wc "></div><div class="wc "></div><div class="wc "></div><div class="wc "></div><div class="hh">09:00</div><div class="wc on"></div><div class="wc on"></div><div class="wc on"></div><div class="wc on"></div><div class="wc on"></div><div class="wc "></div><div class="wc "></div><div class="hh">10:00</div><div class="wc on"></div><div class="wc on"><span class=ev>James Tan</span></div><div class="wc on"></div><div class="wc on"></div><div class="wc on"></div><div class="wc "></div><div class="wc "></div><div class="hh">11:00</div><div class="wc on"></div><div class="wc on"></div><div class="wc on"></div><div class="wc on"></div><div class="wc on"></div><div class="wc "></div><div class="wc "></div><div class="hh">12:00</div><div class="wc on"></div><div class="wc on"></div><div class="wc on"></div><div class="wc on"></div><div class="wc on"></div><div class="wc "></div><div class="wc "></div><div class="hh">13:00</div><div class="wc on"></div><div class="wc on"></div><div class="wc on"></div><div class="wc on"></div><div class="wc "></div><div class="wc "></div><div class="wc "></div><div class="hh">14:00</div><div class="wc on"></div><div class="wc on"></div><div class="wc on"><span class=ev>Farah Aziz</span></div><div class="wc on"></div><div class="wc "></div><div class="wc "></div><div class="wc "></div><div class="hh">15:00</div><div class="wc on"></div><div class="wc on"></div><div class="wc on"></div><div class="wc on"><span class=ev>Lee Wei</span></div><div class="wc "></div><div class="wc "></div><div class="wc "></div><div class="hh">16:00</div><div class="wc on"></div><div class="wc on"></div><div class="wc on"></div><div class="wc on"></div><div class="wc "></div><div class="wc "></div><div class="wc "></div><div class="hh">17:00</div><div class="wc "></div><div class="wc "></div><div class="wc "></div><div class="wc "></div><div class="wc "></div><div class="wc "></div><div class="wc "></div><div class="hh">18:00</div><div class="wc "></div><div class="wc "></div><div class="wc "></div><div class="wc "></div><div class="wc "></div><div class="wc "></div><div class="wc "></div></div><button class="btn" style="margin-top:14px">Save hours</button></section>
+                  <section class="card new"><h3><i class="ti ti-calendar-off lav" aria-hidden="true"></i> Leave</h3><div class="list-item"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><div><strong>11 Jan to 15 Jan 2027</strong><div class="list-item-meta"><i class="ti ti-lock" aria-hidden="true"></i> Conference in Penang (only you see this note)</div></div><button class="btn btn-secondary btn-sm">Remove</button></div></div><div style="height:14px"></div><div class="form-grid-2"><div class="form-group"><label>First day</label><input type="date" value="2027-02-08" style="margin:0"></div><div class="form-group"><label>Last day</label><input type="date" value="2027-02-09" style="margin:0"></div></div>
+   <div class="form-group"><label>Note for yourself (optional)</label><input placeholder="Clients never see this" style="margin:0"></div><button class="btn btn-secondary"><i class="ti ti-plus" aria-hidden="true"></i>Add leave</button></section></div></main></div></div></div></div>
+      <div class="pros"><div><b>Good</b>Shows hours and sessions in one picture.</div><div><b>Cost</b>The most to build, dragging is awkward on a phone, and one more menu item.</div></div></section>
+      <div class="common"><b>Same in every design</b><div class="pair even" style="align-items:start"><ul><li>Booked sessions are never moved or cancelled automatically. The counselor gets the list and reschedules them.</li>
+      <li>Clients cannot book or move a session outside the hours or into leave. A counselor can still arrange any time themselves.</li>
+      <li>New cases skip a counselor who is on leave. A case they have not answered yet goes back to the shared queue; one they are already working on stays with them.</li><li>Clients see “away until”, never the note.</li></ul>
+      <div class="mini plain"><div style="padding:22px 26px"><div class="kpi new" style="margin-bottom:14px"><span class="kpi-icon"><i class="ti ti-stethoscope" aria-hidden="true"></i></span><div><div class="kpi-label">Your counselor</div><div class="kpi-value" style="font-size:1.05rem">Dr. Smith</div><div class="muted" style="font-size:.8rem">Away until 15 Jan 2027</div></div></div>
+      <label class="slot-label">Book a session · Mon 11 Jan 2027</label><p class="muted" style="font-size:.86rem;background:var(--primary-soft);padding:10px 12px;border-radius:8px">Dr. Smith is on leave until 15 Jan 2027. Please choose a later day.</p></div></div></div></div></section><section class="topic" id="t-plan"><h1>Safety plan</h1><p class="intro">A short list the counselor and client write together, in the client’s own words: what to notice, and what to do step by step when a crisis starts. It has the six parts of the Safety Planning Intervention (Stanley and Brown, 2012), with our own headings. Only the assigned counselor can write it. The client can read it at any time.</p><section class="sample"><div class="lbl"><span class="tag">Design A</span><b>The whole plan on one page</b><span class="tag pick">Recommended</span></div>
+      <p class="note">Counselor (left): a card on the client record shows all six parts, and “Edit plan” opens one form with six boxes. Client (right): a “My safety plan” page in the menu, which can be printed.</p><div class="pair even"><div class="scroller"><div class="mini" style="height:860px"><div class="app-shell">
+      <aside class="sidebar"><a class="sidebar-brand"><span class="logo"><i class="ti ti-brain" aria-hidden="true"></i></span><span><span class="name">MindVision</span><span class="role">Clinician</span></span></a>
+        <nav><div class="nav-section">Clinical</div><a class="nav-link "><i class="ti ti-list-check" aria-hidden="true"></i>Triage and caseload</a><a class="nav-link "><i class="ti ti-star" aria-hidden="true"></i>Feedback reports</a><div class="nav-section">Explore</div><a class="nav-link "><i class="ti ti-books" aria-hidden="true"></i>Resource library</a></nav>
+        <div style="margin-top:auto"></div>
+        <div class="sidebar-footer" style="margin-top:0"><a class="nav-link "><i class="ti ti-user-circle" aria-hidden="true"></i>Profile</a><a class="nav-link"><i class="ti ti-logout" aria-hidden="true"></i>Log out</a></div></aside>
+      <div class="app-main"><header class="topbar"><div class="topbar-titles"><h1 class="page-title">Client record</h1><p class="page-subtitle">Clinical history, progress and secure messaging</p></div>
+        <div class="topbar-actions"><button class="notif-bell-btn"><i class="ti ti-bell" aria-hidden="true"></i></button><a class="user-chip"><span class="avatar">DS</span><span class="who"><b>Dr. Smith</b><span>counselor</span></span></a></div></header>
+        <main class="page"><section class="card"><div style="display:flex;gap:16px;align-items:center"><div class="profile-avatar" style="width:52px;height:52px;font-size:1.1rem">JT</div><div style="flex:1"><h2 style="margin:0 0 4px">James Tan</h2><span class="badge severe">Severe risk</span> <span class="badge moderate"><i class="ti ti-hourglass" aria-hidden="true"></i>Phase 1 · awaiting validation</span></div></div></section><section class="card new" style="margin-top:20px"><div class="section-header"><div><h3><i class="ti ti-shield-heart lav" aria-hidden="true"></i> Safety plan</h3><p class="muted" style="font-size:.82rem">Written with Dr. Smith · 23 Dec 2026 · version 2</p></div><button class="btn btn-sm"><i class="ti ti-edit" aria-hidden="true"></i>Edit plan</button></div><div class="ps"><span class="n">1</span><div><strong>Signs that a crisis may be starting</strong><p>I stop answering messages. I lie awake thinking I am a burden.</p></div></div><div class="ps"><span class="n">2</span><div><strong>Things I can do on my own</strong><p>Walk by the sea. Play the guitar. Shower and change clothes.</p></div></div><div class="ps"><span class="n">3</span><div><strong>People and places that take my mind off it</strong><p>Coffee at the corner stall. Futsal with the Thursday group.</p></div></div><div class="ps"><span class="n">4</span><div><strong>People I can ask for help</strong><p>Mei (sister), 012-555 0142. Uncle Raj, 013-555 0177.</p></div></div><div class="ps"><span class="n">5</span><div><strong>Professionals and services I can contact</strong><p>Dr. Smith, in Messages. Befrienders 03-7627 2929, 24 hours.</p></div></div><div class="ps"><span class="n">6</span><div><strong>Making my surroundings safer</strong><p>Mei looks after my medicines and gives me one week at a time.</p></div></div></section></main></div></div></div></div>
+             <div class="scroller"><div class="mini" style="height:860px"><div class="app-shell">
+      <aside class="sidebar"><a class="sidebar-brand"><span class="logo"><i class="ti ti-brain" aria-hidden="true"></i></span><span><span class="name">MindVision</span><span class="role">Client portal</span></span></a>
+        <nav><div class="nav-section">Care</div><a class="nav-link "><i class="ti ti-layout-dashboard" aria-hidden="true"></i>Overview</a><a class="nav-link "><i class="ti ti-message-circle" aria-hidden="true"></i>Messages</a><a class="nav-link "><i class="ti ti-notebook" aria-hidden="true"></i>My journal</a><a class="nav-link "><i class="ti ti-chart-line" aria-hidden="true"></i>My progress</a><a class="nav-link active new-dark"><i class="ti ti-shield-heart" aria-hidden="true"></i>My safety plan</a><div class="nav-section">Explore</div><a class="nav-link "><i class="ti ti-books" aria-hidden="true"></i>Resource library</a></nav>
+        <div style="margin-top:auto"></div>
+        <div class="sidebar-footer" style="margin-top:0"><a class="nav-link "><i class="ti ti-user-circle" aria-hidden="true"></i>Profile</a><a class="nav-link"><i class="ti ti-logout" aria-hidden="true"></i>Log out</a></div></aside>
+      <div class="app-main"><header class="topbar"><div class="topbar-titles"><h1 class="page-title">My safety plan</h1><p class="page-subtitle">What to do when things get hard</p></div>
+        <div class="topbar-actions"><button class="notif-bell-btn"><i class="ti ti-bell" aria-hidden="true"></i></button><a class="user-chip"><span class="avatar">JT</span><span class="who"><b>James Tan</b><span>client</span></span></a></div></header>
+        <main class="page"><section class="card new"><div class="section-header"><p class="muted" style="font-size:.84rem;margin:0">Start with step 1. If it does not help, go to the next one.<br>Written with Dr. Smith · 23 Dec 2026 · version 2</p><button class="btn btn-secondary btn-sm"><i class="ti ti-printer" aria-hidden="true"></i>Print</button></div><div class="ps"><span class="n">1</span><div><strong>Signs that a crisis may be starting</strong><p>I stop answering messages. I lie awake thinking I am a burden.</p></div></div><div class="ps"><span class="n">2</span><div><strong>Things I can do on my own</strong><p>Walk by the sea. Play the guitar. Shower and change clothes.</p></div></div><div class="ps"><span class="n">3</span><div><strong>People and places that take my mind off it</strong><p>Coffee at the corner stall. Futsal with the Thursday group.</p></div></div><div class="ps"><span class="n">4</span><div><strong>People I can ask for help</strong><p>Mei (sister), 012-555 0142. Uncle Raj, 013-555 0177.</p></div></div><div class="ps"><span class="n">5</span><div><strong>Professionals and services I can contact</strong><p>Dr. Smith, in Messages. Befrienders 03-7627 2929, 24 hours.</p></div></div><div class="ps"><span class="n">6</span><div><strong>Making my surroundings safer</strong><p>Mei looks after my medicines and gives me one week at a time.</p></div></div><div class="planhelp"><i class="ti ti-lifebuoy" aria-hidden="true"></i><span>In danger now? Call <b>999</b>, or Befrienders <b>03-7627 2929</b> (24 hours).</span></div></section></main></div></div></div></div></div>
+      <div class="pros"><div><b>Good</b>Both sides see the whole plan at a glance, and the client can keep it on paper.</div><div><b>Cost</b>The form has six boxes, so it is long.</div></div></section><section class="sample"><div class="lbl"><span class="tag">Design B</span><b>One step at a time</b></div>
+      <p class="note">Counselor (left): the form asks one question at a time, to use during a session. Client (right): one step at a time, with a button for the next one.</p><div class="pair even"><div class="mini plain"><div class="modal-content" style="max-width:none;box-shadow:none;border:none"><div class="modal-header"><h3>Safety plan · James Tan</h3><button class="close-btn"><i class="ti ti-x" aria-hidden="true"></i></button></div>
+              <div class="prog"><span style="width:33%"></span></div><p class="muted" style="font-size:.8rem;margin:8px 0 16px">Part 2 of 6</p><h2>Things I can do on my own</h2><p style="margin:0 0 12px;font-size:.92rem">Ask: “What has helped you, even a little, without calling anyone?”</p>
+              <textarea style="min-height:130px">Walk by the sea. Play the guitar. Shower and change clothes.</textarea><div style="display:flex;justify-content:space-between"><button class="btn btn-secondary"><i class="ti ti-arrow-left" aria-hidden="true"></i>Back</button><button class="btn">Next<i class="ti ti-arrow-right" aria-hidden="true"></i></button></div></div></div>
+              <div class="mini plain"><div style="padding:30px 32px;text-align:center"><p class="muted" style="font-size:.84rem">My safety plan · step 2 of 6</p><h2 style="font-size:1.4rem;margin:10px 0 14px">Things I can do on my own</h2>
+              <div class="bigstep">Walk by the sea.<br>Play the guitar.<br>Shower and change clothes.</div><button class="btn" style="width:100%;margin-top:18px">This did not help, show the next step</button><a class="checkin-link">Show the whole plan</a><div class="planhelp"><i class="ti ti-lifebuoy" aria-hidden="true"></i><span>In danger now? Call <b>999</b>, or Befrienders <b>03-7627 2929</b> (24 hours).</span></div></div></div></div>
+      <div class="pros"><div><b>Good</b>The questions guide a counselor who has not written a plan before, and a client in distress reads one thing at a time.</div><div><b>Cost</b>Changing one line takes several clicks, and a client in a hurry has to click through to the phone numbers of family.</div></div></section><section class="sample"><div class="lbl"><span class="tag">Design C</span><b>A panel beside the messages, and a card on Overview</b></div>
+      <p class="note">Counselor (left): the plan opens in a panel over the right side of the record, so messages stay readable while writing. Client (right): a card on Overview, shown here opened.</p><div class="pair"><div class="scroller"><div class="mini" style="height:840px"><div class="app-shell">
+      <aside class="sidebar"><a class="sidebar-brand"><span class="logo"><i class="ti ti-brain" aria-hidden="true"></i></span><span><span class="name">MindVision</span><span class="role">Clinician</span></span></a>
+        <nav><div class="nav-section">Clinical</div><a class="nav-link "><i class="ti ti-list-check" aria-hidden="true"></i>Triage and caseload</a><a class="nav-link "><i class="ti ti-star" aria-hidden="true"></i>Feedback reports</a><div class="nav-section">Explore</div><a class="nav-link "><i class="ti ti-books" aria-hidden="true"></i>Resource library</a></nav>
+        <div style="margin-top:auto"></div>
+        <div class="sidebar-footer" style="margin-top:0"><a class="nav-link "><i class="ti ti-user-circle" aria-hidden="true"></i>Profile</a><a class="nav-link"><i class="ti ti-logout" aria-hidden="true"></i>Log out</a></div></aside>
+      <div class="app-main"><header class="topbar"><div class="topbar-titles"><h1 class="page-title">Client record</h1><p class="page-subtitle">Clinical history, progress and secure messaging</p></div>
+        <div class="topbar-actions"><button class="notif-bell-btn"><i class="ti ti-bell" aria-hidden="true"></i></button><a class="user-chip"><span class="avatar">DS</span><span class="who"><b>Dr. Smith</b><span>counselor</span></span></a></div></header>
+        <main class="page"><div style="width:400px"><section class="card"><h2 style="margin:0 0 6px">James Tan</h2><span class="badge severe">Severe risk</span> <span class="badge moderate"><i class="ti ti-hourglass" aria-hidden="true"></i>Phase 1</span></section>
+                <section class="card" style="margin-top:20px"><h3><i class="ti ti-message-circle lav" aria-hidden="true"></i> Secure messages</h3><div class="chat-messages" style="min-height:360px;border-radius:10px"><div class="chat-message client">I did not sleep again.</div><div class="chat-message counselor">I am sorry to hear that. When it gets this hard, what helps you, even a little?</div><div class="chat-message client">Walking by the sea. Playing the guitar.</div><div class="chat-message counselor">And who could you tell?</div></div><div class="chat-input"><input placeholder="Write a secure message…"><button class="btn">Send</button></div></section></div></main></div></div><aside class="panel"><div class="modal-header"><h3><i class="ti ti-shield-heart lav" aria-hidden="true"></i> Safety plan</h3><button class="close-btn"><i class="ti ti-x" aria-hidden="true"></i></button></div><label class="slot-label">1. Signs that a crisis may be starting</label><textarea style="min-height:52px;margin-bottom:10px">I stop answering messages. I lie awake thinking I am a burden.</textarea><label class="slot-label">2. Things I can do on my own</label><textarea style="min-height:52px;margin-bottom:10px">Walk by the sea. Play the guitar. Shower and change clothes.</textarea><label class="slot-label">3. People and places that take my mind off it</label><textarea style="min-height:52px;margin-bottom:10px"></textarea><label class="slot-label">4. People I can ask for help</label><textarea style="min-height:52px;margin-bottom:10px"></textarea><label class="slot-label">5. Professionals and services I can contact</label><textarea style="min-height:52px;margin-bottom:10px"></textarea><label class="slot-label">6. Making my surroundings safer</label><textarea style="min-height:52px;margin-bottom:10px"></textarea><button class="btn" style="width:100%">Save plan</button></aside></div></div>
+              <div class="mini plain"><div style="padding:14px"><section class="card new"><div class="section-header"><h3><i class="ti ti-shield-heart lav" aria-hidden="true"></i> My safety plan</h3><button class="btn btn-secondary btn-sm">Close</button></div><div class="ps"><span class="n">1</span><div><strong>Signs that a crisis may be starting</strong><p>I stop answering messages. I lie awake thinking I am a burden.</p></div></div><div class="ps"><span class="n">2</span><div><strong>Things I can do on my own</strong><p>Walk by the sea. Play the guitar. Shower and change clothes.</p></div></div><div class="ps"><span class="n">3</span><div><strong>People and places that take my mind off it</strong><p>Coffee at the corner stall. Futsal with the Thursday group.</p></div></div><div class="ps"><span class="n">4</span><div><strong>People I can ask for help</strong><p>Mei (sister), 012-555 0142. Uncle Raj, 013-555 0177.</p></div></div><div class="ps"><span class="n">5</span><div><strong>Professionals and services I can contact</strong><p>Dr. Smith, in Messages. Befrienders 03-7627 2929, 24 hours.</p></div></div><div class="ps"><span class="n">6</span><div><strong>Making my surroundings safer</strong><p>Mei looks after my medicines and gives me one week at a time.</p></div></div><div class="planhelp"><i class="ti ti-lifebuoy" aria-hidden="true"></i><span>In danger now? Call <b>999</b>, or Befrienders <b>03-7627 2929</b> (24 hours).</span></div></section></div></div></div>
+      <div class="pros"><div><b>Good</b>The counselor can copy the client’s own words from the chat while writing.</div><div><b>Cost</b>The panel is narrow, and on a phone it covers the whole screen. The client’s Overview gets longer.</div></div></section>
+      <div class="common"><b>Same in every design</b><div class="pair even" style="align-items:start"><ul><li>Severe cases without a plan say so in the triage queue (right) and on the client record. It is a reminder: Phase 2 validation does not depend on it.</li><li>Saving tells the client in MindVision that the plan has changed.</li>
+      <li>The text is stored encrypted. Every version is kept, and each save is in the triage history.</li><li>A client without a plan sees nothing new.</li></ul>
+      <div class="mini plain"><div style="padding:18px"><article class="case-card level-severe"><div class="case-top"><div class="case-who"><span class="avatar-sm">JT</span><div><strong>James Tan</strong><div class="muted" style="font-size:.76rem">james@example.com</div></div></div><div class="case-tags"><span class="badge severe">Severe</span><span class="badge moderate"><i class="ti ti-hourglass" aria-hidden="true"></i>Phase 1</span></div></div>
+      <div class="case-next wait"><i class="ti ti-message-circle" aria-hidden="true"></i><span>Consult first: a two-way chat, a video call, or a session marked Completed</span></div><div class="case-next wait new" style="display:inline-flex"><i class="ti ti-shield-heart" aria-hidden="true"></i><span>No safety plan yet</span></div></article></div></div></div></div></section></div>
+<script>
+  function show(key) {
+    if (!document.getElementById('t-' + key)) key = 'helplines';
+    document.querySelectorAll('.topic').forEach(t => t.classList.toggle('on', t.id === 't-' + key));
+    document.querySelectorAll('.topnav button').forEach(b => b.classList.toggle('active', b.dataset.t === key));
+    window.scrollTo(0, 0);
+  }
+  document.querySelectorAll('.topnav button').forEach(b => b.onclick = () => { history.replaceState(null, '', '#' + b.dataset.t); show(b.dataset.t); });
+  window.addEventListener('hashchange', () => show(location.hash.slice(1)));
+  show(location.hash.slice(1));
+</script>
+</body>
+</html>

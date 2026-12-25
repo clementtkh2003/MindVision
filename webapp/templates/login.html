@@ -22,6 +22,7 @@
             </div>
             <button type="submit" class="btn" style="width: 100%; margin-top: 4px;">Log in</button>
         </form>
+        {% set help_lead = 'Need help now?' %}{% include '_help_line.html' %}
 
         <!-- Shown when the account has not been verified yet -->
         <div id="verifyPanel" style="display: none; margin-top: 18px; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--primary-soft);">
@@ -37,12 +38,14 @@
         <p class="muted" style="text-align: center; font-size: 0.875rem; margin-top: 20px;">
             New to MindVision? <a href="/register" style="font-weight: 650;">Create an account</a>
         </p>
+        {% if show_demo_accounts %}
         <div style="margin-top: 18px; padding: 12px 14px; background: var(--primary-soft); border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 0.8rem; color: var(--text-muted);">
             <p style="font-weight: 700; color: var(--primary-strong); margin-bottom: 4px;"><i class="ti ti-flask" aria-hidden="true"></i> Demo accounts</p>
             <p>Client: <code>client@mindvision.com</code> / <code>client123</code></p>
             <p>Counselor: <code>counselor@mindvision.com</code> / <code>counselor123</code></p>
             <p>Admin: <code>admin@mindvision.com</code> / <code>admin123</code></p>
         </div>
+        {% endif %}
     </div>
 </div>
 {% endblock %}

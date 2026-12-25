@@ -10,18 +10,19 @@ from flask_socketio import SocketIO
 # Ensure webapp directory is on python path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from modules.common import get_db, record_api_latency, first_non_text_field
+from modules.common import get_db, record_api_latency, first_non_text_field, CRISIS_SUPPORT
 from modules.auth_module import auth_bp
 from modules.assessment_module import assessment_bp
 from modules.ai_profiling_module import ai_profiling_bp
 from modules.triage_module import triage_bp
-from modules.progress_module import progress_bp
+from modules.progress_module import progress_bp, has_safety_plan
 from modules.appointment_module import appointment_bp
 from modules.chat_module import chat_bp, register_socketio_events
 from modules.library_module import library_bp
 from modules.feedback_module import feedback_bp
 from modules.notification_module import notification_bp
 from modules.system_incident_module import system_incident_bp
+from backend import alert_service
 
 app = Flask(
     __name__,
@@ -160,6 +161,15 @@ app.register_blueprint(system_incident_bp)
 # Register real-time SocketIO consultation events
 register_socketio_events(socketio)
 
+@app.context_processor
+def client_support_for_every_page():
+    """
+    The Malaysian crisis contacts, so a page can show them at any time and not only after a flagged result, and
+    has_safety_plan, which the client's menu calls.
+    """
+    return {'helplines': CRISIS_SUPPORT, 'has_safety_plan': has_safety_plan}
+
+
 # Universal url_for resolver fallback across modular blueprints
 @app.url_build_error_handlers.append
 def handle_build_error(error, endpoint, values):
@@ -183,6 +193,9 @@ def handle_not_found(e):
     return render_template('error.html', error_message="Page not found."), 404
 
 if __name__ == '__main__':
+    # Alert emails, session reminders and repeated alerts for waiting cases (backend/alert_service.py). A production
+    # server that imports this file instead of running it has to start this task itself.
+    socketio.start_background_task(alert_service.run_forever)
     # For local development with Flask-SocketIO. For production, deploy with Gunicorn/Eventlet.
     port = int(os.environ.get('PORT', '5000'))
     socketio.run(app, debug=False, port=port, host='0.0.0.0', allow_unsafe_werkzeug=True)

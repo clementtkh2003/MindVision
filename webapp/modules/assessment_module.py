@@ -2,12 +2,15 @@ import json
 import logging
 from flask import Blueprint, request, jsonify, render_template, redirect, url_for, session
 from datetime import datetime
+from backend.background_context import summary as background_summary
 from modules.common import (
     get_db, login_required, roles_required, check_client_access,
     risk_analyzer_model, encrypt_text, decrypt_text, resolve_assigned_counselor,
     symptom_band, questionnaire_message, journal_message, log_triage_event,
-    dass21_scores, dass21_message, parse_subscales, DASS21_TIER, recent_questionnaire_rows
+    dass21_scores, dass21_message, parse_subscales, DASS21_TIER, client_background, counselor_is_active,
+    CRISIS_SUPPORT, counselor_leave, log_record_access
 )
+from backend.alert_service import alert_case
 
 logger = logging.getLogger('MindVision.Assessment')
 assessment_bp = Blueprint('assessment_module', __name__)
@@ -36,19 +39,6 @@ CLINICAL_DISCLAIMER = (
 
 # Risk tiers in order of severity.
 RISK_RANK = {'Minimal': 0, 'Mild': 1, 'Moderate': 2, 'Severe': 3}
-
-# Shown to a client straight after a high-risk result (Malaysian services).
-CRISIS_SUPPORT = {
-    'title': 'You do not have to face this alone',
-    'message': ('If you are thinking about harming yourself or feel unsafe right now, '
-                'please contact one of these services or someone you trust.'),
-    'contacts': [
-        {'name': 'Emergency services', 'number': '999', 'hours': 'Immediate danger'},
-        {'name': 'Befrienders Kuala Lumpur', 'number': '03-7627 2929', 'hours': '24 hours, every day'},
-        {'name': 'Talian HEAL (Ministry of Health)', 'number': '15555', 'hours': '8 am to midnight, every day'},
-    ],
-}
-
 
 DRAFT_TYPES = {'NLP_Journal', 'PHQ-9', 'GAD-7'}
 
@@ -109,9 +99,16 @@ def _route_counselor(cur, client_id):
     """
     Who a new triage case goes to: the client's current counselor, else the last counselor
     who handled them (so a returning client goes back to their own counselor instead of the
-    shared intake queue). None only for clients no active counselor has ever taken.
+    shared intake queue). None for clients no active counselor has ever taken, and while that
+    counselor is on leave, so a case never waits for someone who is away.
+    Returns (counselor_id or None, a sentence for the case history).
     """
-    return resolve_assigned_counselor(cur, client_id) or _previous_counselor(cur, client_id)
+    counselor_id = resolve_assigned_counselor(cur, client_id) or _previous_counselor(cur, client_id)
+    leave = counselor_leave(cur, counselor_id) if counselor_id else None
+    if leave:
+        return None, ("Placed in the shared intake queue, because the client's counselor is on leave until "
+                      f"{leave['leave_end_date']}.")
+    return counselor_id, ("Routed to the client's counselor." if counselor_id else 'Placed in the shared intake queue.')
 
 
 def _register_phase1_triage(cur, client_id, level, risk_profile_id, note, alert_title, alert_msg):
@@ -138,12 +135,17 @@ def _register_phase1_triage(cur, client_id, level, risk_profile_id, note, alert_
         notes = f"{old_notes}\n[{stamp}] {note}" if old_notes else f"[{stamp}] {note}"
         # Keep the risk profile that set the current priority unless this result is at least as severe.
         profile_id = risk_profile_id if RISK_RANK.get(level, 0) >= RISK_RANK.get(existing, 0) else None
-        # An open case nobody owns yet goes to the client's own (or previous) counselor when there is one
-        active_counselor_id = triage.get('counselor_id') or _route_counselor(cur, client_id)
+        # An open case nobody owns yet goes to the client's own (or previous) counselor when there is one. A case whose
+        # counselor's account is no longer active, or who is on leave, is routed again, so the alert reaches someone
+        # who can act
+        owner_id = triage.get('counselor_id')
+        if owner_id and (not counselor_is_active(cur, owner_id) or counselor_leave(cur, owner_id)):
+            owner_id = None
+        active_counselor_id, routing = (owner_id, '') if owner_id else _route_counselor(cur, client_id)
         cur.execute("""
             UPDATE TriageRecord
             SET risk_profile_id = COALESCE(%s, risk_profile_id),
-                counselor_id = COALESCE(counselor_id, %s),
+                counselor_id = %s,
                 triage_phase = 'Phase 1: Pre-Vital',
                 triage_pre_vital_priority = %s,
                 triage_priority = %s,
@@ -155,10 +157,14 @@ def _register_phase1_triage(cur, client_id, level, risk_profile_id, note, alert_
         if RISK_RANK.get(priority, 0) > RISK_RANK.get(existing, 0):
             log_triage_event(cur, client_id, triage['triage_id'], 'Phase 1 priority raised',
                              from_level=existing, to_level=priority, notes=note)
+        if triage.get('counselor_id') and triage['counselor_id'] != active_counselor_id:
+            log_triage_event(cur, client_id, triage['triage_id'], 'Counselor changed', to_level=priority,
+                             notes=f'The counselor of this case is not available. {routing}')
+        triage_id = triage['triage_id']
     else:
         # Current counselor (same rule as chat and profile), else the counselor who last handled the
         # client; only clients no counselor has taken go to the shared intake queue.
-        active_counselor_id = _route_counselor(cur, client_id)
+        active_counselor_id, routing = _route_counselor(cur, client_id)
         cur.execute("""
             INSERT INTO TriageRecord (
                 client_id, counselor_id, risk_profile_id,
@@ -166,45 +172,11 @@ def _register_phase1_triage(cur, client_id, level, risk_profile_id, note, alert_
                 triage_notes, triage_status, triage_reviewed_at
             ) VALUES (%s, %s, %s, 'Phase 1: Pre-Vital', %s, %s, %s, 'Pending Validation', NOW())
         """, (client_id, active_counselor_id, risk_profile_id, level, level, encrypt_text(note)))
-        log_triage_event(cur, client_id, cur.lastrowid, 'Phase 1 opened', to_level=level,
-                         notes=note + (' Routed to the client\'s counselor.' if active_counselor_id
-                                       else ' Placed in the shared intake queue.'))
+        triage_id = cur.lastrowid
+        log_triage_event(cur, client_id, triage_id, 'Phase 1 opened', to_level=level,
+                         notes=f'{note} {routing}')
 
-    return _dispatch_triage_alert(cur, client_id, active_counselor_id, alert_title, alert_msg)
-
-
-def _dispatch_triage_alert(cur, client_id, counselor_id, title, message):
-    """
-    Dispatches triage notifications reliably.
-    If a counselor is assigned, notifies that counselor directly.
-    If unassigned (counselor_id is None), notifies all available counselors so unassigned intake is picked up.
-    Returns the number of counselors notified.
-    """
-    notified = 0
-    if counselor_id:
-        cur.execute("SELECT user_id FROM Counselor WHERE counselor_id = %s", (counselor_id,))
-        c_user = cur.fetchone()
-        if c_user:
-            cur.execute("""
-                INSERT INTO Notification (user_id, notification_title, notification_message, notification_type)
-                VALUES (%s, %s, %s, 'Triage')
-            """, (c_user['user_id'], title, message))
-            notified = 1
-    else:
-        # Broadcast to all available counselors
-        cur.execute("""
-            SELECT u.user_id
-            FROM Counselor c
-            JOIN User u ON c.user_id = u.user_id
-            WHERE c.counselor_availability_status = 'Available'
-        """)
-        for couns in cur.fetchall():
-            cur.execute("""
-                INSERT INTO Notification (user_id, notification_title, notification_message, notification_type)
-                VALUES (%s, %s, %s, 'Triage')
-            """, (couns['user_id'], title, message))
-            notified += 1
-    return notified
+    return alert_case(cur, client_id, active_counselor_id, triage_id, level, alert_title, alert_msg)
 
 
 # ==========================================
@@ -228,32 +200,15 @@ def submit_assessment(client_id):
     conn = get_db()
     try:
         with conn.cursor() as cur:
-            # Retrieve Client Demographic Context from database profile (source of truth)
-            cur.execute("""
-                SELECT client_age_group, client_gender, client_employment_status, client_demographics_completed
-                FROM Client WHERE client_id = %s
-            """, (client_id,))
-            client_demo_row = cur.fetchone() or {}
-            
-            # Demographic Context
-            demographic_context = {
-                "age_group": client_demo_row.get("client_age_group") or "Prefer not to say",
-                "gender": client_demo_row.get("client_gender") or "Prefer not to say",
-                "employment_status": client_demo_row.get("client_employment_status") or "Prefer not to say"
-            }
-            
-            # Profile the journal: type probabilities from the model, severity per type from each
-            # type's standard, plus the official bands of recent PHQ-9 / GAD-7 / DASS-21 results
-            analysis_result = risk_analyzer_model.analyze_journal(
-                journal_text, demographic_context=demographic_context,
-                questionnaires=recent_questionnaire_rows(cur, client_id))
-            calculated_risk_level = analysis_result['level']
-            risk_score_val = analysis_result['score']
+            # Profile the journal: the probability of each type (Normal + the 8 issues). It has no level unless it
+            # opens a triage case: crisis wording (Severe) or the suicide review flag (Moderate). Since 13 Dec 2026
+            # journals are not graded and have no risk index (risk_analyzer.py).
+            # The background answers only give the depression severity's "with background" reading (display only)
+            analysis_result = risk_analyzer_model.analyze_journal(journal_text,
+                                                                  background=client_background(cur, client_id))
+            calculated_risk_level = analysis_result['level']      # 'Severe', 'Moderate' or None
             profile = analysis_result['profile']
-
-            demo_ctx = analysis_result.get('demographic_context', {})
-            demo_applied = 1 if demo_ctx.get('applied') else 0
-            demo_notes = demo_ctx.get('notes', '')
+            shifted = (analysis_result.get('severity') or {}).get('background')
 
             # Save Assessment (AES-256-GCM Encrypted at Field Level)
             encrypted_journal = encrypt_text(journal_text)
@@ -264,49 +219,43 @@ def submit_assessment(client_id):
             ca_id = cur.lastrowid
             _clear_draft(cur, client_id, 'NLP_Journal')
 
-            # Save into AIRiskProfile; the profile quotes the journal, so it is encrypted like the journal
+            # Save into AIRiskProfile; the profile says why a case was opened, so it is encrypted like the journal.
+            # risk_sentiment_result holds the triage level (NULL when the journal opened no case); no risk index.
             cur.execute("""
                 INSERT INTO AIRiskProfile (client_id, ca_id, risk_sentiment_result, risk_score,
-                                           demographic_context_applied, demographic_factor_notes,
-                                           risk_primary_condition, risk_profile_detail, risk_model_version)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
-            """, (client_id, ca_id, calculated_risk_level, risk_score_val, demo_applied, demo_notes,
+                                           risk_primary_condition, risk_profile_detail, risk_model_version,
+                                           demographic_context_applied, demographic_factor_notes)
+                VALUES (%s, %s, %s, NULL, %s, %s, %s, %s, %s)
+            """, (client_id, ca_id, calculated_risk_level,
                   analysis_result.get('primary_type'), encrypt_text(json.dumps(profile)),
-                  analysis_result.get('model_version')))
+                  analysis_result.get('model_version'), bool(shifted), background_summary(shifted)))
             risk_profile_id = cur.lastrowid
 
-            # Update Client Risk (automated results can only raise it)
-            overall_level = _raise_client_risk(cur, client_id, calculated_risk_level)
-
-            # Two-Phase Triage: Automatically register Phase 1 (Pre-Vital Assessment) for clinical review
+            # Two-Phase Triage: crisis wording, a warning sign or the suicide review flag registers Phase 1 for clinical review
             counselors_notified = 0
             crisis_terms = analysis_result.get('crisis_terms') or []
-            if calculated_risk_level in ['Moderate', 'Severe']:
-                crisis_note = (
-                    f"CRITICAL: crisis language detected ({', '.join(crisis_terms)}); escalated to Severe for urgent review. "
-                    if crisis_terms else ''
-                )
-                deciding = next((p for p in profile['profiles'] if p['type'] == profile['overall']['deciding_type']), None)
-                finding = (f"{deciding['type']} {deciding['tier']} ({deciding['standard_level']})"
-                           if deciding else calculated_risk_level)
-                likely = ', '.join(f"{t['type']} {t['probability']:.0%}" for t in profile['types'][:3]) if profile['types'] else ''
-                phase1_note = (f"Phase 1 automated journal profile: {calculated_risk_level}, set by {finding}. "
+            if calculated_risk_level:
+                # Update Client Risk (automated results can only raise it)
+                _raise_client_risk(cur, client_id, calculated_risk_level)
+                likely = ', '.join(f"{t['type']} {t['probability']:.0%}" for t in profile['types'][:3])
+                phase1_note = (f"Phase 1 automated journal check: {calculated_risk_level}. {analysis_result['reason']} "
                                + (f"Most likely types: {likely}. " if likely else '')
-                               + f"{crisis_note}Awaiting Phase 2 clinical vital evaluation. {demo_notes}")
+                               + "Awaiting Phase 2 clinical validation.")
                 # Notifications are stored unencrypted, so they carry the level only; the mental health
                 # type and reasons stay in the encrypted triage note and journal profile.
                 alert_title = (
                     "Critical Triage Alert: Crisis Language Detected" if crisis_terms
                     else f"Urgent Triage Request ({calculated_risk_level} Risk)"
                 )
-                alert_msg = (f"Patient submitted a {calculated_risk_level} risk journal. Open the client record "
-                             f"for the type profile and reasons. Requires Phase 2 vital assessment.")
+                alert_msg = (f"Patient submitted a journal that needs review ({calculated_risk_level}). Open the client "
+                             f"record for the type probabilities and the reason. Requires Phase 2 validation.")
                 counselors_notified = _register_phase1_triage(
                     cur, client_id, calculated_risk_level, risk_profile_id, phase1_note, alert_title, alert_msg)
             has_counselor = bool(resolve_assigned_counselor(cur, client_id))
 
         conn.commit()
-        show_crisis = calculated_risk_level == 'Severe' or bool(crisis_terms)
+        # Crisis wording, warning signs and the suicide review flag all show the client crisis contacts
+        show_crisis = bool(calculated_risk_level)
         # The AI level and score are stored for the counselor's Phase 2 review; the client
         # gets a plain message, plus crisis contacts when needed.
         return jsonify({
@@ -341,6 +290,8 @@ def manage_client_demographics(client_id=None):
     # Only client self-editing and administrators may modify demographic information
     if request.method == 'POST' and current_role not in ['client', 'admin']:
         return jsonify({'status': 'error', 'message': 'Only clients and administrators may update demographic profiles.'}), 403
+    if request.method == 'GET':
+        log_record_access(target_client_id)
 
     conn = get_db()
     try:
@@ -467,15 +418,15 @@ def submit_phq9(client_id):
             """, (client_id, ca_id, risk_level, normalized_score))
             risk_profile_id = cur.lastrowid
             
-            overall_level = _raise_client_risk(cur, client_id, risk_level)
+            _raise_client_risk(cur, client_id, risk_level)
 
             # Two-Phase Triage Registration
             counselors_notified = 0
             if risk_level in ['Moderate', 'Severe'] or has_suicidal_ideation:
                 raw_triage_note = (
-                    f"Phase 1 PHQ-9 intake score {total_score}/27. CRITICAL: Suicidal ideation flagged on Item 9: {item_9_score}/3. Requires urgent clinical vital evaluation."
+                    f"Phase 1 PHQ-9 intake score {total_score}/27. CRITICAL: Suicidal ideation flagged on Item 9: {item_9_score}/3. Requires urgent clinical review."
                     if has_suicidal_ideation else
-                    f"Phase 1 PHQ-9 intake score {total_score}/27. Awaiting Phase 2 clinical vital evaluation."
+                    f"Phase 1 PHQ-9 intake score {total_score}/27. Awaiting Phase 2 clinical validation."
                 )
                 # Clinical Safety Alert: Always dispatched for suicidal ideation or
                 # severe scores. Notifications are stored unencrypted, so they give
@@ -502,9 +453,6 @@ def submit_phq9(client_id):
             'client_message': questionnaire_message('PHQ-9', total_score, counselors_notified > 0),
             'item_9_score': item_9_score,
             'suicidal_ideation_flag': has_suicidal_ideation,
-            'risk_level': risk_level,
-            'risk_score': normalized_score,
-            'overall_risk_level': overall_level,
             'counselor_notified': counselors_notified > 0,
             'crisis_support': CRISIS_SUPPORT if show_crisis else None,
             'clinical_disclaimer': CLINICAL_DISCLAIMER
@@ -563,14 +511,14 @@ def submit_gad7(client_id):
             """, (client_id, ca_id, risk_level, normalized_score))
             risk_profile_id = cur.lastrowid
             
-            overall_level = _raise_client_risk(cur, client_id, risk_level)
+            _raise_client_risk(cur, client_id, risk_level)
 
             # Two-Phase Triage Registration
             counselors_notified = 0
             if risk_level in ['Moderate', 'Severe']:
-                raw_triage_note = f'Phase 1 GAD-7 anxiety intake score {total_score}/21 ({risk_level} risk). Awaiting Phase 2 clinical vital evaluation.'
+                raw_triage_note = f'Phase 1 GAD-7 anxiety intake score {total_score}/21 ({risk_level} risk). Awaiting Phase 2 clinical validation.'
                 alert_title = f'Urgent Triage Alert ({risk_level} Anxiety Risk)'
-                alert_msg = f'Patient submitted GAD-7 with {risk_level} score ({total_score}/21). Requires Phase 2 vital assessment.'
+                alert_msg = f'Patient submitted GAD-7 with {risk_level} score ({total_score}/21). Requires Phase 2 validation.'
                 counselors_notified = _register_phase1_triage(
                     cur, client_id, risk_level, risk_profile_id, raw_triage_note, alert_title, alert_msg)
 
@@ -582,9 +530,6 @@ def submit_gad7(client_id):
             'max_score': 21,
             'symptom_level': symptom_band('GAD-7', total_score)['band'],
             'client_message': questionnaire_message('GAD-7', total_score, counselors_notified > 0),
-            'risk_level': risk_level,
-            'risk_score': normalized_score,
-            'overall_risk_level': overall_level,
             'counselor_notified': counselors_notified > 0,
             'crisis_support': CRISIS_SUPPORT if risk_level == 'Severe' else None,
             'clinical_disclaimer': CLINICAL_DISCLAIMER
@@ -647,9 +592,9 @@ def submit_dass21(client_id):
             counselors_notified = 0
             if risk_level in ['Moderate', 'Severe']:
                 summary = ', '.join(f'{name} {score}/42 ({bands[name]})' for name, score in subscales.items())
-                raw_triage_note = f'Phase 1 DASS-21 intake: {summary}. Awaiting Phase 2 clinical vital evaluation.'
+                raw_triage_note = f'Phase 1 DASS-21 intake: {summary}. Awaiting Phase 2 clinical validation.'
                 alert_title = f'Urgent Triage Alert ({risk_level} DASS-21 Result)'
-                alert_msg = f'Patient submitted a DASS-21 with a {risk_level} result. Requires Phase 2 vital assessment.'
+                alert_msg = f'Patient submitted a DASS-21 with a {risk_level} result. Requires Phase 2 validation.'
                 counselors_notified = _register_phase1_triage(
                     cur, client_id, risk_level, risk_profile_id, raw_triage_note, alert_title, alert_msg)
 
@@ -688,7 +633,7 @@ def assessment_draft(client_id):
                 cur.execute("""
                     SELECT * FROM ClinicalAssessment 
                     WHERE client_id = %s AND ca_status = 'Draft' 
-                    ORDER BY ca_submitted_at DESC LIMIT 1
+                    ORDER BY ca_submitted_at DESC, ca_id DESC LIMIT 1
                 """, (client_id,))
                 draft = cur.fetchone()
                 draft_dict = dict(draft) if draft else None
@@ -772,14 +717,16 @@ def get_client_journals(client_id):
     # (same rule as the client record page). Deleting still needs the assigned counselor or an admin.
     if not check_client_access(client_id, allow_unassigned_intake=True):
         return jsonify({'error': 'Unauthorized: Caseload access restricted.'}), 403
-    
+    log_record_access(client_id)
+
     conn = get_db()
     try:
         with conn.cursor() as cur:
-            # Each completed assessment with its AI result (risk index and tier) for the counselor's review;
-            # journals also carry their type profile (probabilities, severity per type, reasons, evidence)
+            # Each completed assessment with its result for the counselor's review: questionnaires their score and
+            # level; journals their type profile (probabilities, and the triage level only if they opened a case).
+            # Journals have no score since 13 Dec 2026, so an older journal's stored risk index is not sent.
             cur.execute("""
-                SELECT ca.*, ap.risk_score, ap.risk_sentiment_result, ap.demographic_context_applied,
+                SELECT ca.*, ap.risk_score, ap.risk_sentiment_result,
                        ap.risk_primary_condition, ap.risk_profile_detail, ap.risk_model_version
                 FROM ClinicalAssessment ca
                 LEFT JOIN AIRiskProfile ap ON ap.ca_id = ca.ca_id
@@ -790,6 +737,8 @@ def get_client_journals(client_id):
             for row in cur.fetchall():
                 j_dict = dict(row)
                 j_dict['ca_journal'] = decrypt_text(j_dict.get('ca_journal'))
+                if j_dict.get('ca_type') == 'NLP_Journal':
+                    j_dict['risk_score'] = None
                 detail = j_dict.pop('risk_profile_detail', None)
                 j_dict['risk_profile'] = None
                 if detail:

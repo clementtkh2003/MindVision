@@ -104,6 +104,11 @@ def init_db():
     ensure_schema(conn)
 
     cur.execute("SET FOREIGN_KEY_CHECKS = 0")
+    cur.execute("TRUNCATE TABLE EmailOutbox")
+    cur.execute("TRUNCATE TABLE RecordAccessLog")
+    cur.execute("TRUNCATE TABLE SafetyPlan")
+    cur.execute("TRUNCATE TABLE CounselorLeave")
+    cur.execute("TRUNCATE TABLE CounselorHours")
     cur.execute("TRUNCATE TABLE TriageHistory")
     cur.execute("TRUNCATE TABLE AuthCode")
     cur.execute("TRUNCATE TABLE SystemIncident")
@@ -157,15 +162,18 @@ def init_db():
             (m['title'], m['category'], m['type'], m['url'], m['description'], m['image'])
         )
 
-    # 7. Demo caseload link: the demo counselor has accepted the demo client.
+    # 7. Demo caseload link: the demo counselor accepted the demo client an hour ago, so the demo chat above
+    # (both have written) is a consultation held after acceptance and Phase 2 validation is open.
     # No assessment, AI risk profile, feedback, incidents or health logs are seeded:
     # those must come from real use of the system.
     cur.execute(
-        "INSERT INTO TriageRecord (client_id, counselor_id, triage_notes, triage_status, triage_reviewed_at) VALUES (1, 1, %s, 'Accepted', NOW())",
+        "INSERT INTO TriageRecord (client_id, counselor_id, triage_notes, triage_status, triage_reviewed_at) "
+        "VALUES (1, 1, %s, 'Accepted', NOW() - INTERVAL 1 HOUR)",
         (encrypt_text('Demo seed: case accepted by the demo counselor.'),)
     )
     cur.execute(
-        "INSERT INTO TriageHistory (client_id, triage_id, history_action, history_actor_id, history_notes) VALUES (1, %s, 'Accepted', 2, %s)",
+        "INSERT INTO TriageHistory (client_id, triage_id, history_action, history_actor_id, history_notes, history_created_at) "
+        "VALUES (1, %s, 'Accepted', 2, %s, NOW() - INTERVAL 1 HOUR)",
         (cur.lastrowid, encrypt_text('Demo seed: case accepted by the demo counselor.'))
     )
 

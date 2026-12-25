@@ -1,0 +1,53 @@
+@file webapp/modules/assessment_module.py
+@module 2
+@title Journals and questionnaires
+@purpose Receives everything a client submits (journal, PHQ-9, GAD-7, DASS-21), saves it, and opens a triage case when the result needs a counselor.
+@about
+This is where the AI result meets the triage rules. All four submissions follow the same steps:
+
+1. check that the client is writing in their **own** record, and that the answers are complete and in range;
+2. work out the result: the AI for a journal, the official score bands for a questionnaire;
+3. save the submission in `ClinicalAssessment` and its result in `AIRiskProfile`;
+4. if the result is serious, raise the client's risk level and open or raise a Phase 1 case;
+5. save everything together (one `commit`), then answer with plain words, plus crisis contacts when needed.
+
+**Automated results can only raise a risk level.** Lowering it is a counselor's decision, made in Phase 2.
+
+**The client never sees** the AI's level, probabilities or score. They read their questionnaire band in plain words.
+@group Rules used by every submission
+@const RISK_RANK
+The order of the four levels: Minimal, Mild, Moderate, Severe.
+@const VALID_AGE_GROUPS / VALID_GENDERS / VALID_EMPLOYMENT
+The answers allowed for the three background questions. `auth_module` uses the same lists when a client registers.
+@fn _is_own_client_record
+True only when a client acts on their own record. Nobody fills in an assessment for someone else.
+@fn _clear_draft
+Deletes the saved draft once the real entry is submitted.
+@fn _higher_risk
+Returns the more serious of two levels.
+@fn _raise_client_risk
+Raises the client's level if the new one is higher, and never lowers it.
+@fn _previous_counselor
+The last counselor who had this client's case, unless the client left them or their account is no longer active.
+@fn _route_counselor
+Decides who gets a new case: the client's current counselor, then their last one, and otherwise the shared queue. A counselor on leave is skipped.
+@fn _register_phase1_triage
+Opens a Phase 1 case, or adds to the open one. An open case keeps its highest priority and all earlier notes, so a milder result never hides an earlier crisis. It writes the timeline entry and calls `alert_case`.
+@group Submitting
+@fn submit_assessment
+The journal route. Sends the text to the AI, encrypts it, stores the type profile and opens a case if the AI's rule says so.
+@fn submit_phq9
+Nine answers from 0 to 3, added up to 27. Any answer above 0 on question 9 (thoughts of self-harm) makes the result Severe and always opens a case.
+@fn submit_gad7
+Seven answers, added up to 21.
+@fn submit_dass21
+Twenty-one answers, giving three scores (depression, anxiety, stress). The most serious one sets the level.
+@fn assessment_draft
+Loads or saves an unfinished journal. Drafts are encrypted and only the client can read them.
+@group Background answers and history
+@fn manage_client_demographics
+Reads or changes the client's age group, gender and employment. Only the listed answers are accepted.
+@fn get_client_journals
+The client's completed assessments with their results, for counselors and admins. This is what fills the client record's history.
+@fn delete_assessment
+Deletes one assessment and its AI result. The triage case stays; only its link to the deleted result is cleared.

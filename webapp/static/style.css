@@ -17,6 +17,11 @@
   --level-moderate-bg: #fffbeb; --level-moderate: #b45309;
   --level-severe-bg: #fef2f2;   --level-severe: #b91c1c;
 
+  /* Questionnaire lines on the counselor's score trend chart (one colour and point shape each) */
+  --chart-phq9: #8a6fbd;
+  --chart-gad7: #2a9d8f;
+  --chart-dass21: #c2410c;
+
   /* Lavender and white surfaces */
   --bg-color: #ffffff;
   --surface: #ffffff;
@@ -167,6 +172,12 @@ button.nav-link {
 
 .sidebar-footer { margin-top: auto; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, 0.28); }
 
+/* "Get help now" (client pages): in the menu above Profile, and in the top bar where the menu is folded away */
+button.nav-link.help-btn { margin: auto 0 12px; flex-shrink: 0; background: #ffffff; color: var(--primary-strong); font-weight: 650; }
+button.nav-link.help-btn:hover { background: var(--primary-soft); }
+.help-btn + .sidebar-footer { margin-top: 0; }
+.notif-bell-btn.help-top { display: none; }
+
 .app-main {
   flex: 1;
   min-width: 0;
@@ -246,6 +257,7 @@ button.nav-link {
   }
   .app-main { margin-left: 0; }
   .menu-toggle { display: inline-grid; place-items: center; }
+  .notif-bell-btn.help-top { display: inline-flex; }
   .topbar { padding: 10px 16px; }
   .page { padding: 20px 16px 40px; }
   .user-chip .who { display: none; }
@@ -439,6 +451,8 @@ button:focus-visible, .btn:focus-visible, .nav-link:focus-visible, a:focus-visib
 .btn-danger:hover { background: #dc2626; }
 .btn-success, .btn[style*="background: var(--success)"] { background: var(--success); color: #ffffff; }
 .btn-sm { padding: 6px 12px; font-size: 0.8rem; }
+/* An action that is not available yet (e.g. Validate Phase 2 before a consultation) looks it; its title says why */
+button:disabled, .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
 /* ============================ Badges ============================ */
 
@@ -488,6 +502,7 @@ button:focus-visible, .btn:focus-visible, .nav-link:focus-visible, a:focus-visib
   border-bottom: 1px solid var(--border);
   vertical-align: middle;
 }
+.user-table th, .user-table td { padding-left: 10px; padding-right: 10px; }
 .triage-table th, .user-table th {
   background: var(--primary-soft);
   color: var(--primary-strong);
@@ -497,6 +512,8 @@ button:focus-visible, .btn:focus-visible, .nav-link:focus-visible, a:focus-visib
   letter-spacing: 0.05em;
 }
 .triage-table tr:hover td, .user-table tr:hover td { background: #fcfaff; }
+.access-filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.access-filters select { width: 180px; margin: 0; }
 
 /* ============================ Notifications ============================ */
 
@@ -555,6 +572,9 @@ button:focus-visible, .btn:focus-visible, .nav-link:focus-visible, a:focus-visib
 .notif-item.unread { background: var(--primary-soft); box-shadow: inset 3px 0 0 var(--primary); }
 .notif-title { font-weight: 650; font-size: 0.86rem; margin-bottom: 2px; }
 .notif-time { font-size: 0.72rem; color: var(--text-faint); margin-top: 4px; }
+.notif-acts { float: right; display: inline-flex; gap: 8px; }
+.notif-acts button { background: none; border: none; padding: 0; color: var(--primary-strong); font-size: 0.72rem; }
+.notif-acts button:hover { text-decoration: underline; }
 .notif-empty { padding: 24px 16px; text-align: center; color: var(--text-muted); font-size: 0.85rem; }
 
 /* ============================ Logs (admin) ============================ */
@@ -661,6 +681,8 @@ button:focus-visible, .btn:focus-visible, .nav-link:focus-visible, a:focus-visib
 }
 .chat-message.client { float: right; background: var(--primary); color: #ffffff; border-bottom-right-radius: 4px; }
 .chat-message.counselor { float: left; background: #ffffff; color: var(--text-main); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+.msg-retract { background: none; border: none; padding: 0 2px; margin-left: 4px; color: inherit; opacity: 0.7; font-size: 0.75rem; }
+.msg-retract:hover { opacity: 1; background: none; }
 .chat-message .time { font-size: 0.7rem; opacity: 0.8; margin-top: 4px; text-align: right; }
 .chat-input { display: flex; gap: 10px; padding: 12px; background: #ffffff; border-top: 1px solid var(--border); }
 .chat-input input { flex: 1; margin: 0; border-radius: 999px; padding: 10px 16px; }
@@ -868,6 +890,46 @@ button:focus-visible, .btn:focus-visible, .nav-link:focus-visible, a:focus-visib
 .timeline-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .timeline-title { font-weight: 650; margin-bottom: 4px; }
 
+/* ============================ Helplines ============================ */
+/* Design A of static/design_samples/safety_features_designs.html (25 Dec 2026) */
+
+.help-rows { display: grid; gap: 10px; }
+.help-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px; color: inherit; text-decoration: none; }
+.help-row:hover { border-color: var(--primary); background: var(--primary-soft); }
+.help-row .num { font-weight: 700; color: var(--primary-strong); white-space: nowrap; }
+.help-line { display: flex; gap: 8px; margin-top: 16px; font-size: 0.84rem; color: var(--text-muted); }
+.help-line i { color: var(--primary-strong); margin-top: 3px; }
+.help-line a { font-weight: 700; color: var(--primary-strong); text-decoration: none; white-space: nowrap; }
+.help-line a:hover { text-decoration: underline; }
+
+/* Safety plan: the numbered parts on the client record and on the client's own page, which can be printed */
+.plan-parts { list-style: none; counter-reset: part; }
+.plan-parts li { position: relative; counter-increment: part; padding: 10px 0 10px 38px; border-top: 1px solid var(--border); break-inside: avoid; }
+.plan-parts li:first-child { border-top: none; }
+.plan-parts li::before {
+  content: counter(part);
+  position: absolute; left: 0; top: 10px;
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  background: var(--primary); color: #ffffff;
+  display: grid; place-items: center;
+  font-size: 0.82rem; font-weight: 700;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+.plan-parts strong { font-size: 0.92rem; }
+.plan-parts p { font-size: 0.9rem; color: var(--text-muted); white-space: pre-line; overflow-wrap: anywhere; }
+.plan-page { max-width: 760px; }
+.plan-page .help-line { padding: 11px 14px; background: var(--primary-soft); border-radius: var(--radius-sm); font-size: 0.88rem; }
+.print-only { display: none; }
+@media print {
+  .sidebar, .topbar, .modal, .no-print { display: none !important; }
+  .print-only { display: block; }
+  .app-main { margin-left: 0; }
+  .page { max-width: none; padding: 0; }
+  .plan-page { max-width: none; border: none; box-shadow: none; }
+  .plan-parts p { color: var(--text-main); }
+}
+
 /* ============================ Misc ============================ */
 
 @media (max-width: 640px) {
@@ -901,14 +963,38 @@ button:focus-visible, .btn:focus-visible, .nav-link:focus-visible, a:focus-visib
 .fc-icon-chevron-left::before { content: "‹" !important; font-family: system-ui, sans-serif !important; font-size: 1.5rem; font-weight: 700; line-height: 1; }
 .fc-icon-chevron-right::before { content: "›" !important; font-family: system-ui, sans-serif !important; font-size: 1.5rem; font-weight: 700; line-height: 1; }
 
+/* Working hours and leave (counselor), design A of static/design_samples/safety_features_designs.html (25 Dec 2026).
+   FullCalendar marks days and hours outside businessHours as fc-non-business. */
+.fc .fc-non-business { background: repeating-linear-gradient(135deg, var(--surface-hover) 0 6px, var(--surface) 6px 12px); }
+.fc .fc-daygrid-block-event .fc-event-time { flex-shrink: 0; }
+.fc .fc-bg-event.cal-leave { background: var(--primary-tint); opacity: 1; }
+.fc .fc-bg-event.cal-leave .fc-event-title { margin: 4px 6px; font-size: 0.76rem; font-style: normal; font-weight: 650; color: var(--primary-strong); }
+.cal-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 12px; font-size: 0.8rem; color: var(--text-muted); }
+.cal-legend[hidden], .cal-legend span[hidden] { display: none; }
+.swatch { display: inline-block; width: 14px; height: 14px; border: 1px solid var(--border-strong); border-radius: 4px; vertical-align: -2px; margin-right: 6px; }
+.swatch.off { background: repeating-linear-gradient(135deg, var(--border-strong) 0 2px, var(--surface) 2px 5px); }
+.swatch.leave { background: var(--primary-tint); }
+.swatch.move { background: var(--level-moderate); }
+.hours-row { display: grid; grid-template-columns: 122px minmax(0, 134px) 18px minmax(0, 134px); gap: 10px; align-items: center; min-height: 47px; font-size: 0.9rem; }
+.hours-row label { display: flex; gap: 8px; align-items: center; font-weight: 550; cursor: pointer; }
+.hours-row input[type="time"] { margin: 0; padding: 7px 10px; }
+.hours-row .off-text { grid-column: 2 / -1; }
+.hours-row.is-off label { color: var(--text-muted); }
+.hours-row.is-off .work, .hours-row:not(.is-off) .off-text { display: none; }
+@media (max-width: 480px) {
+  .hours-row { grid-template-columns: minmax(0, 1fr) 18px minmax(0, 1fr); padding: 7px 0; }
+  .hours-row label, .hours-row .off-text { grid-column: 1 / -1; }
+}
+.leave-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.to-move { display: flex; gap: 10px; margin-top: 10px; padding: 12px 14px; background: var(--level-moderate-bg); border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 0.9rem; }
+.to-move > i { color: var(--level-moderate); margin-top: 3px; }
+.to-move > div { flex: 1; min-width: 0; }
+.to-move-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); font-size: 0.88rem; }
+
 /* ---- Journal type profile (counselor client record, design A) ---- */
 .profile-block { margin-top: 10px; padding-top: 12px; border-top: 1px dashed var(--border-strong); }
-.profile-summary { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 0.84rem; margin-bottom: 12px; }
-.profile-pill { background: var(--primary-soft); border: 1px solid var(--border); border-radius: 999px; padding: 3px 11px; }
 .profile-block h4 { font-size: 0.9rem; margin: 4px 0 6px; display: flex; align-items: center; gap: 6px; }
 .profile-block h4 i { color: var(--primary); }
-.profile-legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px; }
-.profile-legend span::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; background: var(--swatch); }
 .profile-chart { position: relative; height: 320px; margin-bottom: 14px; }
 .profile-hint { font-size: 0.74rem; color: var(--text-faint); font-weight: 500; margin-left: 4px; }
 /* Level guide (design B): the four levels of the issue under the mouse, side by side */
@@ -925,19 +1011,104 @@ button:focus-visible, .btn:focus-visible, .nav-link:focus-visible, a:focus-visib
 .level-grid { display: grid; grid-template-columns: 92px repeat(4, minmax(120px, 1fr)); font-size: 0.74rem; overflow-x: auto; }
 .level-grid > div { padding: 7px 8px; border-bottom: 1px solid var(--border); line-height: 1.4; }
 .level-grid .rh { color: var(--text-faint); font-weight: 600; font-size: 0.66rem; text-transform: uppercase; letter-spacing: .03em; }
-.level-grid .cur { background: var(--primary-soft); }
 .level-grid .q-chip { font-size: 0.7rem; margin: 3px 4px 0 0; padding: 1px 7px; }
 .level-signs { padding: 8px 14px 4px; font-size: 0.72rem; color: var(--text-muted); line-height: 1.5; }
 .level-signs b { color: var(--text-main); font-weight: 600; }
 .level-pop-foot { padding: 7px 14px 10px; border-top: 1px solid var(--border); font-size: 0.7rem; color: var(--text-faint); line-height: 1.45; }
-.profile-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 12px; }
-.profile-card { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; background: var(--surface); }
-.profile-card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
-.profile-card-top b { font-size: 0.95rem; }
-.profile-card ul { margin: 6px 0 0 18px; font-size: 0.84rem; line-height: 1.55; }
-.profile-card details { margin-top: 8px; }
-.profile-card summary { cursor: pointer; font-size: 0.82rem; color: var(--primary-strong); font-weight: 600; }
-.profile-quote { font-size: 0.82rem; border-left: 2px solid var(--border-strong); padding: 3px 0 3px 9px; margin: 6px 0; color: var(--text-main); }
-.profile-quote small { display: block; color: var(--text-faint); font-size: 0.74rem; }
 .q-chip { display: inline-flex; gap: 6px; align-items: center; background: var(--surface-hover); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 3px 9px; font-size: 0.78rem; margin: 6px 6px 0 0; }
 .profile-note { font-size: 0.78rem; color: var(--text-faint); margin-top: 10px; }
+/* Depression severity strip on a journal's type chart (design A, 19 Dec 2026; run 6, display only) */
+.sev-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; background: var(--primary-soft); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 14px; margin-bottom: 12px; }
+.sev-what { font-size: 0.84rem; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+.sev-what i { color: var(--primary-strong); }
+.sev-what .profile-hint { margin-left: 0; }
+.sev-scale { flex: 1; min-width: 240px; }
+.sev-bar { display: flex; height: 12px; border-radius: 999px; overflow: hidden; background: var(--border); }
+.sev-seg { display: block; height: 100%; opacity: 0.45; }
+.sev-seg.top { opacity: 1; }
+.sev-seg.minimal { background: var(--level-minimal); } .sev-seg.mild { background: var(--level-mild); }
+.sev-seg.moderate { background: var(--level-moderate); } .sev-seg.severe { background: var(--level-severe); }
+.sev-keys { display: flex; justify-content: space-between; gap: 6px; font-size: 0.7rem; color: var(--text-muted); margin-top: 4px; }
+.sev-keys .top { font-weight: 650; color: var(--text-main); }
+.sev-note { flex-basis: 100%; font-size: 0.72rem; color: var(--text-faint); }
+/* Booking start times (design B of booking_busy_times_designs.html): taken ones struck out */
+.slot-label { display: block; font-size: 0.85rem; font-weight: 600; color: var(--text-main); margin-bottom: 6px; }
+.slot-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.slot { gap: 0; background: var(--surface); color: var(--text-main); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); padding: 7px 4px; font-size: 0.8rem; font-weight: 550; line-height: 1.2; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.slot:hover:not([disabled]) { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-strong); }
+.slot.on, .slot.on:hover { background: var(--primary-strong); border-color: var(--primary-strong); color: #fff; }
+.slot.taken { background: repeating-linear-gradient(135deg, var(--surface-hover) 0 6px, var(--surface) 6px 12px); color: var(--text-faint); border-style: dashed; cursor: not-allowed; opacity: 1; }
+.slot.taken small { font-size: 0.62rem; font-weight: 500; }
+@media (max-width: 420px) { .slot-grid { grid-template-columns: repeat(3, 1fr); } }
+
+/* Two readings (since 20 Dec 2026): from the text, and with the client's background answers */
+.sev-row { flex-basis: 100%; display: grid; grid-template-columns: 130px 1fr; gap: 4px 12px; align-items: center; }
+.sev-row-k { font-size: 0.76rem; font-weight: 600; color: var(--text-muted); }
+.sev-bg { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 0.74rem; color: var(--text-muted); }
+.sev-chip { display: inline-flex; gap: 4px; align-items: center; background: var(--surface); border: 1px solid var(--border-strong); border-radius: 999px; padding: 1px 9px; color: var(--text-main); }
+.sev-chip b { font-weight: 650; color: var(--primary-strong); }
+.sev-or { font-weight: 600; color: var(--text-main); }
+@media (max-width: 640px) { .sev-row { grid-template-columns: 1fr; } }
+.profile-triage { display: flex; gap: 8px; align-items: flex-start; background: var(--level-severe-bg); color: var(--level-severe); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 12px; font-size: 0.84rem; margin-bottom: 10px; }
+
+/* My journal (client): list of entries on the left, the chosen entry on the right (design C, 20 Dec 2026) */
+.jr-months { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 16px; }
+.jr-split { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.jr-split[hidden], #jrEmpty[hidden] { display: none; }
+.jr-list { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 6px; max-height: 560px; overflow-y: auto; }
+.jr-item { display: block; width: 100%; text-align: left; background: none; border: none; border-radius: var(--radius-sm); padding: 10px 10px; cursor: pointer; font: inherit; color: var(--text-main); }
+.jr-item:hover { background: var(--primary-soft); }
+.jr-item.active { background: var(--primary-soft); box-shadow: inset 3px 0 0 var(--primary); }
+.jr-day { display: block; font-weight: 650; font-size: 0.82rem; }
+.jr-preview { display: block; color: var(--text-muted); font-size: 0.82rem; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jr-reader { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 20px 22px; min-height: 220px; }
+.jr-date { font-size: 0.82rem; color: var(--text-muted); display: flex; gap: 6px; align-items: center; }
+.jr-body { font-size: 0.96rem; line-height: 1.7; margin: 12px 0 18px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.jr-privacy { display: flex; gap: 8px; align-items: flex-start; background: var(--primary-soft); border-radius: var(--radius-sm); padding: 9px 12px; font-size: 0.8rem; color: var(--text-muted); line-height: 1.45; }
+.jr-privacy i { color: var(--primary-strong); margin-top: 2px; }
+@media (max-width: 760px) {
+  .jr-split { grid-template-columns: minmax(0, 1fr); }
+  .jr-list { max-height: 300px; }
+}
+
+/* How a session is held (Video call / Chat / In person) and the join button (design C, 20 Dec 2026) */
+.meet-choice { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; border: none; padding: 0; margin: 0; }
+.meet-choice legend { font-size: 0.85rem; font-weight: 600; margin-bottom: 6px; padding: 0; }
+.meet-choice label { display: flex; flex-direction: column; align-items: center; gap: 4px; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 6px; font-size: 0.8rem; color: var(--text-muted); cursor: pointer; text-align: center; }
+.meet-choice label i { font-size: 1.3rem; color: var(--primary-strong); }
+.meet-choice input { position: absolute; opacity: 0; pointer-events: none; }
+.meet-choice input:checked + label { border: 2px solid var(--primary-strong); background: var(--primary-soft); color: var(--text-main); font-weight: 650; padding: 9px 5px; }
+.meet-choice input:focus-visible + label { outline: 2px solid var(--primary-strong); outline-offset: 2px; }
+.meet-badge { display: inline-flex; align-items: center; gap: 4px; padding: 1px 9px; border-radius: 999px; font-size: 0.74rem; font-weight: 600; background: var(--primary-soft); color: var(--primary-strong); border: 1px solid var(--border); }
+.list-item.session-live { box-shadow: inset 4px 0 0 var(--primary-strong); background: var(--primary-soft); }
+.join-hint { font-size: 0.76rem; color: var(--text-faint); margin-top: 6px; }
+
+/* ============================ Triage queue cards ============================ */
+/* One card per case (design B of static/design_samples/triage_queue_designs.html, since 20 Dec 2026) */
+.case-list { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.case-card { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--primary); border-radius: var(--radius); padding: 12px 16px; }
+.case-card.level-severe { border-left-color: var(--level-severe); }
+.case-card.level-moderate { border-left-color: var(--level-moderate); }
+.case-card.level-mild { border-left-color: var(--level-mild); }
+.case-card.level-minimal { border-left-color: var(--level-minimal); }
+.case-top { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; }
+.case-who { display: flex; align-items: center; gap: 10px; min-width: 200px; }
+.case-tags { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.case-prio { font-size: 0.74rem; color: var(--text-muted); }
+.case-acts { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+.case-next { display: flex; align-items: flex-start; gap: 6px; font-size: 0.82rem; font-weight: 550; margin-top: 8px; }
+.case-next i { margin-top: 2px; }
+.case-next.wait { color: var(--level-moderate); }
+.case-next.ready { color: var(--primary-strong); }
+.case-next.done { color: var(--level-minimal); }
+.case-notes { font-size: 0.82rem; color: var(--text-muted); line-height: 1.5; margin-top: 4px; white-space: pre-line; overflow-wrap: anywhere; }
+.case-notes strong { color: var(--text-main); }
+.case-older > summary { cursor: pointer; color: var(--primary-strong); font-weight: 600; font-size: 0.78rem; }
+.case-older[open] > summary { margin-bottom: 2px; }
+.case-more { position: relative; }
+.case-more > summary { list-style: none; }
+.case-more > summary::-webkit-details-marker { display: none; }
+.case-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; min-width: 190px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); box-shadow: var(--shadow-md); padding: 4px; display: flex; flex-direction: column; }
+.case-menu a, .case-menu button { display: flex; align-items: center; justify-content: flex-start; gap: 8px; width: 100%; padding: 8px 10px; border: 0; border-radius: 6px; background: none; color: var(--text-main); font-size: 0.84rem; font-weight: 550; text-decoration: none; text-align: left; }
+.case-menu a:hover, .case-menu button:hover { background: var(--primary-soft); color: var(--primary-strong); }
+@media (max-width: 640px) { .case-acts { margin-left: 0; width: 100%; } }

@@ -12,7 +12,7 @@ def _day(n):
 sys.stdout.reconfigure(encoding='utf-8')
 TEST_DB = 'mindvision_privacy_test'
 os.environ['DB_NAME'] = TEST_DB
-WEBAPP = r'D:\Project Development\MindVision\webapp'
+WEBAPP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, WEBAPP)
 os.chdir(WEBAPP)
 
@@ -66,6 +66,11 @@ try:
         }
         return {k: v for k, v in out.items() if v}
 
+    def consult(counselor_cl, client_cl, cid):
+        # Phase 2 needs a consultation first: a chat in which both have written
+        counselor_cl.post(f'/api/chat/{cid}', json={'message': 'Hello, I have read your journal. How are you today?'})
+        client_cl.post(f'/api/chat/{cid}', json={'message': 'Not great, thank you for reaching out.'})
+
     def b_alerts():
         return [n for n in B.get('/api/notifications').get_json()['notifications'] if n['notification_type'] == 'Triage']
 
@@ -78,7 +83,8 @@ try:
     # 2. A accepts and validates
     check('A accepts', A.post(f'/api/accept_client/{cid}').status_code == 200)
     tid = [x for x in A.get('/api/triage_list').get_json()['clients'] if x['client_id'] == cid][0]['triage_id']
-    r = A.post(f'/api/triage/{tid}/validate_phase2', json={'validated_priority': 'Severe', 'vital_notes': 'HR 100', 'clinical_notes': 'Safety plan'})
+    consult(A, cl, cid)
+    r = A.post(f'/api/triage/{tid}/validate_phase2', json={'confirmed_type': 'Suicidal risk', 'validated_priority': 'Severe', 'vital_notes': 'HR 100', 'clinical_notes': 'Safety plan'})
     check('A validates Phase 2', r.status_code == 200, r.get_json())
     check('after validation B sees nothing', b_sees(cid) == {}, b_sees(cid))
     alerts_before = len(b_alerts())
@@ -99,7 +105,7 @@ try:
     check('B cannot accept the client', B.post(f'/api/accept_client/{cid}').status_code in (403, 404, 409))
     open_tid = cases[-1]['triage_id']
     check('B cannot write triage notes', B.post(f'/api/triage/{open_tid}/notes', json={'notes': 'x'}).status_code == 403)
-    check('B cannot validate Phase 2', B.post(f'/api/triage/{open_tid}/validate_phase2', json={'validated_priority': 'Mild', 'vital_notes': 'x'}).status_code == 403)
+    check('B cannot validate Phase 2', B.post(f'/api/triage/{open_tid}/validate_phase2', json={'confirmed_type': 'Normal', 'validated_priority': 'Mild', 'vital_notes': 'x', 'clinical_notes': 'x'}).status_code == 403)
     check('B cannot archive', B.post(f'/api/triage/archive/{open_tid}').status_code == 403)
     check('B cannot reclassify', B.post(f'/api/triage/reclassify/{cid}', json={'risk_level': 'Mild', 'notes': 'x'}).status_code == 403)
     check('B cannot add progress notes', B.post(f'/api/progress/{cid}', json={'goal': 'x', 'notes': 'x'}).status_code == 403)
@@ -120,7 +126,8 @@ try:
     cl2.post(f'/api/assessments/{cid2}', json={'journal': CRISIS})
     A.post(f'/api/accept_client/{cid2}')
     t2 = [x for x in A.get('/api/triage_list').get_json()['clients'] if x['client_id'] == cid2][0]['triage_id']
-    A.post(f'/api/triage/{t2}/validate_phase2', json={'validated_priority': 'Moderate', 'vital_notes': 'ok', 'clinical_notes': 'ok'})
+    consult(A, cl2, cid2)
+    A.post(f'/api/triage/{t2}/validate_phase2', json={'confirmed_type': 'Depression', 'validated_priority': 'Moderate', 'vital_notes': 'ok', 'clinical_notes': 'ok'})
     check('A archives the validated case', A.post(f'/api/triage/archive/{t2}').status_code == 200)
     b_before, a_before = len(b_alerts()), len(a_alerts())
     cl2.post(f'/api/assessments/{cid2}', json={'journal': CRISIS})
@@ -136,7 +143,8 @@ try:
     cl4.post(f'/api/assessments/{cid4}', json={'journal': CRISIS})
     B.post(f'/api/accept_client/{cid4}')
     t4 = [x for x in B.get('/api/triage_list').get_json()['clients'] if x['client_id'] == cid4][0]['triage_id']
-    B.post(f'/api/triage/{t4}/validate_phase2', json={'validated_priority': 'Moderate', 'vital_notes': 'ok', 'clinical_notes': 'ok'})
+    consult(B, cl4, cid4)
+    B.post(f'/api/triage/{t4}/validate_phase2', json={'confirmed_type': 'Depression', 'validated_priority': 'Moderate', 'vital_notes': 'ok', 'clinical_notes': 'ok'})
     B.post(f'/api/triage/archive/{t4}')
     with db().cursor() as c:
         c.execute("SELECT user_id FROM User WHERE user_email = 'b@test.com'")
@@ -165,8 +173,8 @@ try:
     cid3 = cl3.post('/register', json={'name': 'Client Z', 'email': 'z@test.com', 'password': 'password123'}).get_json()['client_id']
     cl3.post(f'/api/assessments/{cid3}', json={'journal': CRISIS})
     t3 = [x for x in admin.get('/api/triage_list').get_json()['clients'] if x['client_id'] == cid3][0]['triage_id']
-    r = admin.post(f'/api/triage/{t3}/validate_phase2', json={'validated_priority': 'Severe', 'vital_notes': 'ok', 'clinical_notes': 'ok'})
-    print('admin validated an unaccepted intake:', r.status_code)
+    r = admin.post(f'/api/triage/{t3}/validate_phase2', json={'confirmed_type': 'Suicidal risk', 'validated_priority': 'Severe', 'vital_notes': 'ok', 'clinical_notes': 'ok'})
+    check('admin cannot validate an intake nobody accepted (no counselor has consulted the client)', r.status_code == 409, r.get_json())
     print('  -> B sees right after:', b_sees(cid3))
     cl3.post(f'/api/assessments/{cid3}', json={'journal': CRISIS})
     print('  -> after a new crisis journal B sees:', b_sees(cid3))

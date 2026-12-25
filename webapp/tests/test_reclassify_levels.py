@@ -1,4 +1,5 @@
-"""Re-classification accepts Mild, Moderate and Severe only; Phase 2 validation is unchanged."""
+"""Re-classification and Phase 2 validation accept Mild, Moderate and Severe only. Re-classification changes a
+validated case, so the seeded Phase 1 case is validated first (its seeded two-way chat is the consultation)."""
 import os
 import sys
 import pymysql
@@ -6,7 +7,7 @@ import pymysql
 sys.stdout.reconfigure(encoding='utf-8')
 TEST_DB = 'mindvision_reclassify_test'
 os.environ['DB_NAME'] = TEST_DB
-WEBAPP = r'D:\Project Development\MindVision\webapp'
+WEBAPP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, WEBAPP)
 os.chdir(WEBAPP)
 
@@ -32,6 +33,15 @@ try:
     cl = app.test_client()
     assert cl.post('/login', json={'email': 'counselor@mindvision.com', 'password': 'counselor123'}).status_code == 200
 
+    # Phase 2 validation on the server (seed triage case 1 belongs to the demo counselor)
+    r = cl.post('/api/triage/reclassify/1', json={'risk_level': 'Mild', 'notes': 'test'})
+    check('re-classify refuses a case still in Phase 1 (409)', r.status_code == 409, (r.status_code, r.get_json()))
+    r = cl.post('/api/triage/1/validate_phase2', json={'confirmed_type': 'Anxiety', 'validated_priority': 'Minimal', 'vital_notes': 'HR 80', 'clinical_notes': 'ok'})
+    check('Phase 2 refuses Minimal (400)', r.status_code == 400, (r.status_code, r.get_json()))
+    print('   message:', r.get_json().get('error'))
+    r = cl.post('/api/triage/1/validate_phase2', json={'confirmed_type': 'Anxiety', 'validated_priority': 'Mild', 'vital_notes': 'HR 80', 'clinical_notes': 'ok'})
+    check('Phase 2 accepts Mild', r.status_code == 200 and r.get_json()['validated_priority'] == 'Mild', r.get_json())
+
     r = cl.post('/api/triage/reclassify/1', json={'risk_level': 'Minimal', 'notes': 'test'})
     check('Minimal is rejected (400)', r.status_code == 400, (r.status_code, r.get_json()))
     print('   message:', r.get_json().get('error'))
@@ -54,13 +64,6 @@ try:
     select = page.split('id="p2DetailValidatedPriority"')[1].split('</select>')[0]
     check('client page Phase 2 list has no Minimal', 'Minimal' not in select and select.count('<option') == 3, select)
     check('Minimal client: no Phase 2 option preselected, so the first (Mild) shows', 'selected' not in select)
-
-    # Phase 2 validation on the server (seed triage case 1 belongs to the demo counselor)
-    r = cl.post('/api/triage/1/validate_phase2', json={'validated_priority': 'Minimal', 'vital_notes': 'HR 80', 'clinical_notes': 'ok'})
-    check('Phase 2 refuses Minimal (400)', r.status_code == 400, (r.status_code, r.get_json()))
-    print('   message:', r.get_json().get('error'))
-    r = cl.post('/api/triage/1/validate_phase2', json={'validated_priority': 'Mild', 'vital_notes': 'HR 80', 'clinical_notes': 'ok'})
-    check('Phase 2 accepts Mild', r.status_code == 200 and r.get_json()['validated_priority'] == 'Mild', r.get_json())
 finally:
     root = pymysql.connect(host='localhost', user='root', password='')
     with root.cursor() as c:

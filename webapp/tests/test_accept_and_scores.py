@@ -6,7 +6,7 @@ import pymysql
 sys.stdout.reconfigure(encoding='utf-8')
 TEST_DB = 'mindvision_accept_test'
 os.environ['DB_NAME'] = TEST_DB
-WEBAPP = r'D:\Project Development\MindVision\webapp'
+WEBAPP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, WEBAPP)
 os.chdir(WEBAPP)
 
@@ -56,7 +56,7 @@ try:
     journals = counselor.get(f'/api/journals/{cid}').get_json()['journals']
     j = [x for x in journals if x['ca_type'] == 'NLP_Journal'][0]
     p = [x for x in journals if x['ca_type'] == 'PHQ-9'][0]
-    check('journal has AI risk index and tier', isinstance(j['risk_score'], float) and j['risk_sentiment_result'] == 'Severe', j)
+    check('journal has its triage level and no risk index (types only since 13 Dec 2026)', j['risk_score'] is None and j['risk_sentiment_result'] == 'Severe', j)
     check('PHQ-9 has total score and tier', p['ca_total_score'] == 11 and p['risk_sentiment_result'] in ('Moderate', 'Severe'), p)
     page = counselor.get(f'/client/{cid}').get_data(as_text=True)
     check('accepted case hides Accept case', 'Accept case' not in page)
@@ -64,7 +64,9 @@ try:
     check('triage list now reports the owner', row['triage_counselor_id'] == 1, row)
 
     tid = row['triage_id']
-    r = counselor.post(f'/api/triage/{tid}/validate_phase2', json={'validated_priority': 'Severe', 'vital_notes': 'HR 98', 'clinical_notes': 'Reviewed'})
+    counselor.post(f'/api/chat/{cid}', json={'message': 'Hello, I have read your check-in.'})
+    newc.post(f'/api/chat/{cid}', json={'message': 'Thank you.'})
+    r = counselor.post(f'/api/triage/{tid}/validate_phase2', json={'confirmed_type': 'Depression', 'validated_priority': 'Severe', 'vital_notes': 'HR 98', 'clinical_notes': 'Reviewed'})
     check('phase 2 validation succeeds', r.status_code == 200, r.get_json())
     check('validated case hides Accept case', 'Accept case' not in counselor.get(f'/client/{cid}').get_data(as_text=True))
 finally:

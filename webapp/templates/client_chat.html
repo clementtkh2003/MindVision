@@ -11,7 +11,7 @@
             <span class="kpi-icon" style="width: 40px; height: 40px; border-radius: 50%; background: var(--primary-soft); color: var(--primary-strong); display: grid; place-items: center; font-size: 1.2rem;"><i class="ti ti-stethoscope" aria-hidden="true"></i></span>
             <div style="flex: 1;">
                 <div style="font-weight: 650;">Your counselor</div>
-                <div class="muted" style="font-size: 0.8rem;"><i class="ti ti-lock" aria-hidden="true"></i> End-to-end protected with AES-256-GCM</div>
+                <div class="muted" style="font-size: 0.8rem;"><i class="ti ti-lock" aria-hidden="true"></i> Stored encrypted (AES-256-GCM)</div>
             </div>
             <a href="/video_consult/{{ client_id }}" class="btn btn-secondary btn-sm"><i class="ti ti-video" aria-hidden="true"></i>Video call</a>
         </div>
@@ -66,11 +66,18 @@
             const res = await fetch(`/api/chat/${clientId}`);
             const data = await res.json();
             if (data.messages) {
+                // Redraw only when something changed, so reading earlier messages is not interrupted
+                const state = JSON.stringify(data.messages.map(m => [m.chat_id, m.chat_content]));
+                if (state === chatBox.dataset.state) return;
+                chatBox.dataset.state = state;
                 chatBox.innerHTML = data.messages.length
                     ? data.messages.map(msg => `
                         <div class="chat-message ${msg.chat_role.toLowerCase() === 'client' ? 'client' : 'counselor'}">
                             <div>${escapeHtml(msg.chat_content)}</div>
-                            <div class="time">${escapeHtml(localTime(msg.chat_sent_at))}</div>
+                            <div class="time">
+                                ${escapeHtml(chatTime(msg.chat_sent_at))}
+                                ${msg.chat_role.toLowerCase() === 'client' && msg.chat_type !== 'Video call' ? `<button type="button" class="msg-retract" onclick="retractMsg(${Number(msg.chat_id)})" title="Retract message" aria-label="Retract message"><i class="ti ti-x" aria-hidden="true"></i></button>` : ''}
+                            </div>
                         </div>`).join('')
                     : '<div class="empty-state">Say hello to start the conversation.</div>';
                 chatBox.scrollTop = chatBox.scrollHeight;
@@ -85,20 +92,19 @@
         const text = input.value.trim();
         if (!text) return;
         input.disabled = true;
-        try {
-            socket.emit('send_chat_message', {
-                message: text,
-                counselor_id: counselorId,
-                client_id: clientId,
-                role: 'Client'
-            });
-            input.value = '';
-        } catch (e) {
-            console.error(e);
-        } finally {
-            input.disabled = false;
-            input.focus();
-        }
+        // The server stores the message, then tells both open chats about it (new_message)
+        const sent = await postAction(`/api/chat/${clientId}`, { message: text, counselor_id: counselorId },
+            'Your message could not be sent.');
+        if (sent) input.value = '';   // a message that was not sent stays in the box
+        input.disabled = false;
+        input.focus();
+        fetchMessages();
+    }
+
+    async function retractMsg(chatId) {
+        if (!confirm('Retract this message?')) return;
+        await postAction(`/api/chat/delete/${chatId}`, undefined, 'The message could not be retracted.');
+        fetchMessages();
     }
 
     fetchMessages();

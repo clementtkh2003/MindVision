@@ -1,11 +1,11 @@
 """
-Adds a type profile (probability of each mental health type, severity per type, reasons) to journal
-entries written before the v2 profiling model existed, so counselors see the graph for them too.
+Adds a type profile (probability of each mental health type) to journal entries written before the profiling model
+existed, so counselors see the bars for them too.
 
-Only the new AIRiskProfile columns are filled (risk_primary_condition, risk_profile_detail,
+Only the AIRiskProfile profile columns are filled (risk_primary_condition, risk_profile_detail,
 risk_model_version). The level and risk index saved at the time, the client's risk level and all
 triage cases stay exactly as they were. Each profile records that it was re-analysed and which level
-was saved originally. Questionnaires count as they stood on the journal's own date.
+was saved originally.
 Safe to run more than once: entries that already have a profile are skipped. After retraining the model,
 --redo also replaces the profiles this script wrote earlier (never those made when a journal was submitted).
 
@@ -24,8 +24,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.stdout.reconfigure(encoding='utf-8')
 
 from modules.common import (  # noqa: E402  (loads the profiling model)
-    get_db, risk_analyzer_model, decrypt_text, encrypt_text, recent_questionnaire_rows
+    get_db, risk_analyzer_model, decrypt_text, encrypt_text, client_background
 )
+from backend.background_context import summary as background_summary  # noqa: E402
 
 
 def _made_by_backfill(detail):
@@ -43,11 +44,9 @@ def backfill(apply=False, redo=False):
         with conn.cursor() as cur:
             cur.execute("""
                 SELECT ca.ca_id, ca.client_id, ca.ca_journal, ca.ca_submitted_at,
-                       ap.risk_profile_id, ap.risk_sentiment_result, ap.risk_profile_detail,
-                       c.client_age_group, c.client_gender, c.client_employment_status
+                       ap.risk_profile_id, ap.risk_sentiment_result, ap.risk_profile_detail
                 FROM ClinicalAssessment ca
                 JOIN AIRiskProfile ap ON ap.ca_id = ca.ca_id
-                JOIN Client c ON c.client_id = ca.client_id
                 WHERE ca.ca_type = 'NLP_Journal' AND ca.ca_status = 'Completed'
                 ORDER BY ca.ca_submitted_at
             """)
@@ -64,25 +63,22 @@ def backfill(apply=False, redo=False):
                     print(f"  ca_id {r['ca_id']}: skipped (journal text unreadable)")
                     continue
                 as_of = r['ca_submitted_at'] or datetime.now()
-                result = risk_analyzer_model.analyze_journal(
-                    text,
-                    demographic_context={'age_group': r['client_age_group'], 'gender': r['client_gender'],
-                                         'employment_status': r['client_employment_status']},
-                    questionnaires=recent_questionnaire_rows(cur, r['client_id'], as_of=as_of),
-                    as_of=as_of)
+                # The client's answers as they are now (the ones given at submission were not kept before 20 Dec 2026)
+                result = risk_analyzer_model.analyze_journal(text, background=client_background(cur, r['client_id']))
                 profile = result['profile']
+                shifted = (result.get('severity') or {}).get('background')
                 profile['reanalysed'] = {'date': datetime.now().strftime('%Y-%m-%d'),
                                          'saved_level': r['risk_sentiment_result']}
                 print(f"  ca_id {r['ca_id']} ({as_of:%Y-%m-%d}): saved level {r['risk_sentiment_result']}, "
-                      f"profile {profile['overall']['tier']} by {profile['overall']['deciding_type']}, "
-                      f"most likely {profile['overall']['primary_type']}")
+                      f"would open a case now: {result['level'] or 'no'}, most likely {profile['primary_type']}")
                 if apply:
                     cur.execute("""
                         UPDATE AIRiskProfile
-                        SET risk_primary_condition = %s, risk_profile_detail = %s, risk_model_version = %s
+                        SET risk_primary_condition = %s, risk_profile_detail = %s, risk_model_version = %s,
+                            demographic_context_applied = %s, demographic_factor_notes = %s
                         WHERE risk_profile_id = %s
                     """, (result['primary_type'], encrypt_text(json.dumps(profile)), result['model_version'],
-                          r['risk_profile_id']))
+                          bool(shifted), background_summary(shifted), r['risk_profile_id']))
                 done += 1
         if apply:
             conn.commit()

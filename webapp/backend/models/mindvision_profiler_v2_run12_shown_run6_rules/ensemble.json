@@ -1,0 +1,8 @@
+{
+  "model": "MindVision profiling model: run 12 shows the types; run 6 gives severity and the type probabilities the level rules read",
+  "version": "2.5",
+  "members": ["../mindvision_profiler_v2_run12_typeonly"],
+  "severity_member": "../mindvision_profiler_v2_run6_sev",
+  "triage_from_severity_member": true,
+  "note": "Built 13 Dec 2026 at the user's request after run 12 failed its keep rule (head cases) and the Hasan gate. The bars, the most likely type and which types are listed come from run 12; severity, the Depression gate of the severity raise, the suicide review flag, the 50%-with-no-symptom Mild rule and the deciding type come from run 6, so every level and triage case is run 6's. Not deployed."
+}

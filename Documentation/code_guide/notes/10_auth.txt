@@ -1,0 +1,67 @@
+@file webapp/modules/auth_module.py
+@module 1
+@title Accounts and sign-in
+@purpose Registration, email codes, sign-in, sign-out, profiles, passwords, and the admin's control of accounts.
+@about
+**Who can create what:** only clients can register themselves. The server always sets the role to Client, whatever the browser sends. Admins create counselor accounts. Admin accounts come only from `init_db.py`.
+
+**Passwords** are never stored. The database keeps a PBKDF2-SHA256 hash, which can be checked but not turned back into the password.
+
+**The email code** is 6 digits, stored only as a hash. It works once, for 15 minutes, with 5 tries, and a new one can be asked for once a minute.
+
+**Too many wrong passwords:** 5 failures for one account, or 20 from one address, within 15 minutes block further tries. This count is kept in memory, so a server restart clears it.
+@group Email codes
+@fn _issue_code
+Makes a new 6-digit code, saves its hash and cancels older unused codes. Within a minute of the last code it returns how long to wait instead.
+@fn _check_code
+Compares a typed code with the newest unused one. A wrong guess is counted; a right one is marked as used.
+@fn _send_code_email
+Writes and sends the verification or reset email. Returns False if the mail server refused it.
+@group Limit on failed sign-ins
+@fn _recent_failures
+Drops failures older than 15 minutes from the list and returns what is left.
+@fn _login_blocked_seconds
+How many seconds this account or address still has to wait, or 0.
+@fn _record_login_failure
+Adds one failure for the account and one for the address.
+@fn _clear_login_failures
+Forgets an account's failures after a correct sign-in or a password reset.
+@group Pages and signing in
+@fn index
+The public home page.
+@fn login
+GET shows the sign-in page. POST checks the limit, the password, the account status and whether the email is verified, then stores the user in the session and returns which dashboard to open.
+@fn register
+GET shows the form. POST checks every field, creates the `User` and `Client` rows together, adds a welcome notification and emails a verification code. The account cannot sign in until the code is entered.
+@fn verify_email
+Checks the emailed code and unlocks the account.
+@fn resend_verification_code
+Sends a new code. It gives the same answer for any address, so nobody can use it to find out who has an account.
+@fn forgot_password_page
+The "Forgot password?" page.
+@fn forgot_password
+Emails a reset code, with the same answer whether or not the address has an account.
+@fn reset_password
+Sets a new password with the emailed code and signs out every other device.
+@fn logout
+Clears the session. It accepts POST only, so another website cannot sign the user out through a link.
+@group Profile
+@fn _assigned_counselor_name
+The name of the client's counselor, or "Not Assigned".
+@fn profile
+The profile page, with the fields that fit the user's role.
+@fn api_get_profile
+The profile as JSON. Admins may ask for anyone's; others only get their own. The client's own answer leaves out the risk level.
+@fn edit_profile
+Changes only the fields that were sent: name, email, phone and, for clients, the emergency contact.
+@fn change_password
+Needs the current password. Other devices are signed out; this one stays signed in.
+@group Admin: accounts
+@fn admin_change_user_status
+Activates, suspends or deactivates an account. An admin cannot suspend themselves or the last active admin. Suspending a counselor also releases their waiting clients (`release_counselor_clients`).
+@fn admin_users_list
+All accounts, for the admin's table.
+@fn admin_create_counselor
+Creates a counselor account with a starting password, and writes an audit entry.
+@fn admin_migrate_encryption
+Runs the one-time job that encrypts old readable records.

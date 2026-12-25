@@ -1,0 +1,143 @@
+@file webapp/backend/compare_run13_candidate.py
+@title Run 13: the deployed model
+@purpose Decides whether run 13 may replace run 6. Result: kept, all six checks passed.
+@about
+Every comparison script works the same way. The checks are written down **before** the new model is trained, so the result cannot be adjusted afterwards to fit a wish. Both models read the same 2,383 validation posts, the way the live system reads a journal.
+
+The difference is then calculated on 2,000 random re-draws of the posts (*bootstrap*). A gain counts only when the whole 95% interval of the difference lies above zero.
+@fn option
+Reads an option from the command line.
+@fn paired
+The difference between two models with its 95% confidence interval.
+@fn read_app_way
+Reads texts exactly as the live system does, in overlapping windows.
+@fn main
+Runs the checks, prints them and writes the decision.
+
+@file webapp/backend/compare_candidate.py
+@title Run 5: longer text (256 tokens)
+@purpose Compared run 5 with run 4. It passed and was deployed for one day, then taken back because of the outside test.
+@fn probabilities
+The model's answers on the validation posts, saved for reuse.
+@fn paired
+The difference between two models with its 95% confidence interval. Most later scripts use this function.
+@fn main
+Runs the checks and writes the decision.
+@fn main.macro
+Macro-F1 over a number of classes.
+@fn main.describe
+A short summary of the scores.
+
+@file webapp/backend/compare_severity_candidate.py
+@title Run 6: more severity data
+@purpose Compared run 6 with run 4. It failed one check, but was deployed at the project owner's decision because nearly everything else was better.
+@fn macro
+Macro-F1 over a number of classes.
+@fn head_cases
+Which posts would open a case through the severity output.
+@fn main
+Runs the checks and writes the decision.
+@fn main.per_level
+F1 for each severity level.
+
+@file webapp/backend/compare_8issue_candidate.py
+@title Run 8: Normal and 8 issues only
+@purpose Compared run 8 with run 6. It passed, but was not deployed because the gain did not hold on outside data.
+@fn run6_probabilities
+Run 6's saved answers for the same posts.
+@fn run8_probabilities
+Run 8's answers, saved for reuse.
+@fn macro
+Macro-F1 over a number of classes.
+@fn type_f1
+F1 of one type against all others.
+@fn head_cases
+Which posts would open a case through the severity output.
+@fn main
+Runs the checks and writes the decision.
+
+@file webapp/backend/compare_run9_candidate.py
+@title Run 9: stronger class weights
+@purpose Compared run 9 with run 6. Not kept: the severity score went down.
+@fn load_cache
+Reads a model's saved answers.
+@fn candidate_probabilities
+The new model's answers, saved for reuse.
+@fn macro
+Macro-F1 over a number of classes.
+@fn type_f1
+F1 of one type against all others.
+@fn head_cases
+Which posts would open a case through the severity output.
+@fn compare
+All the measures together. Runs 10 and 12 use it as well.
+@fn main
+Runs the checks and writes the decision.
+
+@file webapp/backend/compare_ensemble_candidate.py
+@title Averaging run 5 and run 6
+@purpose Checked whether the average of two models is better than one. Not kept: fewer cases were opened for posts that experts had rated serious.
+@fn option
+Reads an option from the command line.
+@fn member_probabilities
+The saved answers of the second model, matched to the same posts.
+@fn main
+Runs the checks and writes the decision.
+
+@file webapp/backend/compare_run10_candidate.py
+@title Run 10: run 6 with longer text
+@purpose Compared run 10 with run 6. Not kept: types were better, but fewer serious posts opened a case.
+@fn option
+Reads an option from the command line.
+@fn accuracy
+The share of right answers.
+@fn by_length
+The scores for short, medium and long posts.
+@fn main
+Runs the checks and writes the decision.
+
+@file webapp/backend/compare_run11_candidate.py
+@title Run 11: a model only for severity
+@purpose Compared run 11 with run 6's severity. Not kept: it was worse.
+@fn option
+Reads an option from the command line.
+@fn accuracy
+The share of right answers.
+@fn both
+One score for both models.
+@fn main
+Runs the checks and writes the decision.
+
+@file webapp/backend/compare_run12_candidate.py
+@title Run 12: a model only for types
+@purpose Compared run 12 with run 6's types. Not kept: better at types, but fewer serious posts opened a case.
+@fn option
+Reads an option from the command line.
+@fn accuracy
+The share of right answers.
+@fn main
+Runs the checks and writes the decision.
+
+@file webapp/backend/compare_run14_candidate.py
+@title Run 14: a loss for ordered levels
+@purpose Compared run 14's severity with run 6's. Not kept: the severity score went down.
+@fn option
+Reads an option from the command line.
+@fn paired
+The difference between two models with its 95% confidence interval.
+@fn read_first_tokens
+Reads the first 128 tokens of each post with one model.
+@fn main
+Runs the checks and writes the decision.
+
+@file webapp/backend/compare_run15_candidate.py
+@title Run 15: the R-Drop loss
+@purpose Rules for comparing run 15 with run 13. Never used, because the training was stopped before it finished.
+@fn option
+Reads an option from the command line.
+@fn paired
+The difference between two models with its 95% confidence interval.
+@fn first_tokens
+Reads only the first 256 tokens of each post.
+@fn main
+Runs the checks and writes the decision.

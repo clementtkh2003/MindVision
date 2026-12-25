@@ -1,0 +1,17 @@
+@file webapp/backend/script_options.py
+@title Shared options of the evaluation scripts
+@purpose Lets every evaluation script be pointed at another model or another data set.
+@about
+The options are `--model=<folder>` and `--data=<folder>`. With them, a new model can be tested where it is, before anything is deployed.
+@fn option
+Reads one `--name=value` option from the command line.
+@fn model_dir
+The model folder to use; the deployed one unless told otherwise.
+@fn is_deployed
+True if that folder is the deployed model.
+@fn data_dir
+The data folder to use.
+@fn data_type_labels
+The list of types in that data.
+@fn apply_suicide_cutoff
+Uses the cut-off that was chosen for that model, instead of the deployed one.

@@ -12,12 +12,20 @@
 
 {% block content %}
         {% set phase1 = 'Phase 1' in (client.triage_phase or 'Phase 1') %}
-        <section class="card" style="margin-bottom: 24px;">
+        <section class="card" id="clientSummary" style="margin-bottom: 24px;">
             <div style="display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap;">
                 <div class="profile-avatar" style="width: 64px; height: 64px; font-size: 1.4rem;">{{ (client.client_name.split()|map('first')|list)[:2]|join|upper }}</div>
                 <div style="flex: 1; min-width: 240px;">
                     <h2 style="margin-bottom: 4px;">{{ client.client_name }}</h2>
-                    <div class="muted" style="font-size: 0.86rem; margin-bottom: 10px;"><i class="ti ti-mail" aria-hidden="true"></i> {{ client.client_email }}</div>
+                    <div class="muted" id="clientContacts" style="font-size: 0.86rem; margin-bottom: 10px; display: flex; gap: 4px 16px; flex-wrap: wrap;">
+                        <span><i class="ti ti-mail" aria-hidden="true"></i> {{ client.client_email }}</span>
+                        {% if contacts %}
+                        <span><i class="ti ti-phone" aria-hidden="true"></i> {% if contacts.dial %}<a href="tel:{{ contacts.dial }}">{{ contacts.phone }}</a>{% else %}No phone number given{% endif %}</span>
+                        <span><i class="ti ti-urgent" aria-hidden="true"></i> Emergency contact: {% if contacts.emergency %}<strong>{{ contacts.emergency }}</strong>{% else %}none given{% endif %}</span>
+                        {% else %}
+                        <span><i class="ti ti-lock" aria-hidden="true"></i> Phone and emergency contact are shown {{ 'after you accept the case' if can_accept else "to the client's own counselor" }}</span>
+                        {% endif %}
+                    </div>
                     <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
                         <span class="badge {{ client.client_risk_level.lower() }}">{{ client.client_risk_level }} risk</span>
                         {% if client.account_status != 'Active' %}
@@ -27,6 +35,9 @@
                         <span class="badge moderate"><i class="ti ti-hourglass" aria-hidden="true"></i> Phase 1 · awaiting validation</span>
                         {% else %}
                         <span class="badge minimal"><i class="ti ti-circle-check" aria-hidden="true"></i> Phase 2 · clinician validated</span>
+                        {% if client.triage_confirmed_type %}
+                        <span class="badge" title="Type of issue the counselor confirmed in Phase 2"><i class="ti ti-stethoscope" aria-hidden="true"></i> Confirmed type: <strong style="margin-left: 3px;">{{ client.triage_confirmed_type }}</strong></span>
+                        {% endif %}
                         {% endif %}
                         <span class="badge"><i class="ti ti-progress-check" aria-hidden="true"></i> Triage: <strong id="triageStatusText" style="margin-left: 3px;">{{ client.user_triage_status }}</strong></span>
                         <span class="badge"><i class="ti ti-lock" aria-hidden="true"></i> AES-256-GCM encrypted</span>
@@ -37,14 +48,30 @@
                     <button class="btn" onclick="acceptClient()"><i class="ti ti-user-check" aria-hidden="true"></i>Accept case</button>
                     {% endif %}
                     {% if can_validate %}
-                    <button class="btn {{ 'btn-secondary' if can_accept else '' }}" onclick="openPhase2ModalDetail()"><i class="ti ti-clipboard-check" aria-hidden="true"></i>Validate Phase 2</button>
+                    <button class="btn" onclick="openPhase2ModalDetail()"><i class="ti ti-clipboard-check" aria-hidden="true"></i>Validate Phase 2</button>
+                    {% elif show_validate %}
+                    <button class="btn" id="validateWaiting" disabled title="Consult the client first: {{ consultation.rule }}"><i class="ti ti-clipboard-check" aria-hidden="true"></i>Validate Phase 2</button>
+                    {% endif %}
+                    {% if can_reclassify %}
+                    <button class="btn btn-secondary" onclick="openReclassifyModal()"><i class="ti ti-adjustments" aria-hidden="true"></i>Re-classify</button>
                     {% endif %}
                     {% if can_act %}
-                    <button class="btn btn-secondary" onclick="openReclassifyModal()"><i class="ti ti-adjustments" aria-hidden="true"></i>Re-classify</button>
-                    <button class="btn btn-secondary" onclick="recalculateProfile()" title="Recalculate the AI longitudinal profile"><i class="ti ti-refresh" aria-hidden="true"></i>Recalculate AI profile</button>
+                    <button class="btn btn-secondary" onclick="recalculateProfile()" title="Weighted trend of the PHQ-9, GAD-7 and DASS-21 scores (journals have no score)"><i class="ti ti-chart-line" aria-hidden="true"></i>Summarise score trend</button>
+                    {% endif %}
+                    {% if show_archive %}
+                    <button class="btn btn-secondary" {% if archive_blocked %}disabled title="Complete Phase 2 validation before archiving a Severe case"{% else %}onclick="archiveCase({{ client.triage_id|int }})" title="Close this case: it leaves the triage queue and ends case-based access to this record"{% endif %}><i class="ti ti-archive" aria-hidden="true"></i>Archive case</button>
                     {% endif %}
                 </div>
             </div>
+            {% if show_validate and not can_validate %}
+            <p class="muted" style="margin: 14px 0 0; font-size: 0.85rem;"><i class="ti ti-message-circle" aria-hidden="true"></i>
+                Phase 2 validation opens after {{ 'you consult' if session.get('role') == 'counselor' else "the case's counselor consults" }} the client{% if consultation.since %} (after {{ consultation.since }}){% endif %}:
+                {{ consultation.rule if session.get('role') == 'counselor' else 'a chat in which both have written, a video call both joined, or a session marked Completed' }}.
+                {% if can_message %}<a href="#msgInput">Message the client</a> or <a href="/video_consult/{{ client.client_id }}">start a video call</a>.{% endif %}</p>
+            {% elif show_validate and consultation.how %}
+            <p class="muted" style="margin: 14px 0 0; font-size: 0.85rem;"><i class="ti ti-circle-check" aria-hidden="true"></i>
+                Consultation held by {{ consultation.how }}{% if consultation.since %} after {{ consultation.since }}{% endif %}; Phase 2 validation is open.</p>
+            {% endif %}
             {% if not can_act %}
             <p class="muted" style="margin: 14px 0 0; font-size: 0.85rem;"><i class="ti ti-eye" aria-hidden="true"></i>
                 {% if can_accept %}You are reading an intake nobody has accepted yet. Accept the case to validate it, re-classify it, write progress notes or message the client.
@@ -52,20 +79,36 @@
             {% endif %}
             {% if client.triage_vital_notes %}
             <div class="success-message" style="margin-top: 16px;">
-                <strong>Phase 2 vitals:</strong> {{ client.triage_vital_notes }}
+                <strong>Phase 2 observations:</strong> {{ client.triage_vital_notes }}
                 {% if client.triage_validated_at %}<span class="muted" style="font-size: 0.76rem; margin-left: 6px;">Validated {{ client.triage_validated_at }}</span>{% endif %}
             </div>
             {% endif %}
         </section>
 
+        {% if can_manage_records %}
+        <!-- Safety plan, written by the client's counselor with the client (design A, safety_features_designs.html) -->
+        <section class="card" id="safetyPlan" style="margin-bottom: 24px;">
+            <div class="section-header">
+                <div>
+                    <h3><i class="ti ti-shield-heart" aria-hidden="true" style="color: var(--primary);"></i> Safety plan</h3>
+                    <p class="muted" id="planMeta" style="font-size: 0.82rem; margin: 4px 0 0;">Loading the safety plan…</p>
+                </div>
+                {% if can_write_plan %}
+                <button class="btn btn-sm" id="planEdit" type="button" onclick="openPlan()" hidden><i class="ti ti-edit" aria-hidden="true"></i><span id="planEditText"></span></button>
+                {% endif %}
+            </div>
+            <div id="planBody"></div>
+        </section>
+        {% endif %}
+
         <!-- Interactive Progress Chart -->
         <section class="card" style="margin-bottom: 24px;">
             <div class="section-header">
                 <div>
-                    <h3><i class="ti ti-trending-up" aria-hidden="true" style="color: var(--primary);"></i> Risk and score trend</h3>
-                    <p style="color: var(--text-muted); font-size: 0.85rem; margin: 0;">Questionnaire scores and AI journal risk scores over time.</p>
+                    <h3><i class="ti ti-trending-up" aria-hidden="true" style="color: var(--primary);"></i> Questionnaire score trend</h3>
+                    <p style="color: var(--text-muted); font-size: 0.85rem; margin: 0;">One line per questionnaire, as a share of its highest score (PHQ-9 27, GAD-7 21, DASS-21 126). A questionnaire the client has not done has no line; journals have type probabilities, not scores.</p>
                 </div>
-                <span class="badge minimal" id="trajectoryBadge">Trajectory: Analyzing</span>
+                <div id="trajectoryBadges" style="display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end;"><span class="badge">Trajectory: loading</span></div>
             </div>
             <div class="chart-container">
                 <canvas id="progressChart"></canvas>
@@ -133,7 +176,7 @@
             <div class="section-header">
                 <div>
                     <h3><i class="ti ti-history" aria-hidden="true" style="color: var(--primary);"></i> Assessment history</h3>
-                    <p style="color: var(--text-muted); font-size: 0.85rem; margin: 0;">Every PHQ-9, GAD-7, DASS-21 and journal entry. Journals show the probability of each mental health type and the severity each type's standard gives it.</p>
+                    <p style="color: var(--text-muted); font-size: 0.85rem; margin: 0;">Every PHQ-9, GAD-7, DASS-21 and journal entry. Journals show the probability of each mental health type; point at a bar to see that type's level guide.</p>
                 </div>
             </div>
             <div id="journalsList" style="display: flex; flex-direction: column; gap: 1rem; max-height: 1100px; overflow-y: auto; margin-top: 1rem;">
@@ -157,6 +200,23 @@
 {% endblock %}
 
 {% block modals %}
+    {% if can_write_plan %}
+    <!-- Safety plan form: a click beside it does not close it, so nothing written is lost -->
+    <div id="planModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="planTitle">
+        <div class="modal-content" style="max-width: 640px;">
+            <div class="modal-header">
+                <h3 id="planTitle">Safety plan</h3>
+                <button class="close-btn" type="button" aria-label="Close" onclick="closePlan()"><i class="ti ti-x" aria-hidden="true"></i></button>
+            </div>
+            <p class="muted" style="font-size: 0.86rem; margin-bottom: 14px;">Write it together with {{ client.client_name }}, in their own words. The client can read it at any time and is told when it changes. Every save is kept as a new version.</p>
+            <form id="planForm">
+                <div id="planFields"></div>
+                <button type="submit" class="btn" style="width: 100%;">Save plan</button>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+
     <!-- Edit Progress Modal -->
     <div id="editProgressModal" class="modal">
         <div class="modal-content">
@@ -223,12 +283,23 @@
                 <div style="background: var(--primary-soft); border: 1px solid var(--border); padding: 12px 14px; border-radius: var(--radius-sm); margin-bottom: 16px; font-size: 0.85rem;">
                     <strong>Phase 1 AI baseline</strong>
                     <div style="margin-top: 0.25rem; color: var(--text-main);">
-                        Patient: <strong>{{ client.client_name }}</strong> • Algorithmic Pre-Vital Priority: <strong>{{ client.triage_pre_vital_priority or client.client_risk_level }}</strong>
+                        Patient: <strong>{{ client.client_name }}</strong> • Automated Phase 1 priority: <strong>{{ client.triage_pre_vital_priority or client.client_risk_level }}</strong>
                     </div>
                     {# The automated notes are shown for reference; the counselor writes their own rationale below #}
                     {% if client.triage_notes %}
                     <div class="muted" style="margin-top: 6px; font-size: 0.8rem; white-space: pre-wrap; max-height: 140px; overflow-y: auto;">Phase 1 notes: {{ client.triage_notes }}</div>
                     {% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label for="p2DetailConfirmedType">Confirmed type of issue</label>
+                    {# Starts unanswered: the counselor chooses from what they found in the consultation, not the AI's top type #}
+                    <select id="p2DetailConfirmedType" required>
+                        <option value="" selected disabled>Choose the type you confirmed...</option>
+                        {% for t in confirmable_types %}
+                        <option value="{{ t }}">{{ 'Normal (no mental health issue found)' if t == 'Normal' else t }}</option>
+                        {% endfor %}
+                    </select>
                 </div>
 
                 <div class="form-group">
@@ -242,8 +313,8 @@
                 </div>
 
                 <div class="form-group">
-                    <label>Vital signs and physical distress indicators</label>
-                    <textarea id="p2DetailVitalNotes" style="min-height: 85px;" placeholder="Document resting heart rate, blood pressure, speech coherence, motor tremors, eye contact, acute somatic distress..." required>{{ client.triage_vital_notes or '' }}</textarea>
+                    <label for="p2DetailVitalNotes">Observations from the consultation <span class="muted">(optional)</span></label>
+                    <textarea id="p2DetailVitalNotes" style="min-height: 85px;" placeholder="e.g. Mood and speech in the chat or call, sleep and appetite, physical symptoms the client reported (racing heart, shaking)...">{{ client.triage_vital_notes or '' }}</textarea>
                 </div>
 
                 <div class="form-group">
@@ -253,7 +324,7 @@
 
                 <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 1rem; display: flex; align-items: center; gap: 6px;">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-                    <span>All clinical observations and vital notes are encrypted with <strong>AES-256-GCM</strong> prior to database persistence.</span>
+                    <span>All consultation observations and clinical notes are encrypted with <strong>AES-256-GCM</strong> prior to database persistence.</span>
                 </div>
 
                 <button type="submit" class="btn" style="width: 100%;">Confirm validation</button>
@@ -270,7 +341,7 @@
         const counselorId = Number("{{ session.get('counselor_id', 1) }}");
         // False for a counselor reviewing an intake they have not accepted: history is read-only
         const canManageRecords = {{ 'true' if can_manage_records else 'false' }};
-        // What each level of each issue means, from the standards engine (clinical_standards.level_reference)
+        // What each level of each issue means: reference text from clinical_standards.level_reference (journals are not graded)
         const LEVEL_REF = {{ level_reference|tojson }};
         let chartInstance = null;
 
@@ -311,9 +382,7 @@
                 }
 
                 // Render Chart
-                if (data.chart_data && data.chart_data.length > 0) {
-                    renderChart(data.chart_data);
-                }
+                renderChart(data.chart_data || []);
             } catch(e) { console.error(e); }
         }
 
@@ -327,51 +396,80 @@
             document.getElementById('editProgressModal').style.display = 'flex';
         }
 
+        // One line per questionnaire, each as a share of its own highest score (PHQ-9 27, GAD-7 21, DASS-21 126).
+        // A line joins only scores of the same questionnaire, so a PHQ-9 followed by a GAD-7 is not read as a change
+        // in the client; a questionnaire the client has not done keeps its legend entry and has no points.
+        const TREND_SCALES = {
+            'PHQ-9': { max: 27, colour: '--chart-phq9', point: 'circle' },
+            'GAD-7': { max: 21, colour: '--chart-gad7', point: 'triangle' },
+            'DASS-21': { max: 126, colour: '--chart-dass21', point: 'rectRot' }
+        };
+        const TREND_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const trendDay = value => {
+            const [y, m, d] = String(value || '').slice(0, 10).split('-');
+            return d ? `${Number(d)} ${TREND_MONTHS[Number(m) - 1] || ''}` : '';
+        };
+
         function renderChart(chartData) {
+            // Questionnaire scores only: journals have no score since 13 Dec 2026
+            const rows = chartData
+                .filter(d => TREND_SCALES[d.ca_type] && d.ca_total_score !== null && d.ca_total_score !== undefined)
+                .sort((a, b) => String(a.ca_submitted_at).localeCompare(String(b.ca_submitted_at)));
             const ctx = document.getElementById('progressChart').getContext('2d');
-            const labels = chartData.map((d, i) => `${d.ca_type || 'Test'} (${(d.ca_submitted_at || '').substring(5, 10)})`);
-            const scores = chartData.map(d => (d.risk_score ? (d.risk_score * 100).toFixed(1) : (d.ca_total_score || 0)));
+            const datasets = Object.entries(TREND_SCALES).map(([type, s]) => {
+                const colour = cssVar(s.colour);
+                const raw = rows.map(d => d.ca_type === type ? Number(d.ca_total_score) : null);
+                const done = raw.some(v => v !== null);
+                return {
+                    label: done ? `${type} (out of ${s.max})` : `${type} (not done yet)`,
+                    data: raw.map(v => v === null ? null : Math.round(1000 * v / s.max) / 10),
+                    raw, questionnaire: type, max: s.max,
+                    borderColor: colour,
+                    backgroundColor: colour,
+                    pointStyle: s.point,
+                    pointRadius: 5,
+                    pointHoverRadius: 7,
+                    spanGaps: true,   // join this questionnaire's own scores across the other questionnaires' dates
+                    tension: 0.3,
+                    fill: false
+                };
+            });
 
             if (chartInstance) chartInstance.destroy();
 
             chartInstance = new Chart(ctx, {
                 type: 'line',
-                data: {
-                    labels: labels,
-                    datasets: [{
-                        label: 'Risk Severity Score (0 - 100)',
-                        data: scores,
-                        borderColor: '#B19CD9',
-                        backgroundColor: 'rgba(177, 156, 217, 0.15)',
-                        fill: true,
-                        tension: 0.35,
-                        pointRadius: 5,
-                        pointHoverRadius: 7
-                    }]
-                },
+                data: { labels: rows.map(d => trendDay(d.ca_submitted_at)), datasets },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
+                    plugins: {
+                        legend: { labels: { usePointStyle: true } },
+                        tooltip: {
+                            filter: item => item.raw !== null && item.raw !== undefined,
+                            callbacks: {
+                                label: c => `${c.dataset.questionnaire}: ${c.dataset.raw[c.dataIndex]} out of ${c.dataset.max} (${c.parsed.y}%)`
+                            }
+                        }
+                    },
                     scales: {
-                        y: { min: 0, max: 100 }
+                        x: { offset: true },
+                        y: { min: 0, max: 100, title: { display: true, text: '% of the highest possible score' } }
                     }
                 }
             });
 
-            if (scores.length >= 2) {
-                const diff = scores[scores.length - 1] - scores[0];
-                const badge = document.getElementById('trajectoryBadge');
-                if (diff < -10) {
-                    badge.textContent = 'Trajectory: Improving ↓';
-                    badge.className = 'badge minimal';
-                } else if (diff > 10) {
-                    badge.textContent = 'Trajectory: Elevated ↑';
-                    badge.className = 'badge severe';
-                } else {
-                    badge.textContent = 'Trajectory: Stable ↔';
-                    badge.className = 'badge mild';
-                }
-            }
+            // Trajectory per questionnaire: its first and latest score, 15 points of its scale either way
+            // (the same rule as "Summarise score trend")
+            const badges = datasets.map(ds => {
+                const pts = ds.data.filter(v => v !== null);
+                if (pts.length < 2) return '';
+                const diff = pts[pts.length - 1] - pts[0];
+                const [word, cls] = diff < -15 ? ['improving ↓', 'minimal'] : diff > 15 ? ['higher ↑', 'severe'] : ['stable ↔', 'mild'];
+                return `<span class="badge ${cls}">${escapeHtml(ds.questionnaire)}: ${word}</span>`;
+            }).filter(Boolean);
+            document.getElementById('trajectoryBadges').innerHTML = badges.length ? badges.join('')
+                : '<span class="badge">Trajectory: needs two scores of the same questionnaire</span>';
         }
 
         async function submitProgress() {
@@ -380,11 +478,9 @@
             const notes = document.getElementById('notesInput').value.trim();
             if (!goal || !notes) return alert('Goal and Notes are required.');
 
-            await fetch(`/api/progress/${clientId}`, {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ goal, milestone, notes })
-            });
+            const saved = await postAction(`/api/progress/${clientId}`, { goal, milestone, notes },
+                'The progress note could not be saved.');
+            if (!saved) return;
             document.getElementById('goalInput').value = '';
             document.getElementById('milestoneInput').value = '';
             document.getElementById('notesInput').value = '';
@@ -407,90 +503,98 @@
             const milestone = document.getElementById('editMilestoneInput').value;
             const notes = document.getElementById('editNotesInput').value;
 
-            await fetch(`/api/progress/edit/${cp_id}`, {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ goal, milestone, notes })
-            });
+            const saved = await postAction(`/api/progress/edit/${cp_id}`, { goal, milestone, notes },
+                'The progress note could not be updated.');
+            if (!saved) return;
             document.getElementById('editProgressModal').style.display = 'none';
             fetchProgress();
         };
 
         async function deleteProgress(cp_id) {
             if (!confirm('Delete this progress note?')) return;
-            await fetch(`/api/progress/delete/${cp_id}`, { method: 'POST' });
+            await postAction(`/api/progress/delete/${cp_id}`, undefined, 'The progress note could not be deleted.');
             fetchProgress();
         }
 
         // Assessments / Journals
         const QUESTIONNAIRE_MAX = { 'PHQ-9': 27, 'GAD-7': 21 };
-        const TIER_COLOUR = { Minimal: '--level-minimal', Mild: '--level-mild', Moderate: '--level-moderate', Severe: '--level-severe' };
-        const tierColour = tier => getComputedStyle(document.documentElement).getPropertyValue(TIER_COLOUR[tier] || '--border-strong').trim();
+        const cssVar = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
         const profileCharts = [];
 
-        // Journal type profile (design A): probability of each type as a bar chart, coloured by the
-        // severity the standards gave it, plus a card per likely type with its standard, reasons and evidence.
+        // Journal type profile: the probability of each type as a bar chart. Pointing at a bar opens the level
+        // guide of that issue. Journals are not graded (since 13 Dec 2026); a journal that opened a triage case
+        // (crisis wording, a warning sign of one of the types or the suicide review flag) says why above the chart.
         function renderProfile(j) {
             const p = j.risk_profile;
-            if (!p || !p.profiles) return '';
-            const pct = v => (v === null || v === undefined) ? '' : `${Math.round(v * 100)}%`;
-            const overall = p.overall || {};
-            const primary = (p.types || []).find(t => t.type === overall.primary_type);
-            const summary = `<div class="profile-summary">
-                <span class="profile-pill">Overall <span class="badge ${escapeHtml((overall.tier || 'minimal').toLowerCase())}">${escapeHtml(overall.tier || 'Minimal')}</span></span>
-                ${overall.primary_type ? `<span class="profile-pill">Most likely: <b>${escapeHtml(overall.primary_type)}</b>${primary ? ` (${pct(primary.probability)})` : ''}</span>` : ''}
-                ${overall.deciding_type ? `<span class="profile-pill">Level set by ${escapeHtml(overall.deciding_type)}</span>` : ''}
-                ${overall.crisis ? '<span class="profile-pill" style="color: var(--danger); font-weight: 600;"><i class="ti ti-alert-triangle" aria-hidden="true"></i> Crisis language</span>' : ''}
-            </div>`;
-            const chart = (p.types && p.types.length) ? `
-                <h4><i class="ti ti-chart-bar" aria-hidden="true"></i>Probability of each type<span class="profile-hint">point at a bar for its level guide; click to keep it open</span></h4>
-                <div class="profile-legend">
-                    <span style="--swatch: var(--level-severe)">Severe</span><span style="--swatch: var(--level-moderate)">Moderate</span>
-                    <span style="--swatch: var(--level-mild)">Mild</span><span style="--swatch: var(--level-minimal)">Minimal</span>
-                    <span style="--swatch: var(--border-strong)">Not profiled (below 15%)</span>
-                </div>
+            if (!p || !p.types) return '';
+            const t = p.triage;
+            const triage = (t && t.level && !p.reanalysed)
+                ? `<div class="profile-triage"><i class="ti ti-alert-triangle" aria-hidden="true"></i><span><b>Triage case (${escapeHtml(t.level)}).</b> ${escapeHtml(t.reason || '')}</span></div>`
+                : '';
+            const chart = p.types.length ? `${severityStrip(p.severity)}
+                <h4><i class="ti ti-chart-bar" aria-hidden="true"></i>Probability of each type<span class="profile-hint">point at a bar to see what each level of that issue looks like; click to keep it open</span></h4>
                 <div class="profile-chart-wrap"><div class="profile-chart"><canvas id="profileChart${Number(j.ca_id)}" role="img" aria-label="Probability of each mental health type"></canvas></div>
                 <div class="level-pop" id="levelPop${Number(j.ca_id)}" role="tooltip"></div></div>`
-                : '<p class="muted" style="font-size: 0.82rem;">No model probabilities for this entry (levels come from the standards only).</p>';
-            const cards = p.profiles.map(c => `
-                <div class="profile-card">
-                    <div class="profile-card-top"><b>${escapeHtml(c.type)}</b>
-                        <span>${c.probability !== null && c.probability !== undefined ? `<span class="muted" style="font-size: 0.78rem;">${pct(c.probability)}</span> ` : ''}<span class="badge ${escapeHtml(c.tier.toLowerCase())}">${escapeHtml(c.tier)}</span></span></div>
-                    <div class="muted" style="font-size: 0.84rem;">${escapeHtml(c.standard_level)}</div>
-                    <div style="font-size: 0.76rem; color: var(--text-faint); margin-top: 2px;">Standard: ${escapeHtml(c.standard)}</div>
-                    <ul>${(c.reasons || []).map(r => `<li>${escapeHtml(r)}</li>`).join('')}</ul>
-                    ${(c.questionnaires || []).map(q => `<span class="q-chip"><i class="ti ti-clipboard-check" aria-hidden="true"></i>${escapeHtml(q.scale)} ${Number(q.score)}/${Number(q.max)} · ${escapeHtml(q.band)} (${escapeHtml(q.date)})</span>`).join('')}
-                    ${(c.evidence || []).length ? `<details><summary>Supporting sentences (${c.evidence.length})</summary>
-                        ${c.evidence.map(e => `<div class="profile-quote">"${escapeHtml(e.quote)}"<small>${escapeHtml(e.item)} · ${escapeHtml(e.ref)}</small></div>`).join('')}</details>` : ''}
-                </div>`).join('');
+                : '<p class="muted" style="font-size: 0.82rem;">No model probabilities for this entry.</p>';
             const reanalysed = p.reanalysed
-                ? `<div class="profile-note"><i class="ti ti-history" aria-hidden="true"></i> Re-analysed with the new model on ${escapeHtml(p.reanalysed.date)}. The level saved when this entry was written (${escapeHtml(p.reanalysed.saved_level || 'none')}) is unchanged.</div>`
+                ? `<div class="profile-note"><i class="ti ti-history" aria-hidden="true"></i> Re-analysed with the model on ${escapeHtml(p.reanalysed.date)}. The level saved when this entry was written (${escapeHtml(p.reanalysed.saved_level || 'none')}) is unchanged.</div>`
                 : '';
-            return `<div class="profile-block">${summary}${chart}
-                ${cards ? `<div class="profile-cards">${cards}</div>` : '<p class="muted" style="font-size: 0.84rem;">No mental health type reached 15% or showed standard symptoms.</p>'}
-                ${reanalysed}<div class="profile-note">${escapeHtml(p.note || '')}</div></div>`;
+            // Profiles saved before 13 Dec 2026 also hold levels per type; only their probabilities are shown now
+            const note = p.triage ? p.note
+                : 'Saved before 13 Dec 2026, when journals were still graded; only the probabilities are shown now. They are not a diagnosis.';
+            return `<div class="profile-block">${triage}${chart}${reanalysed}<div class="profile-note">${escapeHtml(note || '')}</div></div>`;
         }
 
-        // Design B level guide: the four levels of one issue side by side (standard, typical behaviour,
-        // questionnaire bands), with this journal's level tinted, then the signs the engine looks for.
-        function levelGuide(type, prob, tier) {
+        // Depression severity strip (design A of severity_on_type_chart_designs.html). With the client's background
+        // answers (design B of severity_background_designs.html, since 20 Dec 2026) it shows two bars, "From the text"
+        // and "With background"; the badge follows the second. Display only: neither opens a case or sets a level.
+        function severityStrip(sev) {
+            if (!sev || !sev.probabilities) return '';
+            const levels = ['Minimal', 'Mild', 'Moderate', 'Severe'];
+            const pct = v => `${Math.round((v || 0) * 100)}%`;
+            const scale = (probs, what) => {
+                const top = levels.reduce((a, b) => ((probs[b] || 0) > (probs[a] || 0) ? b : a), levels[0]);
+                const segs = levels.map(l => `<span class="sev-seg ${l.toLowerCase()}${l === top ? ' top' : ''}" style="width:${(probs[l] || 0) * 100}%" title="${l} ${pct(probs[l])}"></span>`).join('');
+                const keys = levels.map(l => `<span${l === top ? ' class="top"' : ''}>${l} ${pct(probs[l])}</span>`).join('');
+                return `<div class="sev-scale"><div class="sev-bar" role="img" aria-label="Depression severity ${what}: ${levels.map(l => `${l} ${pct(probs[l])}`).join(', ')}">${segs}</div>
+                    <div class="sev-keys">${keys}</div></div>`;
+            };
+            const bg = sev.background && sev.background.probabilities ? sev.background : null;
+            const shown = bg ? bg.probabilities : sev.probabilities;
+            const top = levels.includes(bg ? bg.level : sev.level) ? (bg ? bg.level : sev.level) : '';
+            const head = `<div class="sev-what"><i class="ti ti-gauge" aria-hidden="true"></i>Depression severity (run 6 model)
+                <span class="badge ${escapeHtml(top.toLowerCase())}">${escapeHtml(top)}</span><span class="profile-hint">${pct(shown[top])}</span></div>`;
+            if (!bg) {
+                return `<div class="sev-strip">${head}${scale(sev.probabilities, 'from the text')}
+                    <div class="sev-note">${escapeHtml(sev.note || '')}</div></div>`;
+            }
+            const chips = (bg.factors || []).map(f =>
+                `<span class="sev-chip" title="${escapeHtml(f.question)}: ${Math.round(f.share * 100)}% of this group report depression symptoms (all adults 33%)">${escapeHtml(f.answer)} <b>${Math.round(f.share * 100)}%</b></span>`).join('');
+            return `<div class="sev-strip">${head}
+                <div class="sev-row"><span class="sev-row-k">From the text</span>${scale(sev.probabilities, 'from the text')}</div>
+                <div class="sev-row"><span class="sev-row-k">With background</span>${scale(bg.probabilities, 'with background')}</div>
+                <div class="sev-bg">Background answers (share with depression symptoms; all adults 33%): ${chips}
+                    <span class="sev-or">odds ratio ${Number(bg.odds_ratio).toFixed(2)}</span></div>
+                <div class="sev-note">${escapeHtml(sev.note || '')} ${escapeHtml(bg.note || '')}</div></div>`;
+        }
+
+        // Level guide (design B): the four levels of one issue side by side (the standard's description, typical
+        // behaviour, questionnaire bands), then the signs the standard lists. A reference: the journal has no level.
+        function levelGuide(type, prob) {
             const pct = v => (v === null || v === undefined) ? '' : `${Math.round(v * 100)}%`;
             const badge = t => `<span class="badge ${escapeHtml(t.toLowerCase())}">${escapeHtml(t)}</span>`;
             const ref = LEVEL_REF.issues[type];
-            const current = tier || 'Minimal';   // a type left out of the profile was graded Minimal
             const head = `<div class="level-pop-head"><div><b>${escapeHtml(type)}</b> <span class="muted">${pct(prob)}</span>
-                <span class="level-pop-std">${escapeHtml(ref ? ref.standard : (type === 'Normal' ? 'None of the 8 issues' : 'No longer profiled'))}</span></div>
-                ${ref ? (tier ? badge(tier) : `<span>${badge('Minimal')} <span class="level-pop-faint">not profiled</span></span>`) : ''}</div>`;
+                <span class="level-pop-std">${escapeHtml(ref ? ref.standard : (type === 'Normal' ? 'None of the 8 issues' : 'No longer profiled'))}</span></div></div>`;
             if (!ref) {
                 const why = type === 'Normal'
                     ? 'Normal is the chance that the journal shows none of the 8 issues. It has no levels.'
                     : 'MindVision profiles 8 issues; this type was part of an older profile and has no level guide.';
                 return head + `<div class="level-pop-plain">${escapeHtml(why)}</div>`;
             }
-            const cell = (l, html) => `<div class="${l.tier === current ? 'cur' : ''}">${html}</div>`;
-            const row = (label, f) => `<div class="rh">${label}</div>` + ref.levels.map(l => cell(l, f(l))).join('');
+            const row = (label, f) => `<div class="rh">${label}</div>` + ref.levels.map(l => `<div>${f(l)}</div>`).join('');
             const grid = `<div class="level-grid">
-                ${row('', l => badge(l.tier) + (l.tier === current ? ' <span class="level-pop-faint">this journal</span>' : ''))}
+                ${row('', l => badge(l.tier))}
                 ${row('Standard', l => escapeHtml(l.standard))}
                 ${row('Behaviour', l => `<span class="muted">${escapeHtml(l.behaviour)}</span>`)}
                 ${ref.levels.some(l => l.questionnaires.length)
@@ -513,12 +617,11 @@
                 const p = j.risk_profile;
                 const canvas = p && document.getElementById(`profileChart${Number(j.ca_id)}`);
                 if (!canvas) return;
-                const tiers = Object.fromEntries((p.profiles || []).map(c => [c.type, c.tier]));
                 const probs = Object.fromEntries(p.types.map(t => [t.type, t.probability]));
                 const pop = document.getElementById(`levelPop${Number(j.ca_id)}`);
                 let pinned = null;
                 const showPop = (chart, type, y) => {
-                    pop.innerHTML = levelGuide(type, probs[type], tiers[type]);
+                    pop.innerHTML = levelGuide(type, probs[type]);
                     pop.classList.add('show');
                     const wrap = pop.parentElement;
                     pop.style.left = Math.max(0, Math.min(chart.chartArea.left - 40, wrap.clientWidth - pop.offsetWidth)) + 'px';
@@ -532,7 +635,7 @@
                     data: {
                         labels: p.types.map(t => t.type),
                         datasets: [{ data: p.types.map(t => Math.round(t.probability * 1000) / 10),
-                                     backgroundColor: p.types.map(t => tierColour(tiers[t.type])), borderRadius: 5 }]
+                                     backgroundColor: cssVar('--primary'), borderRadius: 5 }]
                     },
                     options: {
                         indexAxis: 'y', maintainAspectRatio: false,
@@ -560,16 +663,15 @@
             });
         }
 
-        // Score line for one assessment: AI risk index (0-1) for journals, total score for questionnaires,
-        // plus the risk tier the result was given.
+        // Score line for one assessment: total score and level for questionnaires; for journals (not graded since
+        // 13 Dec 2026) only whether the entry opened a triage case, and at which level.
         function assessmentScore(j) {
-            const tier = j.risk_sentiment_result;
-            const tierBadge = tier ? `<span class="badge ${escapeHtml(tier.toLowerCase())}">${escapeHtml(tier)}</span>` : '';
+            let tier = j.risk_sentiment_result;
             let score;
             if (j.ca_type === 'NLP_Journal') {
-                score = (j.risk_score !== null && j.risk_score !== undefined)
-                    ? `AI risk index <strong>${Number(j.risk_score).toFixed(2)}</strong> <span class="muted">(0 to 1)</span>`
-                    : '<span class="muted">No AI score recorded</span>';
+                const opened = tier === 'Moderate' || tier === 'Severe';
+                score = opened ? '<span class="muted">Opened a triage case</span>' : '<span class="muted">No triage case</span>';
+                if (!opened) tier = null;
             } else if (j.ca_type === 'DASS-21' && j.ca_subscale_scores && Object.keys(j.ca_subscale_scores).length) {
                 const s = j.ca_subscale_scores;
                 score = ['depression', 'anxiety', 'stress'].filter(k => k in s)
@@ -581,9 +683,8 @@
             } else {
                 score = '<span class="muted">No score recorded</span>';
             }
-            const demo = (j.ca_type === 'NLP_Journal' && j.demographic_context_applied)
-                ? ' <span class="muted" style="font-size: 0.78rem;">· demographic context applied</span>' : '';
-            return `<div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 0.85rem; margin-bottom: 0.5rem;">${score} ${tierBadge}${demo}</div>`;
+            const tierBadge = tier ? `<span class="badge ${escapeHtml(tier.toLowerCase())}">${escapeHtml(tier)}</span>` : '';
+            return `<div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 0.85rem; margin-bottom: 0.5rem;">${score} ${tierBadge}</div>`;
         }
 
         async function fetchJournals() {
@@ -621,23 +722,22 @@
 
         async function deleteAssessment(ca_id) {
             if (!confirm('Purge this assessment and risk record?')) return;
-            await fetch(`/api/assessments/${ca_id}/delete`, { method: 'POST' });
+            await postAction(`/api/assessments/${ca_id}/delete`, undefined, 'The record could not be deleted.');
             fetchJournals();
             fetchProgress();
         }
 
         async function recalculateProfile() {
-            const res = await fetch(`/api/ai/recalculate_profile/${clientId}`, { method: 'POST' });
-            const data = await res.json();
-            if (data.status === 'success') {
+            const data = await postAction(`/api/ai/recalculate_profile/${clientId}`, undefined, 'The score trend could not be summarised.');
+            if (data) {
                 // A summary only: the client's level changes through Phase 2 validation or re-classification
-                alert(`AI Longitudinal Analysis Complete:\n• Suggested level: ${data.longitudinal_risk_level}\n• Weighted Score: ${data.longitudinal_score}\n• Trajectory: ${data.trajectory}\n\nNot applied. The client's level stays ${data.client_risk_level}; change it with Validate Phase 2 or Re-classify.`);
-            } else {
-                alert(data.message || 'Error updating profile.');
+                const each = Object.entries(data.trajectories || {}).map(([k, v]) => `   ${k}: ${v}`).join('\n');
+                alert(`Questionnaire trend (PHQ-9, GAD-7, DASS-21):\n• Suggested level: ${data.longitudinal_risk_level}\n• Weighted Score: ${data.longitudinal_score}\n• Trajectory: ${data.trajectory}${each ? '\n' + each : ' (needs two scores of the same questionnaire)'}\n\nNot applied. The client's level stays ${data.client_risk_level}; change it with Validate Phase 2 or Re-classify.`);
             }
         }
 
         function openReclassifyModal() {
+            document.getElementById('reclassifyReason').value = '';
             document.getElementById('reclassifyModal').style.display = 'flex';
         }
 
@@ -655,7 +755,6 @@
                 alert(data.error || 'The risk level could not be updated.');
                 return;
             }
-            alert('Patient risk level updated.');
             window.location.reload();
         };
 
@@ -672,6 +771,7 @@
                     alert('No active triage record found for this client.');
                     return;
                 }
+                const confirmed_type = document.getElementById('p2DetailConfirmedType').value;
                 const validated_priority = document.getElementById('p2DetailValidatedPriority').value;
                 const vital_notes = document.getElementById('p2DetailVitalNotes').value;
                 const clinical_notes = document.getElementById('p2DetailClinicalNotes').value;
@@ -680,18 +780,18 @@
                     const res = await fetch(`/api/triage/${triageId}/validate_phase2`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ validated_priority, vital_notes, clinical_notes })
+                        body: JSON.stringify({ confirmed_type, validated_priority, vital_notes, clinical_notes })
                     });
                     const data = await res.json();
                     if (data.status === 'success') {
-                        alert('Phase 2 Post-Vital validation completed! Clinical record updated.');
+                        alert('Phase 2 validation saved.');
                         window.location.reload();
                     } else {
                         alert(data.error || 'Failed to complete Phase 2 validation.');
                     }
                 } catch (err) {
                     console.error(err);
-                    alert('Network error validating Phase 2 vitals.');
+                    alert('Network error: Phase 2 validation was not saved.');
                 }
             };
         }
@@ -707,19 +807,47 @@
             window.location.reload();
         }
 
+        // Archive the open case (archive_triage_alert). A counselor whose access came from this case is sent back
+        // to the dashboard, because the record is no longer theirs to open.
+        async function archiveCase(triageId) {
+            if (!confirm('Archive this case? It leaves the triage queue, and your access to this record through the case ends.')) return;
+            const res = await fetch(`/api/triage/archive/${triageId}`, { method: 'POST' });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                alert(data.error || 'This case could not be archived.');
+                return;
+            }
+            window.location.href = {{ ('/admin_dashboard' if session.get('role') == 'admin' else '/counselor_dashboard')|tojson }};
+        }
+
         // Chat
+        // Once both sides have written, Validate Phase 2 opens without reloading the page
+        async function refreshValidateButton() {
+            if (!document.getElementById('validateWaiting')) return;
+            const res = await fetch(location.pathname);
+            if (!res.ok) return;
+            const page = new DOMParser().parseFromString(await res.text(), 'text/html');
+            const fresh = page.getElementById('clientSummary');
+            if (fresh && !page.getElementById('validateWaiting')) document.getElementById('clientSummary').replaceWith(fresh);
+        }
+
         async function fetchMessages() {
             try {
                 const res = await fetch(`/api/chat/${clientId}`);
                 const data = await res.json();
                 const chatBox = document.getElementById('chatBox');
                 if (data.messages) {
+                    // Redraw only when something changed, so reading earlier messages is not interrupted
+                    const state = JSON.stringify(data.messages.map(m => [m.chat_id, m.chat_content]));
+                    if (state === chatBox.dataset.state) return;
+                    chatBox.dataset.state = state;
+                    refreshValidateButton();
                     chatBox.innerHTML = data.messages.map(msg => `
                         <div class="chat-message ${msg.chat_role.toLowerCase() === 'counselor' ? 'counselor' : 'client'}">
                             <div>${escapeHtml(msg.chat_content)}</div>
                             <div class="time">
-                                ${escapeHtml(localTime(msg.chat_sent_at))}
-                                <span onclick="retractMsg(${msg.chat_id})" title="Retract Message" style="cursor:pointer; margin-left:6px; opacity:0.65; display:inline-flex; align-items:center; vertical-align:-1px;"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></span>
+                                ${escapeHtml(chatTime(msg.chat_sent_at))}
+                                ${msg.chat_role.toLowerCase() === 'counselor' && msg.chat_type !== 'Video call' ? `<button type="button" class="msg-retract" onclick="retractMsg(${Number(msg.chat_id)})" title="Retract message" aria-label="Retract message"><i class="ti ti-x" aria-hidden="true"></i></button>` : ''}
                             </div>
                         </div>
                     `).join('');
@@ -733,17 +861,15 @@
             const message = input.value.trim();
             if (!message) return;
             input.value = '';
-            await fetch(`/api/chat/${clientId}`, {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ message, counselor_id: counselorId })
-            });
+            const sent = await postAction(`/api/chat/${clientId}`, { message, counselor_id: counselorId },
+                'The message could not be sent.');
+            if (!sent) input.value = message;   // keep the text so it can be sent again
             fetchMessages();
         }
 
         async function retractMsg(chatId) {
             if (!confirm('Retract this message?')) return;
-            await fetch(`/api/chat/delete/${chatId}`, { method: 'POST' });
+            await postAction(`/api/chat/delete/${chatId}`, undefined, 'The message could not be retracted.');
             fetchMessages();
         }
 
@@ -753,13 +879,82 @@
             if (e.target == document.getElementById('phase2DetailModal')) document.getElementById('phase2DetailModal').style.display = 'none';
         };
 
+        // ---- Safety plan ----
+        let safetyPlan = null, planQuestions = [];
+
+        async function fetchPlan() {
+            if (!document.getElementById('safetyPlan')) return;
+            try {
+                const res = await fetch(`/api/safety_plan/${clientId}`);
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'failed');
+                planQuestions = data.parts;
+                renderPlan(data.plan);
+            } catch (e) {
+                console.error(e);
+                document.getElementById('planMeta').textContent = 'The safety plan could not be loaded. Refresh the page to try again.';
+            }
+        }
+
+        function renderPlan(plan) {
+            safetyPlan = plan;
+            const severe = {{ (client.client_risk_level == 'Severe')|tojson }};
+            const meta = document.getElementById('planMeta'), body = document.getElementById('planBody');
+            const edit = document.getElementById('planEdit');
+            if (edit) {
+                document.getElementById('planEditText').textContent = plan ? 'Edit plan' : 'Write plan';
+                edit.hidden = false;
+            }
+            if (!plan) {
+                meta.innerHTML = 'What the client can do, step by step, when a crisis starts. '
+                    + (edit ? 'Write it together with the client.' : "Only the client's counselor can write it.");
+                body.innerHTML = `<div class="case-next ${severe ? 'wait' : ''}" style="margin-top: 0;"><i class="ti ti-shield-heart" aria-hidden="true"></i><span>No safety plan yet</span></div>`;
+                return;
+            }
+            meta.textContent = `Written with ${plan.saved_by} · ${dayText(plan.saved_at)} · version ${plan.version}`;
+            if (!plan.readable) {
+                body.innerHTML = '<div class="empty-state">This plan can no longer be read, because it was saved with an earlier encryption key. Please write it again.</div>';
+                return;
+            }
+            // Same numbering as on the client's page: the empty parts are named below the list
+            const filled = planQuestions.filter(p => plan.parts[p.key]), empty = planQuestions.filter(p => !plan.parts[p.key]);
+            body.innerHTML = `<ol class="plan-parts">${filled.map(p => `<li><strong>${escapeHtml(p.title)}</strong><p>${escapeHtml(plan.parts[p.key])}</p></li>`).join('')}</ol>`
+                + (empty.length ? `<p class="muted" style="font-size: 0.82rem; margin: 10px 0 0;">Still empty: ${empty.map(p => escapeHtml(p.title)).join('; ')}</p>` : '');
+        }
+
+        function openPlan() {
+            const parts = (safetyPlan && safetyPlan.parts) || {};
+            document.getElementById('planFields').innerHTML = planQuestions.map(p => `
+                <div class="form-group">
+                    <label for="plan_${escapeHtml(p.key)}">${escapeHtml(p.title)}</label>
+                    <textarea id="plan_${escapeHtml(p.key)}" name="${escapeHtml(p.key)}" maxlength="2000" rows="2" style="margin: 0;" placeholder="${escapeHtml(p.question)}">${escapeHtml(parts[p.key] || '')}</textarea>
+                </div>`).join('');
+            document.getElementById('planModal').style.display = 'flex';
+        }
+
+        function closePlan() {
+            const changed = [...document.querySelectorAll('#planFields textarea')].some(t => t.value !== t.defaultValue);
+            if (changed && !confirm('Close without saving your changes?')) return;
+            document.getElementById('planModal').style.display = 'none';
+        }
+
+        const planForm = document.getElementById('planForm');
+        if (planForm) planForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const data = await postAction(`/api/safety_plan/${clientId}`, Object.fromEntries(new FormData(planForm)), 'The safety plan could not be saved.');
+            if (!data) return;
+            document.getElementById('planModal').style.display = 'none';
+            renderPlan(data.plan);
+            fetchTriageHistory();
+        });
+
         // Triage history timeline
         const HISTORY_ICONS = {
             'Phase 1 opened': 'ti-sparkles', 'Phase 1 priority raised': 'ti-trending-up', 'Accepted': 'ti-user-check',
             'Phase 2 validated': 'ti-clipboard-check', 'Re-classified': 'ti-adjustments', 'Archived': 'ti-archive',
-            'Counselor changed': 'ti-arrows-exchange'
+            'Counselor changed': 'ti-arrows-exchange', 'Notes updated': 'ti-notes', 'Safety plan saved': 'ti-shield-heart'
         };
-        const NOTES_LABEL = { 'Re-classified': 'Reason', 'Phase 2 validated': 'Clinical notes', 'Counselor changed': 'Details' };
+        const NOTES_LABEL = { 'Re-classified': 'Reason', 'Phase 2 validated': 'Clinical notes', 'Counselor changed': 'Details', 'Notes updated': 'Notes' };
 
         function levelBadge(level) {
             return level ? `<span class="badge ${escapeHtml(level.toLowerCase())}">${escapeHtml(level)}</span>` : '';
@@ -792,7 +987,8 @@
                                 <span class="muted" style="font-size: 0.78rem;">${escapeHtml(h.created_at)}</span>
                             </div>
                             <div class="muted" style="font-size: 0.82rem; margin-top: 2px;">by ${escapeHtml(h.actor_name)} (${escapeHtml(h.actor_role)})</div>
-                            ${h.vital_notes ? `<div style="font-size: 0.88rem; margin-top: 6px; white-space: pre-wrap;"><strong>Vitals:</strong> ${escapeHtml(h.vital_notes)}</div>` : ''}
+                            ${h.confirmed_type ? `<div style="font-size: 0.88rem; margin-top: 6px;"><strong>Confirmed type:</strong> ${escapeHtml(h.confirmed_type)}</div>` : ''}
+                            ${h.vital_notes ? `<div style="font-size: 0.88rem; margin-top: 6px; white-space: pre-wrap;"><strong>Observations:</strong> ${escapeHtml(h.vital_notes)}</div>` : ''}
                             ${h.notes ? `<div style="font-size: 0.88rem; margin-top: 4px; white-space: pre-wrap;"><strong>${NOTES_LABEL[h.action] || 'Notes'}:</strong> ${escapeHtml(h.notes)}</div>` : ''}
                         </div>`;
                 }).join('');
@@ -803,6 +999,7 @@
         }
 
         document.addEventListener('DOMContentLoaded', () => {
+            fetchPlan();
             fetchProgress();
             fetchJournals();
             fetchTriageHistory();

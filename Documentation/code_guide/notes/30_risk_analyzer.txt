@@ -1,0 +1,59 @@
+@file webapp/backend/risk_analyzer.py
+@title The AI engine
+@purpose Reads a journal entry, gives the probability of each type of issue, and decides whether a triage case is opened.
+@about
+**Three steps, in this order:**
+
+1. **Wording check.** The text is searched for fixed phrases: crisis wording, and warning signs of each type. No AI is used here.
+2. **AI model.** DistilBERT, a language model trained on labelled posts, gives nine probabilities that add up to 100%: Normal and the 8 issues.
+3. **Decision.** `triage_decision` combines the two. Crisis wording gives Severe. A Suicidal risk of 15% or more, or a warning sign, gives Moderate. Anything else opens no case.
+
+**How the model reads a text.** The text is cleaned and split into *tokens* (whole words or pieces of words). The model can read 256 tokens at once, so a longer journal is read in several windows that share 32 tokens with the next one. DistilBERT turns each window into 768 numbers, and two small layers stored in `heads.npz` turn those into nine scores. *Softmax* makes the scores into probabilities, and the windows are averaged.
+
+{{fig:ai}}
+
+**Depression severity is only shown.** When Depression is the most likely type, a second model (run 6) also reads the text. This happens after the decision, so it cannot open a case or change a level.
+
+**If the model cannot be loaded,** the wording check still works, so crisis wording still opens a case.
+@group Settings
+@const PROFILE_VERSION
+Saved with each result, so it is clear later which form of the engine made it.
+@const MAX_SEQ_LENGTH
+The window length used if a model does not state its own.
+@const _WINDOW_OVERLAP
+How many tokens two neighbouring windows share.
+@const _MAX_CHUNKS
+At most 40 windows, which covers the longest journal the system accepts.
+@const _CRISIS_PATTERNS
+The crisis phrases, written as search patterns that match different forms of the same phrase.
+@const SEVERITY_NOTE
+The sentence stored with every severity reading: for reference only.
+@group The decision
+@fn detect_crisis_language
+Returns the crisis phrases found in the text.
+@fn triage_decision
+The rule described above. It returns the level, the reason in words and what triggered it.
+@fn _signs_text
+Writes the warning signs as part of that reason.
+@group Reading a text with the model
+@fn _windows
+Splits a text into overlapping windows of tokens.
+@fn RiskAnalyzer.__init__
+Loads the type model once, when the server starts, and the severity model beside it if there is one.
+@fn RiskAnalyzer.model_version
+The version of the loaded model, saved with every result.
+@fn RiskAnalyzer._load_model
+Loads the model files and runs one short test text, so the first real journal is not slow.
+@fn RiskAnalyzer._load_ensemble
+Loads several models that vote together. It was used in an experiment; the deployed model is a single one.
+@fn RiskAnalyzer.analyze_journal
+**The main entry point.** It runs the three steps and builds the result that is stored with the journal.
+@fn RiskAnalyzer.predict_types
+The AI part: from cleaned text to nine probabilities.
+@group Depression severity (display only)
+@fn SeverityReader.__init__
+Loads the run 6 model.
+@fn SeverityReader.version
+The version of that model.
+@fn SeverityReader.read
+Reads the text in windows of 128 tokens and keeps the most severe window.

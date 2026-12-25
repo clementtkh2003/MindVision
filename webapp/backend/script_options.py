@@ -2,8 +2,8 @@
 Shared command-line options of the evaluation scripts, so a candidate model can be scored where it sits,
 before anything is deployed:
   --model=<dir>   model folder (default: the deployed models/mindvision_profiler_v2)
-  --data=<dir>    split folder (default: dataset/processed_profiler_v2); its summary.json 'type_labels' gives the
-                  type list, else the 13 types of profiling_data
+  --data=<dir>    split folder (default since 13 Dec 2026: dataset/processed_types_v3, Normal + the 8 issues, type
+                  rows only); its summary.json 'type_labels' gives the type list, else the 13 types of profiling_data
 For a model that is not the deployed one, the suicide review cut-off chosen for it on its own validation split
 (<model>/suicide_review_cutoff.json, choose_suicide_cutoff.py) replaces SUICIDE_REVIEW_PROBABILITY, because that is
 the value it would be deployed with.
@@ -32,8 +32,7 @@ def is_deployed(path):
 
 
 def data_dir():
-    from profiling_data import OUT
-    return os.path.abspath(option('data', OUT))
+    return os.path.abspath(option('data', os.path.join(os.path.dirname(os.path.dirname(HERE)), 'dataset', 'processed_types_v3')))
 
 
 def data_type_labels(path):

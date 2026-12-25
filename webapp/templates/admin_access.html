@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+{% set active_page = 'access' %}
+{% block title %}Record access{% endblock %}
+{% block page_title %}Record access{% endblock %}
+{% block page_subtitle %}Who opened which client's record{% endblock %}
+
+{% block content %}
+    <section class="card">
+        <div class="section-header">
+            <div>
+                <h3><i class="ti ti-eye-check" aria-hidden="true" style="color: var(--primary);"></i> Record access</h3>
+                <p class="muted" style="font-size: 0.85rem; margin-top: 4px;">Each visit by a counselor or administrator to a client's record. This list cannot be edited or deleted.</p>
+            </div>
+            <div class="access-filters">
+                <select id="filterClient" aria-label="Client" onchange="loadVisits()"><option value="">All clients</option></select>
+                <select id="filterViewer" aria-label="Person who opened the record" onchange="loadVisits()"><option value="">Everyone</option></select>
+            </div>
+        </div>
+        <div class="table-wrap">
+            <table class="user-table">
+                <thead><tr><th>Opened</th><th>Who</th><th>Reason for access</th><th>Client</th></tr></thead>
+                <tbody id="visitRows"><tr><td colspan="4" class="muted">Loading visits…</td></tr></tbody>
+            </table>
+        </div>
+        <p class="muted" style="font-size: 0.8rem; margin: 14px 0 0;">Pages opened within {{ visit_minutes }} minutes of each other count as one visit. Clients reading their own record are not listed.</p>
+        <button class="btn btn-secondary btn-sm" id="olderVisits" type="button" style="margin-top: 12px;" hidden onclick="loadVisits(oldest)">Show earlier visits</button>
+    </section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const BASIS_ICONS = { 'Assigned counselor': 'ti-user-check', 'Administrator': 'ti-shield-check' };
+    let oldest = null;      // id of the last visit shown, for "Show earlier visits"
+    let request = 0;        // a slow answer to an earlier filter is dropped
+    let people = { clients: [], viewers: [] };   // everyone in the log
+
+    // Two people can have the same name: then their number tells them apart
+    function personName(id, name, list) {
+        return list.some(p => p.name === name && p.id !== id) ? `${name} (no.\u00a0${id})` : name;
+    }
+
+    // '25 Dec 2026, 09:12 to 09:31', or one time when the visit was a single page
+    function visitTime(first, last) {
+        const start = `${dayText(first)}, ${first.slice(11, 16)}`;
+        if (first.slice(0, 16) === last.slice(0, 16)) return start;
+        return `${start} to ${first.slice(0, 10) === last.slice(0, 10) ? '' : dayText(last) + ', '}${last.slice(11, 16)}`;
+    }
+
+    function visitRow(v) {
+        const role = String(v.viewer_role || '');
+        return `<tr>
+            <td style="white-space: nowrap;">${escapeHtml(visitTime(v.access_first_at, v.access_last_at))}</td>
+            <td><strong>${escapeHtml(personName(v.user_id, v.viewer_name, people.viewers))}</strong> <span class="badge role-${escapeHtml(role.toLowerCase())}">${escapeHtml(role)}</span></td>
+            <td><span class="badge ${v.access_basis === 'Administrator' ? 'moderate' : ''}"><i class="ti ${BASIS_ICONS[v.access_basis] || 'ti-eye'}" aria-hidden="true"></i>${escapeHtml(v.access_basis)}</span></td>
+            <td>${escapeHtml(personName(v.client_id, v.client_name, people.clients))}</td>
+        </tr>`;
+    }
+
+    // The people the filters offer are those in the log; the choice made stays selected
+    function fillFilter(id, everyone, list) {
+        const select = document.getElementById(id), chosen = select.value;
+        select.innerHTML = `<option value="">${everyone}</option>`
+            + list.map(p => `<option value="${Number(p.id)}">${escapeHtml(personName(p.id, p.name, list))}</option>`).join('');
+        select.value = chosen;
+    }
+
+    async function loadVisits(before) {
+        const rows = document.getElementById('visitRows');
+        const params = new URLSearchParams();
+        const client = document.getElementById('filterClient').value, viewer = document.getElementById('filterViewer').value;
+        if (client) params.set('client_id', client);
+        if (viewer) params.set('user_id', viewer);
+        if (before) params.set('before', before);
+        const mine = ++request;
+        try {
+            const res = await fetch(`/api/admin/access_log?${params}`);
+            const data = await res.json();
+            if (mine !== request) return;
+            if (!res.ok) throw new Error(data.error || 'failed');
+            people = data;
+            fillFilter('filterClient', 'All clients', data.clients);
+            fillFilter('filterViewer', 'Everyone', data.viewers);
+            const html = data.visits.map(visitRow).join('');
+            if (before) rows.insertAdjacentHTML('beforeend', html);
+            else rows.innerHTML = html || '<tr><td colspan="4" class="muted">No visits to show.</td></tr>';
+            oldest = data.visits.length ? data.visits[data.visits.length - 1].access_id : oldest;
+            document.getElementById('olderVisits').hidden = !data.more;
+        } catch (e) {
+            console.error(e);
+            if (mine === request && !before) rows.innerHTML = '<tr><td colspan="4" class="muted">The visits could not be loaded. Refresh the page to try again.</td></tr>';
+            else if (mine === request) alert('The earlier visits could not be loaded. Please try again.');
+        }
+    }
+    loadVisits();
+</script>
+{% endblock %}

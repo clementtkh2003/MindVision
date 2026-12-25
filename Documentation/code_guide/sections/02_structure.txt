@@ -1,0 +1,3 @@
+Two folder names are easy to mix up. `modules` holds the code that answers the browser. `backend` holds the tools that this code uses, such as encryption and the AI.
+
+{{tree}}

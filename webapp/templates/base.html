@@ -32,7 +32,11 @@
             <div class="nav-section">Care</div>
             <a class="nav-link {{ 'active' if active_page == 'dashboard' }}" href="/client_dashboard"><i class="ti ti-layout-dashboard" aria-hidden="true"></i>Overview</a>
             <a class="nav-link {{ 'active' if active_page == 'chat' }}" href="/my_chat"><i class="ti ti-message-circle" aria-hidden="true"></i>Messages</a>
+            <a class="nav-link {{ 'active' if active_page == 'journal' }}" href="/my_journal"><i class="ti ti-notebook" aria-hidden="true"></i>My journal</a>
             <a class="nav-link {{ 'active' if active_page == 'progress' }}" href="/my_progress"><i class="ti ti-chart-line" aria-hidden="true"></i>My progress</a>
+            {% if has_safety_plan() %}
+            <a class="nav-link {{ 'active' if active_page == 'plan' }}" href="/my_safety_plan"><i class="ti ti-shield-heart" aria-hidden="true"></i>My safety plan</a>
+            {% endif %}
             <div class="nav-section">Explore</div>
             <a class="nav-link {{ 'active' if active_page == 'library' }}" href="/library"><i class="ti ti-books" aria-hidden="true"></i>Resource library</a>
         {% elif role == 'counselor' %}
@@ -49,6 +53,7 @@
             <a class="nav-link {{ 'active' if active_page == 'dashboard' }}" href="/admin_dashboard"><i class="ti ti-layout-dashboard" aria-hidden="true"></i>Overview</a>
             <a class="nav-link {{ 'active' if active_page == 'uptime' }}" href="/admin/uptime"><i class="ti ti-activity-heartbeat" aria-hidden="true"></i>System health</a>
             <a class="nav-link {{ 'active' if active_page == 'reports' }}" href="/admin/reports"><i class="ti ti-star" aria-hidden="true"></i>Feedback reports</a>
+            <a class="nav-link {{ 'active' if active_page == 'access' }}" href="/admin/record_access"><i class="ti ti-eye-check" aria-hidden="true"></i>Record access</a>
             {% if active_page == 'client' %}
             <a class="nav-link active" href="#"><i class="ti ti-user-heart" aria-hidden="true"></i>Client record</a>
             {% endif %}
@@ -57,6 +62,9 @@
         {% endif %}
         </nav>
 
+        {% if role == 'client' %}
+        <button type="button" class="nav-link help-btn" onclick="openHelp()"><i class="ti ti-lifebuoy" aria-hidden="true"></i>Get help now</button>
+        {% endif %}
         <div class="sidebar-footer">
             <a class="nav-link {{ 'active' if active_page == 'profile' }}" href="/profile"><i class="ti ti-user-circle" aria-hidden="true"></i>Profile</a>
             <form method="post" action="/logout" class="logout-form">
@@ -75,6 +83,9 @@
             </div>
             <div class="topbar-actions">
                 {% block page_actions %}{% endblock %}
+                {% if role == 'client' %}
+                <button class="notif-bell-btn help-top" type="button" onclick="openHelp()" aria-label="Get help now" title="Get help now"><i class="ti ti-lifebuoy" aria-hidden="true"></i></button>
+                {% endif %}
                 <div class="notif-container">
                     <button class="notif-bell-btn" id="notifBellBtn" type="button" onclick="toggleNotifs()" aria-label="Notifications" title="Notifications">
                         <i class="ti ti-bell" aria-hidden="true"></i>
@@ -102,8 +113,44 @@
 </div>
 
 {% block modals %}{% endblock %}
+{% if role == 'client' %}
+<!-- The helplines, open to a client at any time on every page (the dialog after a flagged result is separate) -->
+<div id="helpModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="helpTitle" onclick="if (event.target === this) closeHelp()">
+    <div class="modal-content" style="max-width: 480px;">
+        <div class="modal-header">
+            <h3 id="helpTitle"><i class="ti ti-lifebuoy" aria-hidden="true" style="color: var(--primary);"></i> Get help now</h3>
+            <button class="close-btn" type="button" id="helpClose" aria-label="Close" onclick="closeHelp()"><i class="ti ti-x" aria-hidden="true"></i></button>
+        </div>
+        <p style="font-size: 0.92rem; margin-bottom: 14px;">{{ helplines.message }}</p>
+        <div class="help-rows">
+            {% for c in helplines.contacts %}
+            <a class="card help-row" href="tel:{{ c.number|replace(' ', '') }}">
+                <span><strong>{{ c.name }}</strong><br><span class="muted" style="font-size: 0.8rem;">{{ c.hours }}</span></span>
+                <span class="num"><i class="ti ti-phone" aria-hidden="true"></i> {{ c.number }}</span>
+            </a>
+            {% endfor %}
+        </div>
+        <p class="muted" style="font-size: 0.82rem; margin: 14px 0 0;">MindVision is not an emergency service, and your counselor may not see a message right away.</p>
+    </div>
+</div>
+{% endif %}
 
 <script>
+    // Helplines dialog (client pages): the keyboard focus goes into it and back to where it was
+    let helpOpener = null;
+    function openHelp() {
+        helpOpener = document.activeElement;
+        toggleSidebar(false);
+        document.getElementById('helpModal').style.display = 'flex';
+        document.getElementById('helpClose').focus();
+    }
+    function closeHelp() {
+        const dialog = document.getElementById('helpModal');
+        if (!dialog || dialog.style.display !== 'flex') return;
+        dialog.style.display = 'none';
+        if (helpOpener) helpOpener.focus();
+    }
+
     // Sidebar (mobile)
     function toggleSidebar(force) {
         const shell = document.getElementById('appShell');
@@ -116,10 +163,45 @@
         return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     }
 
+    // Sends a POST and says so when it fails (the server's message, else failMessage), so no action fails silently.
+    // Returns the response data, or null when it failed.
+    async function postAction(url, body, failMessage) {
+        const opts = { method: 'POST' };
+        if (body !== undefined) {
+            opts.headers = { 'Content-Type': 'application/json' };
+            opts.body = JSON.stringify(body);
+        }
+        try {
+            const res = await fetch(url, opts);
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || data.status === 'error') {
+                alert(data.error || data.message || failMessage || 'That did not work. Please try again.');
+                return null;
+            }
+            return data;
+        } catch (e) {
+            alert("Couldn't reach the server. Check your connection and try again.");
+            return null;
+        }
+    }
+
     // Server times are local 'YYYY-MM-DD HH:MM:SS'; with a 'T' the browser reads them as local time
     function localTime(value) {
         const d = new Date(String(value ?? '').replace(' ', 'T'));
         return isNaN(d) ? '' : d.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+    }
+
+    // '2027-01-15' or '2027-01-15 09:30:00' as '15 Jan 2027'
+    function dayText(value, weekday) {
+        const day = String(value ?? '').slice(0, 10), d = new Date(day + 'T00:00');
+        return isNaN(d) ? day : d.toLocaleDateString('en-GB', {weekday: weekday ? 'short' : undefined, day: 'numeric', month: 'short', year: 'numeric'});
+    }
+
+    // Chat messages: the time today, with the date on any other day
+    function chatTime(value) {
+        const day = String(value ?? '').slice(0, 10), now = new Date();
+        const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        return day && day !== today ? `${day} ${localTime(value)}` : localTime(value);
     }
 
     async function loadNotifs() {
@@ -137,7 +219,12 @@
                     <div class="notif-item ${n.notification_read_status === 'Unread' ? 'unread' : ''}">
                         <div class="notif-title">${escapeHtml(n.notification_title || 'Notification')}</div>
                         <div>${escapeHtml(n.notification_message)}</div>
-                        <div class="notif-time">${escapeHtml(n.notification_sent_at)}</div>
+                        <div class="notif-time">${escapeHtml(n.notification_sent_at)}
+                            <span class="notif-acts">
+                                ${n.notification_read_status === 'Unread' ? `<button type="button" onclick="markNotifRead(${Number(n.notification_id)})">Mark read</button>` : ''}
+                                <button type="button" onclick="deleteNotif(${Number(n.notification_id)})">Delete</button>
+                            </span>
+                        </div>
                     </div>`).join('')
                 : '<div class="notif-empty">You\'re all caught up.</div>';
         } catch (e) {
@@ -150,6 +237,16 @@
         document.getElementById('notifDropdown').classList.toggle('show');
     }
 
+    async function markNotifRead(id) {
+        await postAction(`/api/notifications/mark_read/${id}`, undefined, 'The notification could not be marked as read.');
+        loadNotifs();
+    }
+
+    async function deleteNotif(id) {
+        await postAction(`/api/notifications/delete/${id}`, undefined, 'The notification could not be deleted.');
+        loadNotifs();
+    }
+
     async function markAllNotifsRead() {
         try {
             await fetch('/api/notifications/mark_all_read', { method: 'POST' });
@@ -158,7 +255,8 @@
     }
 
     document.addEventListener('click', (e) => {
-        if (!e.target.closest('.notif-container')) {
+        // composedPath: a "Mark read" or "Delete" click redraws the list, so its button is already gone here
+        if (!e.composedPath().some(el => el.classList && el.classList.contains('notif-container'))) {
             document.getElementById('notifDropdown').classList.remove('show');
         }
     });
@@ -166,9 +264,14 @@
         if (e.key === 'Escape') {
             document.getElementById('notifDropdown').classList.remove('show');
             toggleSidebar(false);
+            closeHelp();
         }
     });
-    document.addEventListener('DOMContentLoaded', loadNotifs);
+    document.addEventListener('DOMContentLoaded', () => {
+        loadNotifs();
+        // New alerts (a triage case, a session reply, a video call) appear without a reload
+        setInterval(() => { if (!document.hidden) loadNotifs(); }, 30000);
+    });
 </script>
 {% block scripts %}{% endblock %}
 </body>

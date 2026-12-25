@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+{% set active_page = 'journal' %}
+{% block title %}My journal{% endblock %}
+{% block page_title %}My journal{% endblock %}
+{% block page_subtitle %}Read back what you have written{% endblock %}
+
+{% block content %}
+    <section class="card">
+        <div class="section-header">
+            <div>
+                <h2><i class="ti ti-notebook" aria-hidden="true" style="color: var(--primary);"></i> Your entries</h2>
+                <p class="muted" id="jrSummary" style="font-size: 0.86rem; margin-top: 4px;">Loading your entries…</p>
+            </div>
+            <a class="btn" href="/client_dashboard#journal"><i class="ti ti-pencil" aria-hidden="true"></i>Write a new entry</a>
+        </div>
+        <div class="jr-months" id="jrMonths" role="group" aria-label="Show entries from"></div>
+        <div class="jr-split" id="jrSplit" hidden>
+            <div class="jr-list" id="jrList" role="listbox" aria-label="Your journal entries"></div>
+            <article class="jr-reader" id="jrReader" aria-live="polite"></article>
+        </div>
+        <div class="empty-state" id="jrEmpty" hidden>
+            You have not written a journal entry yet. Entries you submit from the overview page appear here.
+        </div>
+    </section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Only the client's own words and dates: no AI profile is sent to this page (see /api/client/journals).
+    let entries = [];
+    let month = 'all';
+    let selectedId = null;
+
+    const parseDate = (value) => new Date(String(value ?? '').replace(' ', 'T'));
+    const monthKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    const monthLabel = (d) => d.toLocaleDateString([], {month: 'short', year: 'numeric'});
+    const shortDay = (d) => d.toLocaleDateString([], {weekday: 'short', day: 'numeric', month: 'short'});
+    const longDay = (d) => d.toLocaleDateString([], {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'});
+
+    function visibleEntries() {
+        return month === 'all' ? entries : entries.filter(e => monthKey(parseDate(e.submitted_at)) === month);
+    }
+
+    function renderMonths() {
+        const seen = new Map();
+        entries.forEach(e => { const d = parseDate(e.submitted_at); if (!isNaN(d)) seen.set(monthKey(d), monthLabel(d)); });
+        const chips = [['all', 'All']].concat([...seen.entries()]);
+        document.getElementById('jrMonths').innerHTML = chips.map(([key, label]) =>
+            `<button type="button" class="tab-btn ${key === month ? 'active' : ''}" aria-pressed="${key === month}" onclick="pickMonth('${escapeHtml(key)}')">${escapeHtml(label)}</button>`
+        ).join('');
+    }
+
+    function renderList() {
+        const list = visibleEntries();
+        if (!list.some(e => e.id === selectedId)) selectedId = list.length ? list[0].id : null;
+        document.getElementById('jrList').innerHTML = list.map(e => {
+            const d = parseDate(e.submitted_at);
+            const preview = e.readable ? e.text : 'This entry can no longer be read.';
+            return `<button type="button" class="jr-item ${e.id === selectedId ? 'active' : ''}" role="option" aria-selected="${e.id === selectedId}" onclick="pickEntry(${Number(e.id)})">
+                        <span class="jr-day">${escapeHtml(shortDay(d))}</span>
+                        <span class="jr-preview">${escapeHtml(preview)}</span>
+                    </button>`;
+        }).join('');
+        renderReader();
+    }
+
+    function renderReader() {
+        const e = entries.find(x => x.id === selectedId);
+        const reader = document.getElementById('jrReader');
+        if (!e) { reader.innerHTML = ''; return; }
+        const d = parseDate(e.submitted_at);
+        reader.innerHTML = `
+            <div class="jr-date"><i class="ti ti-calendar" aria-hidden="true"></i>${escapeHtml(longDay(d))}, ${escapeHtml(localTime(e.submitted_at))}</div>
+            <div class="jr-body">${e.readable ? escapeHtml(e.text) : '<span class="muted">This entry can no longer be read. It was saved before a change to how entries are encrypted.</span>'}</div>
+            <div class="jr-privacy"><i class="ti ti-lock" aria-hidden="true"></i><span>Stored encrypted. Your counselor can read it, and so can a MindVision administrator if needed. Entries cannot be changed after you submit them.</span></div>`;
+    }
+
+    function pickMonth(key) { month = key; renderMonths(); renderList(); }
+    function pickEntry(id) {
+        selectedId = id; renderList();
+        if (window.matchMedia('(max-width: 760px)').matches) document.getElementById('jrReader').scrollIntoView({behavior: 'smooth', block: 'start'});
+    }
+
+    async function loadEntries() {
+        const summary = document.getElementById('jrSummary');
+        try {
+            const res = await fetch('/api/client/journals');
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'failed');
+            entries = data.entries || [];
+        } catch (err) {
+            summary.textContent = "Your entries couldn't be loaded. Refresh the page to try again.";
+            return;
+        }
+        if (!entries.length) {
+            summary.textContent = 'No entries yet.';
+            document.getElementById('jrEmpty').hidden = false;
+            return;
+        }
+        const first = parseDate(entries[entries.length - 1].submitted_at);
+        summary.textContent = `${entries.length} ${entries.length === 1 ? 'entry' : 'entries'} since ${first.toLocaleDateString([], {day: 'numeric', month: 'short', year: 'numeric'})}, newest first.`;
+        document.getElementById('jrSplit').hidden = false;
+        renderMonths();
+        renderList();
+    }
+
+    document.addEventListener('DOMContentLoaded', loadEntries);
+</script>
+{% endblock %}

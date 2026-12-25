@@ -30,6 +30,8 @@ webapp/backend/models/**/encoder/
 
 # Database dumps and archives (they contain client records)
 *.sql
+# (the table definitions are code: init_db.py and migrate_db.py need them, and they hold no records)
+!webapp/schema.sql
 *.zip
 database_dump/
 
@@ -46,3 +48,6 @@ webapp/recovery/
 
 # Dated copies of a deployed model (same files as the model folder they were copied from)
 webapp/backend/models/*_backup_*/
+
+# Built by Documentation/code_guide/build_guide.py
+Documentation/MindVision_Code_Guide.html

@@ -1,0 +1,44 @@
+@file webapp/tests/test_accept_and_scores.py
+@purpose Accepting a case, and the scores shown on the client record.
+@file webapp/tests/test_add_counselor.py
+@purpose An admin creates counselor accounts: who may do it, what is checked, and that the new counselor can sign in.
+@file webapp/tests/test_book_session.py
+@purpose A client books a session with their own counselor; a client without one is sent to "Find a specialist".
+@file webapp/tests/test_button_check_fixes.py
+@purpose Problems found by clicking every button: archiving a case, buttons shown only on owned cases, and wording.
+@file webapp/tests/test_caseload_privacy.py
+@purpose A client accepted by one counselor never appears for another, now or after new results.
+@file webapp/tests/test_change_counselor.py
+@purpose A client changes counselor: the old one loses access, the case returns to the shared queue, and the new one sees the history but not the old messages.
+@file webapp/tests/test_consistency_fixes.py
+@purpose Suspended counselors, rescheduling, required notes in Phase 2, and that clients are never told a risk level.
+@file webapp/tests/test_depression_severity.py
+@purpose The depression severity appears only on Depression journals, only for staff, and never changes triage.
+@file webapp/tests/test_fixes.py
+@purpose The first set of important fixes: crisis wording, long journals, and who may invite or message whom.
+@file webapp/tests/test_intake_history.py
+@purpose A counselor may read an unassigned intake but not change it. After somebody accepts it, others lose access.
+@file webapp/tests/test_issue_fixes.py
+@purpose Deleting an assessment, separate message threads, session lengths, logging out, and blocking after wrong passwords.
+@file webapp/tests/test_journal_and_meeting.py
+@purpose "My journal" and the meeting type of a session, including when the join button opens and closes.
+@file webapp/tests/test_phase2_consultation.py
+@purpose Phase 2 is refused until the counselor has really consulted the client, and what counts as a consultation.
+@file webapp/tests/test_profiler_v2.py
+@purpose The AI profile from end to end: types, triage rule, encryption, the DASS-21, the level guide and re-analysing old journals.
+@file webapp/tests/test_real_data.py
+@purpose No invented numbers remain: health figures, scores and activity come from real data or say that there is none.
+@file webapp/tests/test_reclassify_levels.py
+@purpose Counselors may set Mild, Moderate or Severe only.
+@file webapp/tests/test_safety_features.py
+@purpose The newest features: alert emails, repeated alerts for Severe cases, reminders, access log, working hours and leave, safety plans, and the help numbers on every client page.
+@file webapp/tests/test_suspended_clients.py
+@purpose Suspended clients and archived cases leave the counselor's lists.
+@file webapp/tests/test_trend_booking_triage.py
+@purpose The score trend per questionnaire, the background reading, free start times and the triage cards.
+@file webapp/tests/test_viva_features.py
+@purpose Email verification, forgotten passwords, the live dashboard cards and the triage history.
+@file webapp/tests/test_walkthrough_fixes.py
+@purpose Problems found by walking through the whole system: dates, wording, unanswered forms and which buttons are offered.
+@file webapp/tests/test_warning_wording.py
+@purpose The warning phrases of every type open a Moderate case, danger phrases a Severe one, and everyday sentences none.

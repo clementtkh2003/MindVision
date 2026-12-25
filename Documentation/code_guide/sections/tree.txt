@@ -1,0 +1,50 @@
+webapp/ | The web system itself. Everything that runs is in here.
+  app.py | Starts the server and joins all parts
+  modules/ | The code that answers the browser: 11 route modules and the shared toolbox
+    common.py | Shared: database, sign-in checks, access rules
+    auth_module.py | 1. Accounts and sign-in
+    assessment_module.py | 2. Journals and questionnaires
+    ai_profiling_module.py | 3. AI tools for staff
+    triage_module.py | 4. Triage and the client record
+    progress_module.py | 5. Progress notes, journal list, safety plan
+    appointment_module.py | 6. Booking, sessions, working hours, leave
+    chat_module.py | 7. Chat and video calls
+    library_module.py | 8. Resource library
+    feedback_module.py | 9. Session feedback
+    notification_module.py | 10. Notifications
+    system_incident_module.py | 11. Dashboards, system health, incidents
+  backend/ | Tools the modules use, and the scripts that train and check the AI
+    crypto_service.py | Encryption
+    mail_service.py | Sends one email
+    alert_service.py | Alert emails, reminders, repeated alerts
+    risk_analyzer.py | The AI engine
+    warning_wording.py | Phrases that open a case
+    clinical_standards.py | Clinical reference texts and the cut-off
+    background_context.py | Background reading of the severity
+    text_cleaning.py | Cleans a text before the AI reads it
+    train_…, build_…, compare_…, evaluate_… .py | {{n:scripts}} scripts for training and checking the AI. The server never runs them
+    models/ | The trained models
+      mindvision_profiler_v2/ | The deployed model (run 13), with run 6 inside it for the depression severity
+      other folders | Earlier runs and experiments, kept as evidence
+  templates/ | The {{n:templates}} HTML files, with their scripts inside
+  static/ | The stylesheet, one picture, and the design samples shown before pages were built
+  tests/ | {{n:tests}} test scripts. Each one builds and deletes its own database
+  schema.sql | The database design: {{n:tables}} tables
+  init_db.py | Creates an empty database with demo accounts. **It empties every table first**
+  migrate_db.py | Upgrades an existing database without touching its data
+  backfill_profiles.py | Runs the current AI over old journals
+  requirements.txt | The Python libraries and their exact versions
+  venv/ | The installed Python libraries (not our code)
+  dev_mail_outbox.log | In development, emails are written here instead of being sent
+dataset/ | Training data for the AI, 1.1 GB. Not in git
+Testing Dataset/ | Outside data used only for testing, 0.1 GB. Not in git
+Documentation/ | The report, its figures, the research papers and the presentations
+  FYP 2.docx | The report
+  MindVision_Code_Guide.html | This guide
+  code_guide/ | The script and the notes this guide is built from
+  diagrams/src/ | Scripts that draw the report's figures
+  Presentation/ | Slides, demo videos and the scripts that record them
+Submission/ | The files to hand in, and the scripts that build them
+EX/ | Old backups, 2 GB. Not part of the system
+.claude/ | Settings for Claude Code, including how to start the server for testing
+CLAUDE.md | The project's own notes: decisions, results and rules for working on it

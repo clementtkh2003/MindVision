@@ -92,7 +92,7 @@
         <section class="ob-step active" data-step="1">
             <div class="ob-icon"><i class="ti ti-user-plus" aria-hidden="true"></i></div>
             <h2 class="ob-title">Let's get you set up</h2>
-            <p class="ob-sub">Create your client account. Counselor accounts are set up by an administrator.</p>
+            <p class="ob-sub">Create your client account. Nothing is saved until you finish the last step. Counselor accounts are set up by an administrator.</p>
             <div class="error-message" id="errorMsg" role="alert"></div>
             <form id="registerForm" novalidate>
                 <div class="form-group">
@@ -132,7 +132,7 @@
         <section class="ob-step" data-step="2">
             <div class="ob-icon"><i class="ti ti-mail-check" aria-hidden="true"></i></div>
             <h2 class="ob-title">Check your email</h2>
-            <p class="ob-sub">We sent a 6-digit code to <strong id="verifyEmailText">your email</strong>. Enter it below to activate your account. The code expires in 15 minutes.</p>
+            <p class="ob-sub"><span id="verifySent">We sent a 6-digit code to <strong id="verifyEmailText">your email</strong>. Enter it below</span><span id="verifyNotSent" hidden>Enter your 6-digit code below</span> to confirm your email address. The code expires in 15 minutes.</p>
             <div class="error-message" id="verifyError" role="alert"></div>
             <div class="success-message" id="verifyInfo" role="status" style="display: none;"></div>
             <form id="verifyForm" novalidate>
@@ -178,6 +178,7 @@
             <div class="ob-icon"><i class="ti ti-briefcase-2" aria-hidden="true"></i></div>
             <h2 class="ob-title">What do you do day to day?</h2>
             <p class="ob-sub">Your work situation can shape how you feel. Last question!</p>
+            <div class="error-message" id="finishError" role="alert"></div>
             <div class="ob-tiles" role="group" aria-label="Employment status">
                 <button type="button" class="ob-tile" data-value="Employed by an employer"><span class="ob-ic"><i class="ti ti-building" aria-hidden="true"></i></span>Employed<i class="ti ti-circle-check ob-check" aria-hidden="true"></i></button>
                 <button type="button" class="ob-tile" data-value="Self-employed"><span class="ob-ic"><i class="ti ti-rocket" aria-hidden="true"></i></span>Self-employed<i class="ti ti-circle-check ob-check" aria-hidden="true"></i></button>
@@ -203,7 +204,7 @@
             <button type="button" class="ob-skip" id="obSkip" onclick="skipStep()">Skip this</button>
             <div class="ob-btn-row">
                 <button type="button" class="btn btn-secondary" id="obBack" onclick="goTo(currentStep - 1, true)"><i class="ti ti-arrow-left" aria-hidden="true"></i>Back</button>
-                <button type="button" class="btn" id="obNext" onclick="nextStep()">Create account<i class="ti ti-arrow-right" aria-hidden="true"></i></button>
+                <button type="button" class="btn" id="obNext" onclick="nextStep()">Continue<i class="ti ti-arrow-right" aria-hidden="true"></i></button>
             </div>
         </div>
     </div>
@@ -220,16 +221,14 @@
     const SKIP = 'Prefer not to say';
     const answers = {};          // step number -> value
     let currentStep = 1;
-    let accountCreated = false;  // after /register
-    let signedIn = false;        // after the email is verified and the client is signed in
+    let details = null;          // what was typed in step 1: kept in this page only, and sent to be saved by finish()
+    let verified = false;        // after the emailed code is accepted
     let accountEmail = '';
-    let accountPassword = '';    // kept only until the automatic sign-in after verification
-    let redirectTo = '/client_dashboard';
     let busy = false;
 
     function goTo(step, backwards = false) {
-        // Account details and verification can't be revisited once done
-        if (step < 1 || (step === 1 && accountCreated) || (step === 2 && signedIn)) return;
+        // Details and verification can't be revisited once the email is verified
+        if (step < 1 || (step <= 2 && verified)) return;
         currentStep = step;
         document.querySelectorAll('.ob-step').forEach(section => {
             const on = Number(section.dataset.step) === step;
@@ -247,10 +246,10 @@
             document.getElementById('obStepName').textContent = STEP_NAMES[step];
             document.getElementById('obStepCount').textContent = `Step ${step} of ${TOTAL_STEPS}`;
         }
-        document.getElementById('obBack').style.visibility = (step <= 3) ? 'hidden' : 'visible';
+        document.getElementById('obBack').style.visibility = (step === 1 || step === 3) ? 'hidden' : 'visible';
         document.getElementById('obSkip').style.visibility = step <= 2 ? 'hidden' : 'visible';
         const next = document.getElementById('obNext');
-        next.innerHTML = step === 1 ? 'Create account<i class="ti ti-arrow-right" aria-hidden="true"></i>'
+        next.innerHTML = step === 1 ? 'Continue<i class="ti ti-arrow-right" aria-hidden="true"></i>'
                        : step === 2 ? 'Verify email<i class="ti ti-check" aria-hidden="true"></i>'
                        : step === TOTAL_STEPS ? 'Finish<i class="ti ti-check" aria-hidden="true"></i>'
                        : 'Next<i class="ti ti-arrow-right" aria-hidden="true"></i>';
@@ -261,7 +260,7 @@
     }
 
     function nextStep() {
-        if (currentStep === 1) return createAccount();
+        if (currentStep === 1) return sendDetails();
         if (currentStep === 2) return verifyCode();
         if (currentStep === TOTAL_STEPS) return finish();
         goTo(currentStep + 1);
@@ -289,7 +288,8 @@
         el.style.display = 'block';
     }
 
-    async function createAccount() {
+    // Step 1: the server checks the details and emails a code. It saves nothing yet.
+    async function sendDetails() {
         if (busy) return;
         const name = document.getElementById('name').value.trim();
         const email = document.getElementById('email').value.trim();
@@ -305,38 +305,40 @@
         busy = true;
         const next = document.getElementById('obNext');
         next.disabled = true;
-        next.textContent = 'Creating account…';
+        next.textContent = 'Checking…';
+        const entered = {
+            name,
+            email,
+            password,
+            confirm_password: confirmPassword,
+            phone_number: document.getElementById('phone').value.trim(),
+            emergency_contact: document.getElementById('emergencyContact').value.trim()
+        };
         try {
             const res = await fetch('/register', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    name,
-                    email,
-                    password,
-                    confirm_password: confirmPassword,
-                    phone_number: document.getElementById('phone').value.trim(),
-                    emergency_contact: document.getElementById('emergencyContact').value.trim()
-                })
+                body: JSON.stringify(entered)
             });
             const data = await res.json();
             if (res.ok && data.status === 'success') {
-                accountCreated = true;
+                if (!data.verification_required) {      // email codes switched off (tests only)
+                    window.location.href = data.redirect;
+                    return;
+                }
+                details = entered;
                 accountEmail = data.email || email.toLowerCase();
-                accountPassword = password;
                 const first = name.split(/\s+/)[0];
                 document.querySelectorAll('.ob-fname').forEach(el => el.textContent = first);
-                if (data.verification_required) {
-                    document.getElementById('verifyEmailText').textContent = accountEmail;
-                    if (!data.email_sent) showVerifyMessage(data.message, true);
-                    goTo(2);
-                } else {
-                    signedIn = true;
-                    redirectTo = data.redirect || redirectTo;
-                    goTo(3);
-                }
+                document.getElementById('verifyEmailText').textContent = accountEmail;
+                document.getElementById('verifySent').hidden = !data.email_sent;
+                document.getElementById('verifyNotSent').hidden = !!data.email_sent;
+                document.getElementById('verifyError').style.display = 'none';
+                document.getElementById('verifyInfo').style.display = 'none';
+                if (!data.email_sent) showVerifyMessage(data.message, true);
+                goTo(2);
             } else {
-                showError(data.message || "We couldn't create your account. Try again.");
+                showError(data.message || "We couldn't check your details. Try again.");
                 goTo(1);
             }
         } catch (err) {
@@ -364,25 +366,13 @@
                 body: JSON.stringify({ email: accountEmail, code })
             });
             const data = await res.json().catch(() => ({}));
+            if (data.restart) return restart(data.message);
             if (!res.ok || data.status !== 'success') {
                 showVerifyMessage(data.message || 'That code could not be checked. Try again.', true);
                 return;
             }
-            // Verified: sign in with the details just entered, then continue the set-up
-            const login = await fetch('/login', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ email: accountEmail, password: accountPassword })
-            });
-            const loginData = await login.json().catch(() => ({}));
-            if (!login.ok || loginData.status !== 'success') {
-                showVerifyMessage('Your email is verified. Please log in from the login page to continue.', true);
-                return;
-            }
-            accountPassword = '';
-            signedIn = true;
-            redirectTo = loginData.redirect || redirectTo;
             goTo(3);
+            verified = true;
         } catch (err) {
             console.error(err);
             showVerifyMessage("Couldn't reach the server. Check your connection and try again.", true);
@@ -402,6 +392,10 @@
                 body: JSON.stringify({ email: accountEmail })
             });
             const data = await res.json().catch(() => ({}));
+            if (data.restart) {
+                btn.disabled = false;
+                return restart(data.message);
+            }
             showVerifyMessage(data.message || 'A new code is on its way.', !res.ok);
         } catch (err) {
             showVerifyMessage("Couldn't reach the server. Check your connection and try again.", true);
@@ -416,26 +410,51 @@
         }, 1000);
     }
 
+    // The sign-up timed out on the server. The details are still in the form, so only a new code is needed.
+    function restart(message) {
+        verified = false;
+        document.getElementById('verifyCode').value = '';
+        goTo(1);
+        showError(message);
+    }
+
+    // Last step: everything is sent together, and only now is the account created
     async function finish() {
         if (busy) return;
         busy = true;
-        goTo(DONE_STEP);
+        const error = document.getElementById('finishError');
+        const next = document.getElementById('obNext');
+        const skip = document.getElementById('obSkip');
+        error.style.display = 'none';
+        next.disabled = skip.disabled = true;
+        next.textContent = 'Creating account…';
         try {
-            await fetch('/api/client/demographics', {
+            const res = await fetch('/api/auth/complete_registration', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
+                    ...details,
                     age_group: answers[3] || SKIP,
                     gender: answers[4] || SKIP,
                     employment_status: answers[5] || SKIP,
-                    responded: true
+                    demographics_completed: true
                 })
             });
+            const data = await res.json().catch(() => ({}));
+            if (data.restart) return restart(data.message);
+            if (!res.ok || data.status !== 'success') throw new Error(data.message || 'Your account could not be created. Please try again.');
+            details = null;
+            goTo(DONE_STEP);
+            setTimeout(() => { window.location.href = data.redirect || '/client_dashboard'; }, 1400);
         } catch (err) {
-            // Not fatal: the dashboard asks again if these weren't saved
             console.error(err);
+            goTo(TOTAL_STEPS);
+            error.textContent = err instanceof TypeError ? "Couldn't reach the server. Check your connection and try again." : err.message;
+            error.style.display = 'block';
+        } finally {
+            busy = false;
+            skip.disabled = false;
         }
-        setTimeout(() => { window.location.href = redirectTo; }, 1400);
     }
 
     // Answer tiles: select, then move on automatically
@@ -454,10 +473,10 @@
         });
     });
 
-    // Enter key: step 1 creates the account, step 2 checks the code
+    // Enter key: step 1 sends the details, step 2 checks the code
     document.getElementById('registerForm').addEventListener('submit', (e) => {
         e.preventDefault();
-        createAccount();
+        sendDetails();
     });
     document.getElementById('verifyForm').addEventListener('submit', (e) => {
         e.preventDefault();

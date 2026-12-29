@@ -82,7 +82,7 @@
         </div>
 
         <!-- Resources Grid -->
-        <div class="resource-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 20px;" id="resourceGrid">
+        <div class="resource-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 20px;" id="resourceGrid">
             {% if resources %}
                 {% for res in resources %}
                     <div class="card glass res-card" id="resCard-{{ res.lib_id }}" data-id="{{ res.lib_id }}" data-category="{{ res.lib_category }}" data-type="{{ res.lib_type or 'Article' }}" data-title="{{ res.lib_title | lower }}" data-description="{{ res.lib_description | lower }}">

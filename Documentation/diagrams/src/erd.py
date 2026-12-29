@@ -1,4 +1,4 @@
-"""Figure 4.18, the entity relationship diagram, drawn from webapp/schema.sql (17 Dec 2026; it replaced the Project 1
+"""Figure 4.19 (4.18 until 29 Dec 2026, hence the file name fig4_18_erd), the entity relationship diagram, drawn from webapp/schema.sql (17 Dec 2026; it replaced the Project 1
 design, which had 14 entities including an Admin table the system never had).
 25 Dec 2026: laid out again for the 21 tables. The PNG in this folder and the figure in the report still show the 16
 tables of 17 Dec until the client safety features are described there.

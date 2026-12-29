@@ -1,9 +1,13 @@
 @file Documentation/diagrams/src/figures.py
-@purpose The boxes and arrows of the report's flow diagrams (Figures 5.1 to 5.10 and 6.1).
+@purpose The boxes and arrows of the report's flow diagrams of the system's parts (Figure 4.18, most of Chapter 5, and 6.1).
+@file Documentation/diagrams/src/figures_design.py
+@purpose The project flow charts, Gantt chart, context and data flow diagrams, use cases, the overall system flow, and the sign-in, booking and email flows of the report.
+@file Documentation/diagrams/src/svgfig.py
+@purpose Draws the boxes, arrows and labels for `figures_design.py`.
 @file Documentation/diagrams/src/figgen.py
 @purpose Turns those boxes and arrows into web pages, which are then photographed.
 @file Documentation/diagrams/src/erd.py
-@purpose Draws the database diagram (Figure 4.18) from `schema.sql`.
+@purpose Draws the database diagram (Figure 4.21) from `schema.sql`.
 @file Documentation/diagrams/src/capture_client_page.py
 @purpose Takes the report's screenshots of a journal on the client record.
 @file Documentation/diagrams/src/swap_into_report.py

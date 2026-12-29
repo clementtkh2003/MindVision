@@ -26,7 +26,9 @@ The mail server's address and password come from environment variables or from `
 @fn _settings
 Reads the mail settings from the file and the environment. Environment variables win.
 @fn is_configured
-True if a mail server has been set.
+True if a mail server has been set and its account has a password.
+@fn kept_in_file
+True when an email to this address is written to the local outbox file instead of being sent: no mail account is set up, or it is a demo or test address. Never in production.
 @fn app_url
 The web address of the system, for emails that ask someone to sign in. Empty when `MAIL_APP_URL` is not set.
 @fn send_email

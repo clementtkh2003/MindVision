@@ -79,6 +79,6 @@ venv\Scripts\python tests\test_profiler_v2.py
 
 - `webapp/venv/` (recreate it with `requirements.txt`).
 - The training datasets (public sources: Sarkar 2024, Low et al. 2020, Patricia 2024, DepSeverity) and the
-  external test sets (Hasan & Saquer 2025); see the thesis, Table 2.1b. The data and training scripts in
+  external test sets (Hasan & Saquer 2025); see the thesis, Table 2.3. The data and training scripts in
   `webapp/backend/` rebuild the splits from them.
 - Weights of the earlier training runs, databases and their backups, and the development encryption key.

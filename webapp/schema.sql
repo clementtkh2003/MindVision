@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS User (
     user_role VARCHAR(50) NOT NULL, -- 'Client', 'Counselor', 'Admin'
     user_account_status VARCHAR(50) DEFAULT 'Active', -- 'Active', 'Suspended', 'Deactivated'
     user_token_version INTEGER DEFAULT 1,
-    user_email_verified TINYINT(1) NOT NULL DEFAULT 1, -- self-registered clients start at 0 until they enter the emailed code
+    user_email_verified TINYINT(1) NOT NULL DEFAULT 1, -- 0 only for sign-ups left unfinished before 29 Dec 2026 (since then an account is saved after the last step)
     user_last_login DATETIME,
     user_created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     user_updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
@@ -198,7 +198,7 @@ CREATE TABLE IF NOT EXISTS SystemIncident (
 CREATE TABLE IF NOT EXISTS AuthCode (
     auth_code_id INTEGER PRIMARY KEY AUTO_INCREMENT,
     user_id INTEGER NOT NULL,
-    code_purpose VARCHAR(20) NOT NULL, -- 'verify_email' or 'reset_password'
+    code_purpose VARCHAR(20) NOT NULL, -- 'reset_password' ('verify_email' until 29 Dec 2026: sign-up codes are no longer saved)
     code_hash VARCHAR(255) NOT NULL,
     code_expires_at DATETIME NOT NULL,
     code_attempts INTEGER DEFAULT 0,

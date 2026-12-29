@@ -2,11 +2,11 @@ Each list follows one action through the code, in order. Every name is a link to
 
 ### A client creates an account
 
-1. The page `register.html` collects the details and sends them to the server (`createAccount`).
-2. `register` checks every field, turns the password into a hash, and creates a `User` row and a `Client` row. The email address counts as not confirmed yet.
-3. `_issue_code` makes a 6-digit code and saves only its hash in `AuthCode`. `_send_code_email` sends the code.
-4. The client types the code. `verify_email` compares it with the hash (15 minutes, 5 tries) and marks the address as confirmed.
-5. `login` checks the password and stores the user's number, role and password version in the signed session cookie. Its answer tells the page which dashboard to open.
+1. The page `register.html` collects the details and sends them to the server (`sendDetails`). They also stay in the page until the last step.
+2. `register` checks every field. It saves nothing.
+3. `_start_signup` makes a 6-digit code and keeps only its hash, in memory. `_send_code_email` sends the code.
+4. The client types the code. `verify_email` compares it with the hash (15 minutes, 5 tries). The three background questions follow.
+5. `complete_registration` receives everything together. `_create_client_account` turns the password into a hash, saves the `User` and `Client` rows in one step, and stores the user's number, role and password version in the signed session cookie. Its answer tells the page which dashboard to open.
 
 ### A client submits a journal
 

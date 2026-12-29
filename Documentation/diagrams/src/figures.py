@@ -1,13 +1,38 @@
 """The report's Chapter 5/6 flow diagrams, written from the current code (3 Dec 2026; Figures 5.6 to 5.10 redrawn
 on 14 Dec 2026 for the types-only engine, 5.8 and 5.9 added here; 5.3 redrawn on 17 Dec 2026 with the journal triage
 rule and the change of counselor; 5.10 on 19 Dec 2026 with run 6's depression severity, display only, and on 20 Dec 2026 with its background reading; 5.1, 5.2, 5.3 and 6.1
-reworded on 25 Dec 2026: safety plans, email alerts, counselors on leave, observations instead of vital signs).
+reworded on 25 Dec 2026: safety plans, email alerts, counselors on leave, observations instead of vital signs), and
+Figure 4.16, the system architecture (29 Dec 2026).
 Run: webapp/venv/Scripts/python.exe -I Documentation/diagrams/src/figures.py  then  render.ps1"""
 import sys
 sys.path.insert(0, __import__('os').path.dirname(__file__))
 from figgen import arrow, box, build, note
 
 FIGS = []
+
+# ---------------- Figure 4.16: system architecture (app.py, modules/, backend/, schema.sql) ----------------
+FIGS.append(build('fig4_16_system_architecture', 608, [
+    box(10, 32, 250, 92, 'Client pages', ['journal, questionnaires, booking,', 'chat, video, safety plan'], 'green', 13),
+    box(334, 32, 250, 92, 'Counselor pages', ['triage queue, client record,', 'schedule, chat, video'], 'green', 13),
+    box(658, 32, 250, 92, 'Administrator pages', ['accounts, system health,', 'record access'], 'green', 13),
+    box(10, 200, 898, 76, 'Flask 3.1 server (Python 3.10): request checks', ['signed session cookie, account status re-checked on every request, access by role and by client, input checks'], 'grey', 13),
+    box(10, 312, 250, 132, 'AI profiling engine', ['DistilBERT: nine type', 'probabilities; crisis and warning', 'wording rules; loaded once,', 'runs inside the server'], 'yellow', 13),
+    box(294, 312, 330, 132, 'Eleven functional modules', ['authentication, assessment, AI profiling, triage,', 'progress, appointment, consultation, library,', 'feedback, notification, system incident', '(one Flask blueprint each)'], 'lavender', 13),
+    box(658, 312, 250, 132, 'Shared services', ['AES-256-GCM encryption,', 'connection pool (20), email alerts', 'and session reminders'], 'lavender', 13),
+    box(10, 500, 250, 98, 'Model files on disk', ['encoder and output layer weights;', 'read once at server start'], 'blue', 13),
+    box(294, 500, 614, 98, 'Database: MariaDB 10.4 (MySQL-compatible)', ['21 tables; journals, chat messages and clinical notes are stored encrypted;', 'the encryption key is kept outside the database'], 'blue', 13),
+], [
+    arrow(150, 124, 150, 198), arrow(459, 124, 459, 198), arrow(783, 124, 783, 198),
+    arrow(260, 78, 332, 78), arrow(334, 78, 262, 78),
+    arrow(459, 276, 459, 310), arrow(294, 378, 262, 378), arrow(624, 378, 656, 378),
+    arrow(150, 500, 150, 446), arrow(783, 444, 783, 498),
+], [
+    note(10, 8, 640, 'Presentation layer: the web browser (Jinja2 pages, HTML, CSS, JavaScript, Chart.js)', 13, bold=True),
+    note(262, 84, 70, 'video,\npeer to peer', 11.5, 'center'),
+    note(162, 140, 290, 'HTTP: pages and JSON; Socket.IO: live\nchat and video call signaling', 12),
+    note(10, 178, 125, 'Application layer', 13, bold=True),
+    note(10, 476, 125, 'Data layer', 13, bold=True),
+]))
 
 # ---------------- Figure 5.1: field-level encryption (backend/crypto_service.py) ----------------
 FIGS.append(build('fig5_1_crypto_engine', 500, [

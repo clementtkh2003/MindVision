@@ -67,13 +67,11 @@ Only text and links. It uses no data from the database.
 
 @file webapp/templates/login.html
 @title Log in
-@purpose The sign-in form, plus a panel for the 6-digit code when the email address is not confirmed yet.
+@purpose The sign-in form.
 @about
 The demo accounts are shown only while the system runs in development, never in production. Under the form, `_help_line.html` shows two help numbers, so nobody has to sign in to find them.
 @fn signIn
-Sends the email and password. If they are right it opens the dashboard; if the email is not confirmed it opens the code panel.
-@fn resendCode
-Asks for a new code. The button is blocked for 60 seconds afterwards.
+Sends the email and password. If they are right it opens the dashboard.
 @fn showError
 Shows an error message above the form.
 
@@ -91,21 +89,23 @@ Shows a message above a form, as an error or as information.
 @title Create an account
 @purpose Registration for clients, one question at a time.
 @about
-There are five steps: your details, verify email, age group, gender and employment status, followed by a finish screen. The last three can be skipped ("Prefer not to say"). Choosing a tile moves on by itself.
+There are five steps: your details, verify email, age group, gender and employment status, followed by a finish screen. The last three can be skipped ("Prefer not to say"). Choosing a tile moves on by itself. Everything typed stays in the page until the last step.
 @fn goTo
 Shows one step and updates the progress bar and the buttons.
 @fn nextStep
 Checks the current step and moves on.
 @fn skipStep
 Records "Prefer not to say" and moves on.
-@fn createAccount
-Checks the form, creates the account and asks for the code sent by email.
+@fn sendDetails
+Checks the form and asks the server to email a code. Nothing is saved yet.
 @fn verifyCode
-Checks the 6-digit code and signs the new client in.
+Checks the 6-digit code.
 @fn resendCode
 Asks for a new code and counts down 60 seconds.
+@fn restart
+Goes back to step 1 when the sign-up has timed out. The form is still filled in.
 @fn finish
-Saves the background answers and opens the dashboard.
+Sends everything together, so the account is created, and opens the dashboard.
 @fn showError
 Shows an error message in the form.
 @fn showVerifyMessage

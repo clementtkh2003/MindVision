@@ -7,16 +7,31 @@
 
 **Passwords** are never stored. The database keeps a PBKDF2-SHA256 hash, which can be checked but not turned back into the password.
 
-**The email code** is 6 digits, stored only as a hash. It works once, for 15 minutes, with 5 tries, and a new one can be asked for once a minute.
+**The email code** is 6 digits, kept only as a hash. It works once, for 15 minutes, with 5 tries, and a new one can be asked for once a minute.
+
+**An unfinished sign-up is not saved.** Until the last step the database holds nothing about the new client. The server keeps only the email address and a hash of the code, in memory, for an hour after the last code. Everything else stays in the browser and is sent with the last step. A server restart also drops unfinished sign-ups.
 
 **Too many wrong passwords:** 5 failures for one account, or 20 from one address, within 15 minutes block further tries. This count is kept in memory, so a server restart clears it.
 @group Email codes
 @fn _issue_code
-Makes a new 6-digit code, saves its hash and cancels older unused codes. Within a minute of the last code it returns how long to wait instead.
+For a password reset: makes a new 6-digit code, saves its hash and cancels older unused codes. Within a minute of the last code it returns how long to wait instead.
 @fn _check_code
-Compares a typed code with the newest unused one. A wrong guess is counted; a right one is marked as used.
+For a password reset: compares a typed code with the newest unused one. A wrong guess is counted; a right one is marked as used.
+@fn _file_note
+During development, the sentence that says no email was sent and where the code was written. Empty when the email is really sent.
 @fn _send_code_email
 Writes and sends the verification or reset email. Returns False if the mail server refused it.
+@group Unfinished sign-ups
+@fn _signup
+Finds the unfinished sign-up that belongs to this browser, and drops the ones older than an hour.
+@fn _start_signup
+Makes and emails a new code, at most one a minute for each address, and remembers the sign-up in memory.
+@fn _email_taken
+Says whether an address already has a finished account.
+@fn _signup_details
+Checks every sign-up field and returns either the clean values or an error message.
+@fn _create_client_account
+Saves the `User` row, the `Client` row and the welcome notification together, then signs the client in. An unfinished account left by the older version is overwritten.
 @group Limit on failed sign-ins
 @fn _recent_failures
 Drops failures older than 15 minutes from the list and returns what is left.
@@ -30,13 +45,15 @@ Forgets an account's failures after a correct sign-in or a password reset.
 @fn index
 The public home page.
 @fn login
-GET shows the sign-in page. POST checks the limit, the password, the account status and whether the email is verified, then stores the user in the session and returns which dashboard to open.
+GET shows the sign-in page. POST checks the limit, the password and the account status, then stores the user in the session and returns which dashboard to open.
 @fn register
-GET shows the form. POST checks every field, creates the `User` and `Client` rows together, adds a welcome notification and emails a verification code. The account cannot sign in until the code is entered.
+GET shows the form. POST is step 1: it checks every field and emails a verification code. Nothing is saved.
 @fn verify_email
-Checks the emailed code and unlocks the account.
+Step 2: checks the emailed code. The account still does not exist.
 @fn resend_verification_code
-Sends a new code. It gives the same answer for any address, so nobody can use it to find out who has an account.
+Sends a new code for the sign-up this browser started.
+@fn complete_registration
+The last step: creates the account with everything the client entered. Refused unless this browser entered the right code for this address.
 @fn forgot_password_page
 The "Forgot password?" page.
 @fn forgot_password

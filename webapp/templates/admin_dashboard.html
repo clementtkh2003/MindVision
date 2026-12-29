@@ -34,7 +34,7 @@
                     <h3 style="margin-bottom: 2px;"><i class="ti ti-terminal-2" aria-hidden="true" style="color: var(--primary);"></i> Activity logs</h3>
                     <p style="color: var(--text-muted); font-size: 0.85rem; margin: 0;">Recent sign-ups, check-ins, triage cases and administrator actions.</p>
                 </div>
-                <div style="display: flex; gap: 0.5rem;">
+                <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
                     <button class="btn btn-secondary btn-sm" onclick="purgeLogs()" style="color: var(--danger);"><i class="ti ti-trash" aria-hidden="true"></i>Purge old health logs</button>
                     <button class="btn btn-secondary btn-sm" id="toggleLogsBtn" onclick="toggleLogs()">Expand recent logs</button>
                 </div>
@@ -397,11 +397,11 @@
                         const stars = rating ? '★'.repeat(rating) + '☆'.repeat(Math.max(0, 5 - rating)) : 'No rating';
                         return `
                             <div class="card glass report-card">
-                                <div style="display: flex; justify-content: space-between; align-items: baseline;">
+                                <div style="display: flex; flex-wrap: wrap; gap: 0 12px; justify-content: space-between; align-items: baseline;">
                                     <strong>${escapeHtml(report.client_name)}</strong>
                                     <span class="stars">${stars}</span>
                                 </div>
-                                <div style="font-size: 0.8rem; color: var(--text-muted); display: flex; justify-content: space-between; margin-top: 0.2rem;">
+                                <div style="font-size: 0.8rem; color: var(--text-muted); display: flex; flex-wrap: wrap; gap: 0 12px; justify-content: space-between; margin-top: 0.2rem;">
                                     <span>Counselor: <strong>${escapeHtml(report.counselor_name || 'Unknown')}</strong></span>
                                     <span>Date: ${escapeHtml(report.appoint_date || 'Not scheduled')}</span>
                                 </div>

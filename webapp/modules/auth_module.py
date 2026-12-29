@@ -15,7 +15,7 @@ from modules.common import (
     resolve_assigned_counselor, latest_checkins, release_counselor_clients
 )
 from backend.crypto_service import migrate_legacy_plaintext_records
-from backend.mail_service import send_email, MailError
+from backend.mail_service import kept_in_file, send_email, MailError
 from modules.assessment_module import VALID_AGE_GROUPS, VALID_GENDERS, VALID_EMPLOYMENT
 
 logger = logging.getLogger('MindVision.Auth')
@@ -23,14 +23,14 @@ auth_bp = Blueprint('auth_module', __name__)
 
 EMAIL_REGEX = re.compile(r'^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$')
 
-# ---- One-time email codes (account verification and password reset) ----
+# ---- One-time email codes: password reset (hashed in AuthCode) and sign-up (hashed in memory, see _signups) ----
 CODE_TTL_MINUTES = 15
 CODE_MAX_ATTEMPTS = 5
 CODE_RESEND_SECONDS = 60
 _CODE_RE = re.compile(r'^\d{6}$')
 _IS_PRODUCTION = os.environ.get('FLASK_ENV') == 'production' or os.environ.get('ENVIRONMENT') == 'production'
-# New clients must confirm their email before they can sign in. Old automated test scripts may set
-# MV_SKIP_EMAIL_VERIFICATION=1 to register already-verified accounts; this is ignored in production.
+# New clients must confirm their email before their account is created. Old automated test scripts may set
+# MV_SKIP_EMAIL_VERIFICATION=1 to create it straight away; this is ignored in production.
 EMAIL_VERIFICATION_REQUIRED = _IS_PRODUCTION or os.environ.get('MV_SKIP_EMAIL_VERIFICATION') != '1'
 
 
@@ -88,8 +88,8 @@ def _send_code_email(email, name, code, purpose):
     if purpose == 'verify_email':
         subject = 'Your MindVision verification code'
         body = (f"{greeting}\n\nYour MindVision verification code is {code}. It expires in {CODE_TTL_MINUTES} minutes.\n\n"
-                "Enter it on the sign-up screen to activate your account. If you did not create a MindVision "
-                "account, you can ignore this email.\n\nMindVision")
+                "Enter it on the sign-up screen to confirm your email address. If you did not ask for this, ignore "
+                "this email: no account is created without the code.\n\nMindVision")
     else:
         subject = 'Your MindVision password reset code'
         body = (f"{greeting}\n\nYour MindVision password reset code is {code}. It expires in {CODE_TTL_MINUTES} minutes.\n\n"
@@ -99,6 +99,63 @@ def _send_code_email(email, name, code, purpose):
         return True
     except MailError:
         return False
+
+def _file_note(email):
+    """Development only: says that the code is in the outbox file, because no email goes to this address."""
+    return ('No email was sent: this server has no mail account, or this is a demo address. '
+            'The code is at the end of webapp/dev_mail_outbox.log.') if kept_in_file(email) else ''
+
+
+# Sign-ups that are not finished. Nothing about them is written to the database: until the last step the server holds
+# only the email address, a hash of the code and the times below, in memory (per process), and drops them when they
+# expire. The name, phone number, password and answers stay in the browser until complete_registration().
+SIGNUP_MINUTES = 60          # from the last code to the last step
+_signups = {}                # token kept in the browser's session cookie -> the sign-up
+_code_sent_at = {}           # email -> time of its last sign-up code, for the one-a-minute limit
+_signup_lock = threading.Lock()
+
+
+def _signup(email=None):
+    """The unfinished sign-up of this browser (and this email, when given), or None. Drops expired ones. Hold the lock."""
+    now = time.time()
+    for token in [t for t, s in _signups.items() if now - s['sent_at'] > SIGNUP_MINUTES * 60]:
+        del _signups[token]
+    found = _signups.get(session.get('signup'))
+    return found if found and email in (None, found['email']) else None
+
+
+def _start_signup(email, name=''):
+    """
+    Emails a new code for this address and remembers the sign-up. Returns (sent, seconds_to_wait): a new code can be
+    asked for once a minute per address, from any browser.
+    """
+    code = f"{secrets.randbelow(1_000_000):06d}"
+    code_hash = generate_password_hash(code, method='pbkdf2:sha256')
+    now = time.time()
+    with _signup_lock:
+        mine = _signup()
+        for address in [a for a, t in _code_sent_at.items() if now - t >= CODE_RESEND_SECONDS]:
+            del _code_sent_at[address]
+        if email in _code_sent_at:
+            wait = CODE_RESEND_SECONDS - (now - _code_sent_at[email])
+            return False, math.ceil(wait)
+        if mine:
+            del _signups[session['signup']]
+        token = secrets.token_urlsafe(24)
+        _signups[token] = {'email': email, 'code_hash': code_hash, 'sent_at': now, 'attempts': 0, 'verified': False}
+        _code_sent_at[email] = now
+        session['signup'] = token
+    if _send_code_email(email, name, code, 'verify_email'):
+        return True, 0
+    with _signup_lock:       # not delivered: a new code can be asked for at once
+        _code_sent_at.pop(email, None)
+    return False, 0
+
+
+def _email_taken(user):
+    """An account blocks its address, but not a sign-up left unfinished before 29 Dec 2026 (saved, never verified)."""
+    return bool(user) and (bool(user['user_email_verified']) or user['user_account_status'] != 'Active')
+
 
 # Failed-login limiter (in memory, per process): too many failures for one account
 # or from one IP address within the window block further attempts until they age out.
@@ -199,11 +256,11 @@ def login():
                     'message': f'Account is {user.get("user_account_status")}. Please contact an administrator.'
                 }), 403
             if not user.get('user_email_verified', 1):
+                # Left unfinished before 29 Dec 2026; since then an account exists only after the last sign-up step
                 return jsonify({
                     'status': 'error',
-                    'needs_verification': True,
-                    'email': user['user_email'],
-                    'message': 'Please verify your email address first. Enter the 6-digit code we emailed you, or request a new one.'
+                    'unfinished_signup': True,
+                    'message': 'This sign-up was never finished. Create your account again with the same email address.'
                 }), 403
 
             session['user_id'] = user['user_id']
@@ -254,114 +311,133 @@ def login():
 
 @auth_bp.route('/register', methods=['GET', 'POST'])
 def register():
+    """Step 1 of the sign-up: checks the details and emails a code. Nothing is saved (see complete_registration)."""
     if request.method == 'GET':
         return render_template('register.html')
-    
-    data = request.get_json(silent=True) or {}
-    name = (data.get('name') or '').strip()
-    email = (data.get('email') or '').strip().lower()
-    password = data.get('password') or ''
-    phone = (data.get('phone_number') or '').strip()
-    
+
+    details, error = _signup_details(request.get_json(silent=True) or {})
+    if error:
+        return jsonify({'status': 'error', 'message': error}), 400
+    if not EMAIL_VERIFICATION_REQUIRED:      # old test scripts: no code, the account is created at once
+        return _create_client_account(details)
+
+    email = details['email']
+    conn = get_db()
+    try:
+        with conn.cursor() as cur:
+            cur.execute("SELECT user_email_verified, user_account_status FROM User WHERE user_email = %s", (email,))
+            if _email_taken(cur.fetchone()):
+                return jsonify({'status': 'error', 'message': 'An account with this email address already exists.'}), 400
+    except Exception as e:
+        logger.exception(f"Registration check error: {e}")
+        return jsonify({'status': 'error', 'message': 'Registration failed. Please try again.'}), 500
+    finally:
+        conn.close()
+
+    sent, wait = _start_signup(email, details['name'])
+    if wait:
+        with _signup_lock:
+            mine = _signup(email)
+        if not mine:
+            return jsonify({'status': 'error', 'message': f'A code was just sent to this address. Try again in {wait} seconds.'}), 429
+        sent = True      # same browser, less than a minute later: the code already sent still works
+    note = _file_note(email)
+    return jsonify({
+        'status': 'success',
+        'verification_required': True,
+        'email': email,
+        'email_sent': sent and not note,
+        'message': note or (f'We sent a 6-digit code to {email}.' if sent else
+                            'The verification email could not be sent. Check the address, or ask for a new code.'),
+    })
+
+
+def _signup_details(data):
+    """The checked sign-up fields, as (details, None) or (None, error message)."""
+    text = lambda key: (data.get(key) or '').strip()
+    details = {'name': text('name'), 'email': text('email').lower(), 'password': data.get('password') or '',
+               'phone': text('phone_number'), 'emergency': text('emergency_contact'),
+               'gender': data.get('gender') or 'Prefer not to say',
+               'age_group': data.get('age_group') or 'Prefer not to say',
+               'employment_status': data.get('employment_status') or 'Prefer not to say',
+               'answered': bool(data.get('demographics_completed'))}
+
+    if not details['name'] or not details['email'] or not details['password']:
+        return None, 'Name, email, and password are required.'
+    if not EMAIL_REGEX.match(details['email']):
+        return None, 'Invalid email address format.'
+    if len(details['password']) < 8:
+        return None, 'Password must be at least 8 characters long.'
+    # The page sends the password twice to catch typos
+    if 'confirm_password' in data and data.get('confirm_password') != details['password']:
+        return None, 'The two passwords do not match.'
+    if len(details['name']) > 255 or len(details['email']) > 254 or len(details['phone']) > 50 or len(details['emergency']) > 255:
+        return None, 'Name, email, phone number or emergency contact is too long.'
+    # Same option lists as the demographics step (assessment_module)
+    if details['gender'] not in VALID_GENDERS:
+        return None, 'Invalid gender option.'
+    if details['age_group'] not in VALID_AGE_GROUPS:
+        return None, 'Invalid age group option.'
+    if details['employment_status'] not in VALID_EMPLOYMENT:
+        return None, 'Invalid employment status option.'
+    return details, None
+
+
+def _create_client_account(details):
+    """Saves the new client (user, client profile and welcome message in one transaction) and signs them in."""
     # Public self-registration is strictly restricted to Client role to prevent privilege escalation.
     role = 'Client'
-    
-    if not name or not email or not password:
-        return jsonify({'status': 'error', 'message': 'Name, email, and password are required.'}), 400
-        
-    if not EMAIL_REGEX.match(email):
-        return jsonify({'status': 'error', 'message': 'Invalid email address format.'}), 400
-
-    if len(password) < 8:
-        return jsonify({'status': 'error', 'message': 'Password must be at least 8 characters long.'}), 400
-
-    # The page sends the password twice to catch typos
-    if 'confirm_password' in data and data.get('confirm_password') != password:
-        return jsonify({'status': 'error', 'message': 'The two passwords do not match.'}), 400
-
-    if len(name) > 255 or len(phone) > 50 or len((data.get('emergency_contact') or '').strip()) > 255:
-        return jsonify({'status': 'error', 'message': 'Name, phone number or emergency contact is too long.'}), 400
-
-    # Same option lists as the demographics step (assessment_module)
-    if (data.get('gender') or 'Prefer not to say') not in VALID_GENDERS:
-        return jsonify({'status': 'error', 'message': 'Invalid gender option.'}), 400
-    if (data.get('age_group') or 'Prefer not to say') not in VALID_AGE_GROUPS:
-        return jsonify({'status': 'error', 'message': 'Invalid age group option.'}), 400
-    if (data.get('employment_status') or 'Prefer not to say') not in VALID_EMPLOYMENT:
-        return jsonify({'status': 'error', 'message': 'Invalid employment status option.'}), 400
+    email = details['email']
+    demographics = (details['gender'], details['age_group'], details['employment_status'])
+    demo_completed = 1 if details['answered'] or any(d != 'Prefer not to say' for d in demographics) else 0
+    hashed_password = generate_password_hash(details['password'], method='pbkdf2:sha256')
 
     conn = get_db()
     try:
         with conn.cursor() as cur:
-            cur.execute("SELECT user_id FROM User WHERE user_email = %s", (email,))
-            if cur.fetchone():
+            cur.execute("""
+                SELECT u.user_id, u.user_email_verified, u.user_account_status, c.client_id
+                FROM User u LEFT JOIN Client c ON c.user_id = u.user_id WHERE u.user_email = %s FOR UPDATE
+            """, (email,))
+            old = cur.fetchone()
+            if _email_taken(old) or (old and not old['client_id']):
                 return jsonify({'status': 'error', 'message': 'An account with this email address already exists.'}), 400
-                
-            hashed_password = generate_password_hash(password, method='pbkdf2:sha256')
-            cur.execute("""
-                INSERT INTO User (user_full_name, user_email, user_password, user_phone_number, user_role,
-                                  user_account_status, user_email_verified)
-                VALUES (%s, %s, %s, %s, %s, 'Active', %s)
-            """, (name, email, hashed_password, phone, role, 0 if EMAIL_VERIFICATION_REQUIRED else 1))
-            user_id = cur.lastrowid
-            
-            emergency = (data.get('emergency_contact') or '').strip()
-            gender = data.get('gender') or 'Prefer not to say'
-            age_group = data.get('age_group') or 'Prefer not to say'
-            employment_status = data.get('employment_status') or 'Prefer not to say'
-            demo_completed = 1 if (age_group != 'Prefer not to say' or gender != 'Prefer not to say' or employment_status != 'Prefer not to say' or data.get('demographics_completed')) else 0
-            
-            cur.execute("""
-                INSERT INTO Client (user_id, client_risk_level, client_emergency_contact, client_gender, client_age_group, client_employment_status, client_demographics_completed)
-                VALUES (%s, 'Minimal', %s, %s, %s, %s, %s)
-            """, (user_id, emergency, gender, age_group, employment_status, demo_completed))
-            client_id = cur.lastrowid
-                
-            # Welcome Notification
-            cur.execute("""
-                INSERT INTO Notification (user_id, notification_title, notification_message, notification_type)
-                VALUES (%s, 'Welcome to MindVision', 'Your account has been registered successfully. You can now access your personalized portal.', 'System')
-            """, (user_id,))
-
+            if old:
+                # An unfinished sign-up from before 29 Dec 2026: its old details are replaced
+                user_id, client_id = old['user_id'], old['client_id']
+                cur.execute("""
+                    UPDATE User SET user_full_name = %s, user_password = %s, user_phone_number = %s,
+                                    user_email_verified = 1, user_created_at = NOW()
+                    WHERE user_id = %s
+                """, (details['name'], hashed_password, details['phone'], user_id))
+                cur.execute("""
+                    UPDATE Client SET client_emergency_contact = %s, client_gender = %s, client_age_group = %s,
+                                      client_employment_status = %s, client_demographics_completed = %s
+                    WHERE client_id = %s
+                """, (details['emergency'], *demographics, demo_completed, client_id))
+            else:
+                cur.execute("""
+                    INSERT INTO User (user_full_name, user_email, user_password, user_phone_number, user_role,
+                                      user_account_status, user_email_verified)
+                    VALUES (%s, %s, %s, %s, %s, 'Active', 1)
+                """, (details['name'], email, hashed_password, details['phone'], role))
+                user_id = cur.lastrowid
+                cur.execute("""
+                    INSERT INTO Client (user_id, client_risk_level, client_emergency_contact, client_gender, client_age_group, client_employment_status, client_demographics_completed)
+                    VALUES (%s, 'Minimal', %s, %s, %s, %s, %s)
+                """, (user_id, details['emergency'], *demographics, demo_completed))
+                client_id = cur.lastrowid
+                # Welcome Notification
+                cur.execute("""
+                    INSERT INTO Notification (user_id, notification_title, notification_message, notification_type)
+                    VALUES (%s, 'Welcome to MindVision', 'Your account has been registered successfully. You can now access your personalized portal.', 'System')
+                """, (user_id,))
+            cur.execute("SELECT IFNULL(user_token_version, 1) AS v FROM User WHERE user_id = %s", (user_id,))
+            version = cur.fetchone()['v']
         conn.commit()
-
-        if EMAIL_VERIFICATION_REQUIRED:
-            # The account stays locked until the emailed code is entered; the client signs in afterwards.
-            with conn.cursor() as cur:
-                code, _ = _issue_code(cur, user_id, 'verify_email')
-            conn.commit()
-            sent = _send_code_email(email, name, code, 'verify_email')
-            return jsonify({
-                'status': 'success',
-                'verification_required': True,
-                'email': email,
-                'email_sent': sent,
-                'message': (f'We sent a 6-digit code to {email}. Enter it to activate your account.' if sent else
-                            'Your account was created, but the verification email could not be sent. Use "Resend code".'),
-                'user_id': user_id,
-                'client_id': client_id,
-            })
-
-        # Verification switched off (old test scripts): sign the new client in straight away
-        # (same session fields as /login), so the onboarding steps can save their answers.
-        session.clear()
-        session['user_id'] = user_id
-        session['role'] = 'client'
-        session['user_role'] = 'client'
-        session['user_name'] = name
-        session['session_version'] = 1
-        session['client_id'] = client_id
-
-        return jsonify({
-            'status': 'success',
-            'message': 'Registration successful!',
-            'user_id': user_id,
-            'client_id': client_id,
-            'role': 'client',
-            'name': name,
-            'redirect': '/client_dashboard',
-            'demographics_completed': bool(demo_completed)
-        })
+    except pymysql.err.IntegrityError:       # the same address finished in another browser a moment earlier
+        conn.rollback()
+        return jsonify({'status': 'error', 'message': 'An account with this email address already exists.'}), 400
     except Exception as e:
         conn.rollback()
         logger.exception(f"Registration error for email={email}: {e}")
@@ -369,68 +445,100 @@ def register():
     finally:
         conn.close()
 
+    # Same session fields as /login
+    session.clear()
+    session['user_id'] = user_id
+    session['role'] = 'client'
+    session['user_role'] = 'client'
+    session['user_name'] = details['name']
+    session['session_version'] = version
+    session['client_id'] = client_id
+    return jsonify({
+        'status': 'success',
+        'message': 'Registration successful!',
+        'user_id': user_id,
+        'client_id': client_id,
+        'role': 'client',
+        'name': details['name'],
+        'redirect': '/client_dashboard',
+        'demographics_completed': bool(demo_completed)
+    })
+
+
+SIGNUP_EXPIRED = {'status': 'error', 'restart': True,
+                  'message': 'This sign-up has timed out, and nothing was saved. Continue from your details to get a new code.'}
+
 
 @auth_bp.route('/api/auth/verify_email', methods=['POST'])
 def verify_email():
-    """Activates a newly registered account with the emailed code. The client then signs in normally."""
+    """Step 2 of the sign-up: checks the emailed code. The account is still not created."""
     data = request.get_json(silent=True) or {}
     email = (data.get('email') or '').strip().lower()
     code = (data.get('code') or '').strip()
     if not email or not _CODE_RE.match(code):
         return jsonify({'status': 'error', 'message': 'Enter the 6-digit code from the email.'}), 400
 
-    conn = get_db()
-    try:
-        with conn.cursor() as cur:
-            cur.execute("SELECT user_id, user_email_verified FROM User WHERE user_email = %s", (email,))
-            user = cur.fetchone()
-            if not user:
-                return jsonify({'status': 'error', 'message': 'That code is not correct. Request a new code.'}), 400
-            if user['user_email_verified']:
-                return jsonify({'status': 'success', 'message': 'Your email is already verified. You can sign in.'})
-            ok, error = _check_code(cur, user['user_id'], 'verify_email', code)
-            if ok:
-                cur.execute("UPDATE User SET user_email_verified = 1 WHERE user_id = %s", (user['user_id'],))
-        conn.commit()   # also saves the attempt count of a wrong code
-        if not ok:
-            return jsonify({'status': 'error', 'message': error}), 400
-        return jsonify({'status': 'success', 'message': 'Your email is verified. You can now sign in.'})
-    except Exception as e:
-        conn.rollback()
-        logger.exception(f"Email verification error for {email}: {e}")
-        return jsonify({'status': 'error', 'message': 'Verification failed. Please try again.'}), 500
-    finally:
-        conn.close()
+    with _signup_lock:
+        signup = _signup(email)
+        if not signup:
+            return jsonify(SIGNUP_EXPIRED), 409
+        if signup['verified']:
+            return jsonify({'status': 'success', 'message': 'Your email is already verified.'})
+        error = None
+        if time.time() - signup['sent_at'] > CODE_TTL_MINUTES * 60:
+            error = 'This code has expired. Request a new code.'
+        elif signup['attempts'] >= CODE_MAX_ATTEMPTS:
+            error = 'Too many incorrect attempts. Request a new code.'
+        elif not check_password_hash(signup['code_hash'], code):
+            signup['attempts'] += 1
+            left = CODE_MAX_ATTEMPTS - signup['attempts']
+            error = (f"That code is not correct. {left} attempt{'s' if left != 1 else ''} left." if left
+                     else 'Too many incorrect attempts. Request a new code.')
+        else:
+            signup['verified'] = True
+    if error:
+        return jsonify({'status': 'error', 'message': error}), 400
+    return jsonify({'status': 'success', 'message': 'Your email is verified.'})
 
 
 @auth_bp.route('/api/auth/resend_code', methods=['POST'])
 def resend_verification_code():
-    """Sends a new verification code to an account that is not verified yet (same reply either way)."""
+    """A new code for the sign-up this browser has started."""
     data = request.get_json(silent=True) or {}
     email = (data.get('email') or '').strip().lower()
-    reply = {'status': 'success',
-             'message': 'If this account still needs verification, a new code is on its way. You can ask for a new code once a minute.'}
-    if not EMAIL_REGEX.match(email):
-        return jsonify({'status': 'error', 'message': 'Enter a valid email address.'}), 400
+    with _signup_lock:
+        signup = _signup(email)
+        verified = bool(signup and signup['verified'])
+    if not signup:
+        return jsonify(SIGNUP_EXPIRED), 409
+    if verified:
+        return jsonify({'status': 'success', 'message': 'Your email is already verified.'})
+    sent, wait = _start_signup(email)
+    if wait:
+        return jsonify({'status': 'error', 'message': f'You can ask for a new code once a minute. Try again in {wait} seconds.'}), 429
+    note = _file_note(email)
+    if not sent:
+        return jsonify({'status': 'error', 'message': 'The email could not be sent. Please try again.'}), 502
+    return jsonify({'status': 'success', 'message': note or f'We sent a new code to {email}. The earlier code no longer works.'})
 
-    conn = get_db()
-    try:
-        with conn.cursor() as cur:
-            cur.execute("SELECT user_id, user_full_name, user_email_verified FROM User WHERE user_email = %s", (email,))
-            user = cur.fetchone()
-            if not user or user['user_email_verified']:
-                return jsonify(reply)
-            code, wait = _issue_code(cur, user['user_id'], 'verify_email')
-        conn.commit()
-        if code:
-            _send_code_email(email, user['user_full_name'], code, 'verify_email')
-        return jsonify(reply)
-    except Exception as e:
-        conn.rollback()
-        logger.exception(f"Resend code error for {email}: {e}")
-        return jsonify({'status': 'error', 'message': 'Could not send a new code. Please try again.'}), 500
-    finally:
-        conn.close()
+
+@auth_bp.route('/api/auth/complete_registration', methods=['POST'])
+def complete_registration():
+    """Last step of the sign-up: only now is the account saved, with everything the client entered, and signed in."""
+    details, error = _signup_details(request.get_json(silent=True) or {})
+    if error:
+        return jsonify({'status': 'error', 'message': error}), 400
+    with _signup_lock:
+        signup = _signup(details['email'])
+        if not signup or not signup['verified']:
+            return jsonify(SIGNUP_EXPIRED), 409
+        token = session['signup']
+        del _signups[token]                  # a second click cannot create the account twice
+    response = _create_client_account(details)
+    if isinstance(response, tuple) and response[1] == 500:
+        with _signup_lock:
+            _signups[token] = signup         # nothing was saved: the client can press Finish again
+    return response
 
 
 @auth_bp.route('/forgot_password')
@@ -446,7 +554,7 @@ def forgot_password():
     if not EMAIL_REGEX.match(email):
         return jsonify({'status': 'error', 'message': 'Enter a valid email address.'}), 400
     reply = {'status': 'success',
-             'message': f'If {email} has a MindVision account, a 6-digit reset code is on its way. It expires in {CODE_TTL_MINUTES} minutes.'}
+             'message': _file_note(email) or f'If {email} has a MindVision account, a 6-digit reset code is on its way. It expires in {CODE_TTL_MINUTES} minutes.'}
 
     conn = get_db()
     try:

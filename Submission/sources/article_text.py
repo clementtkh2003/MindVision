@@ -297,13 +297,13 @@ BODY = [
           "the text opened cases for 93.56% of the unseen suicidal posts and 29.01% of the others; the deployed rule "
           "opens fewer, each with a reason the counselor can check."),
     ("p", "The work has limits. The type labels show agreement with forums, not a clinician's judgement, and the test "
-          "posts are Reddit posts, not journals from a counselling service. Only depression journals show a severity, "
+          "posts are Reddit posts, not journals from a counseling service. Only depression journals show a severity, "
           "and a journal that describes severe depression in words outside the fixed warning signs opens no case "
           "unless a questionnaire does: only 57.00% of the unseen "
           "depression posts opened one. The system reads plain English: ten short journals about suicide all opened a "
           "case in plain English, but only six did in internet slang, one in mixed Malay and English, and none in "
           "Malay or Chinese. All timings come from one laptop with both video peers on the same machine. No real "
-          "counselors or clients have used the system, and no email has been sent through a live provider, because a "
+          "counselors or clients have used the system, and only the sign-up code has been sent through a live email provider, because a "
           "trial first needs ethics approval and then regular reports."),
 
     ("h1", "Conclusion and Future Work"),
@@ -314,7 +314,7 @@ BODY = [
           "opened a triage case, while database and encryption costs stayed below a millisecond. Future work should "
           "add Malay and Malaysian English text, use counselors' Phase 2 decisions as labels from real use, label "
           "posts with every problem they show so that co-occurring problems can be named, and run a pilot study in a "
-          "university counselling service before any clinical use."),
+          "university counseling service before any clinical use."),
 ]
 
 ACK = ("The first author thanks Assoc. Prof. Dr. Ng Giap Weng for supervising this project, and the Faculty of "
